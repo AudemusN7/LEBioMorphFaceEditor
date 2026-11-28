@@ -4,11 +4,11 @@ $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $temporary = Join-Path $root ('artifacts/release-automation/tests-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $temporary -Force | Out-Null
 $previousTestState = Get-Variable MfeReleaseTestState -Scope Global -ValueOnly -ErrorAction SilentlyContinue
-$global:MfeReleaseTestState = @{ Release=$null; Latest=$null; Calls=[Collections.Generic.List[string]]::new(); Branch="dev"; PushCount=0; ReleaseReadError=$null }
+$global:MfeReleaseTestState = @{ Release=$null; Latest=@{tag_name='v1.1.0.0'}; Calls=[Collections.Generic.List[string]]::new(); Branch="dev"; PushCount=0; ReleaseReadError=$null }
 $commit = 'a' * 40
 $archive = Join-Path $temporary 'MFE.zip'
 [IO.File]::WriteAllText($archive,'test archive')
-$manifest = @{ version='1.0.0.2'; tag='v1.0.0.2'; channel='Stable'; commit=$commit; dirty=$false; archive='MFE.zip'; archiveSha256=(Get-FileHash $archive).Hash }
+$manifest = @{ version='1.1.0.1'; tag='1.1.0.1'; channel='Stable'; commit=$commit; dirty=$false; archive='MFE.zip'; archiveSha256=(Get-FileHash $archive).Hash }
 $manifestPath = Join-Path $temporary 'release-manifest.json'
 function Save-Manifest { $manifest | ConvertTo-Json | Set-Content -LiteralPath $manifestPath }
 Save-Manifest
@@ -67,7 +67,13 @@ function Expect-Failure([scriptblock]$Action,[string]$Message) {
 $savedOutput = $env:GITHUB_OUTPUT
 $env:GITHUB_OUTPUT = Join-Path $temporary 'outputs.txt'
 try {
+    $manifest.tag = "v$($manifest.version)"
+    Save-Manifest
+    Expect-Failure { Run-Stage Prepare } '*Release tag does not match*'
+    $manifest.tag = $manifest.version
+    Save-Manifest
     Run-Stage Prepare
+    Assert (@($global:MfeReleaseTestState.Calls | Where-Object { $_ -like 'release|create|1.1.0.1|*' }).Count -eq 1) 'Stable release did not use the bare numeric version as its tag.'
     Assert $global:MfeReleaseTestState.Release.draft 'A new release must remain a draft.'
     Assert ($global:MfeReleaseTestState.Release.body.StartsWith("Fix texture imports`n`nKeep the exact commit body.")) 'Commit message changed.'
     foreach ($readError in @('gh: Bad credentials (HTTP 401)', 'error connecting to api.github.com')) {
@@ -90,8 +96,10 @@ try {
     Assert (!$global:MfeReleaseTestState.Release.draft) 'Completed release was not published.'
     Run-Stage Prepare
     Assert ((Get-Content -Raw $env:GITHUB_OUTPUT).Contains('published=true')) 'Published retry was not recognised.'
-    $global:MfeReleaseTestState.Latest = @{tag_name='v1.0.0.3'}
-    Expect-Failure { Run-Stage Prepare } '*refusing to downgrade Nexus*'
+    foreach ($latestTag in @('v1.1.0.2','1.1.0.2')) {
+        $global:MfeReleaseTestState.Latest = @{tag_name=$latestTag}
+        Expect-Failure { Run-Stage Prepare } '*refusing to downgrade Nexus*'
+    }
     $global:MfeReleaseTestState.Latest = $null
     $global:MfeReleaseTestState.Release.body = 'Manually authored release for another commit'
     Expect-Failure { Run-Stage Prepare } '*another source*'
@@ -104,7 +112,7 @@ try {
     Save-Manifest
     Expect-Failure { Run-Stage PublishBeta } '*does not match the release channel*'
     $manifest.channel = 'Beta'
-    $manifest.tag = "v$($manifest.version)-beta.$($commit.Substring(0,12))"
+    $manifest.tag = "$($manifest.version)-beta.$($commit.Substring(0,12))"
     Save-Manifest
     $global:MfeReleaseTestState.Release = $null
     Expect-Failure { Run-Stage Prepare } '*does not match the release channel*'
@@ -113,7 +121,7 @@ try {
     Assert $global:MfeReleaseTestState.Release.prerelease 'Beta was not marked as a prerelease.'
     Assert (!$global:MfeReleaseTestState.Release.draft) 'Beta was left as a private draft.'
     $betaCalls = @($global:MfeReleaseTestState.Calls | Select-Object -Skip $callCount)
-    Assert (@($betaCalls | Where-Object { $_ -like 'release|create|*' -and $_ -like '*|--latest=false*' }).Count -eq 1) 'Beta creation could become the latest stable release.'
+    Assert (@($betaCalls | Where-Object { $_ -like 'release|create|1.1.0.1-beta.aaaaaaaaaaaa|*' -and $_ -like '*|--latest=false*' }).Count -eq 1) 'Beta creation must use the expected unprefixed tag and never mark it latest.'
     Assert (@($betaCalls | Where-Object { $_ -like 'release|edit|*' -and $_ -like '*|--latest=false*' }).Count -eq 1) 'Beta publication could become the latest stable release.'
     Assert (@($betaCalls | Where-Object { $_ -like '*mfe-nexus*' -or $_ -like 'api|*/releases/latest' }).Count -eq 0) 'Beta touched stable publication state.'
     $callCount = $global:MfeReleaseTestState.Calls.Count

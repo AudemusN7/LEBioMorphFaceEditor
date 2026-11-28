@@ -10,7 +10,7 @@ $manifest = Get-Content -Raw -LiteralPath (Join-Path $ReleaseDirectory 'release-
 if ($manifest.dirty) { throw 'Local validation packages cannot be published.' }
 if ($manifest.version -notmatch '^\d+\.\d+\.\d+\.\d+$' -or $manifest.commit -notmatch '^[0-9a-f]{40}$' -or
     $manifest.channel -notin @('Stable','Beta')) { throw 'Invalid release metadata.' }
-$expectedTag = if ($manifest.channel -eq 'Beta') { "v$($manifest.version)-beta.$($manifest.commit.Substring(0,12))" } else { "v$($manifest.version)" }
+$expectedTag = if ($manifest.channel -eq 'Beta') { "$($manifest.version)-beta.$($manifest.commit.Substring(0,12))" } else { $manifest.version }
 if ($manifest.tag -ne $expectedTag) { throw 'Release tag does not match its version, source and channel.' }
 if (($Stage -eq 'PublishBeta') -ne ($manifest.channel -eq 'Beta')) { throw 'Publication stage does not match the release channel.' }
 $tag = $manifest.tag

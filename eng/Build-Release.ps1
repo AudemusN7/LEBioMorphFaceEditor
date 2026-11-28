@@ -14,8 +14,7 @@ try {
     [xml]$props = Get-Content -Raw Version.props
     $version = [string]$props.Project.PropertyGroup.Version
     if ($version -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw 'Version.props must contain a four-part version.' }
-    $releaseVersion = if ($Channel -eq 'Beta') { "$version-beta.$($commit.Substring(0,12))" } else { $version }
-    $tag = "v$releaseVersion"
+    $tag = if ($Channel -eq 'Beta') { "$version-beta.$($commit.Substring(0,12))" } else { $version }
     $outputRoot = [IO.Path]::GetFullPath($OutputDirectory, $repo)
     $release = Join-Path $outputRoot $tag
     if (Test-Path -LiteralPath $release) { throw "Output already exists: $release. Choose a fresh output directory." }
@@ -62,7 +61,7 @@ try {
         $_.Name -match '^MorphFaceEditor\.(Tests|QA|Localiser|DataCompiler|ShaderCompiler)\.'
     })
     if ($unexpected.Count) { throw "Unexpected release files: $($unexpected.Name -join ', ')" }
-    $archiveName = "MorphFaceEditor-v$releaseVersion-win-x64.zip"
+    $archiveName = "MorphFaceEditor-v$tag-win-x64.zip"
     $archivePath = Join-Path $release $archiveName
     [IO.Compression.ZipFile]::CreateFromDirectory($publish, $archivePath)
     $archive = [IO.Compression.ZipFile]::OpenRead($archivePath)

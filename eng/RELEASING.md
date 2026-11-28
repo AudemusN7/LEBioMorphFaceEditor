@@ -6,13 +6,13 @@ The installed `.githooks/post-commit` and `post-merge` automatically push `main`
 
 ## Tester betas
 
-Dev builds use unique tags and filenames such as `v1.0.0.3-beta.0123456789ab`, combining the numeric app version with the first twelve source-commit characters. Each beta has its own permanent GitHub release page and ZIP link to share with a tester. It is marked as a prerelease and never marked latest. Betas do not upload to Nexus or change the stable update channel; MFE's existing update checker reads stable releases only. The app's assembly version stays numeric so a later stable version can still be compared normally.
+Dev builds use unique tags such as `1.1.0.1-beta.0123456789ab`, combining the numeric app version with the first twelve source-commit characters. Each beta has its own permanent GitHub release page and ZIP link to share with a tester. It is marked as a prerelease and never marked latest. Betas do not upload to Nexus or change the stable update channel; MFE's existing update checker reads stable releases only. The app's assembly version stays numeric so a later stable version can still be compared normally.
 
 ## Pipeline
 
 `.github/workflows/release.yml` runs on a GitHub-hosted Windows runner with the SDK in `global.json`. It verifies pinned dependencies, rejects native Debug runtime imports, publishes the editor, copies the README and user documentation, and checks every ZIP entry against its source. Development tools, game packages, PDBs and the build licence are excluded. The archive, SHA-256 checksum and source manifest are retained as workflow artifacts.
 
-The GitHub release starts as a draft. Nexus receives the same ZIP with the main file category, archives the previous version and updates the mod version. After Nexus succeeds, GitHub publishes the release and marks it latest. Release runs queue rather than cancel an active upload. Old version numbers are rejected to prevent accidental downgrades. Give every resulting main commit a new four-part version.
+The GitHub release starts as a draft. Nexus receives the same ZIP with the main file category, archives the previous version and updates the mod version. After Nexus succeeds, GitHub publishes the release and marks it latest. Release runs queue rather than cancel an active upload. Old version numbers are rejected to prevent accidental downgrades. Give every resulting main commit a new four-part version. Stable GitHub tags use the bare version, such as `1.1.0.1`, so Mod Manager can parse them. ZIP names keep the existing `MorphFaceEditor-v` prefix.
 
 Nexus uses the official [`Nexus-Mods/upload-action`](https://github.com/Nexus-Mods/upload-action), pinned to a reviewed commit, with repository secret `NEXUSMODS_API_KEY`. The desktop uploader is not needed on the runner. Target IDs are file `8326725`, mod `15942918606229` (MFE page `3477`); short file ID `b0WPonGD8` is a web identifier, not an action input. Upload keys must never be placed in source files or commit messages.
 

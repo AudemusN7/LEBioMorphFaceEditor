@@ -18,7 +18,8 @@ internal static class CompiledHeadPreviewTests
         new("LE3 ponytail opaque hair cards occlude rear cards and cutouts stay open", RenderPonytailOverlap),
         new("Legacy TSE Ashley hair remains visible after LE1 and LE2 import", RenderImportedAshleyHair),
         new("Native Salarian lighting responds to the studio rig, room bounce, key shadows and AO", RenderNativeLighting),
-        new("Native HMF neck keeps smooth shadow receivers as the head orbits", RenderNativeShadowReceiver)
+        new("Native HMF neck keeps smooth shadow receivers as the head orbits", RenderNativeShadowReceiver),
+        new("Native Diana ear keeps continuous shadow coverage during a close overhead orbit", RenderDianaEarShadows)
     ];
 
     private static void RenderImportedAshleyHair()
@@ -122,6 +123,49 @@ internal static class CompiledHeadPreviewTests
             TestAssert.True(abruptSteps < 150, $"The neck shadow exposed triangle edges at yaw {yaw} ({abruptSteps} abrupt steps).");
 
             int RedDarkening(int x, int y)
+            {
+                var red = (y * size + x) * 4 + 2;
+                return unshadowed.BgraPixels[red] - shadowed.BgraPixels[red];
+            }
+        }
+    }
+
+    private static void RenderDianaEarShadows()
+    {
+        var package = Path.GetFullPath(Path.Combine("fixtures", "Global Morphs", "LE2 GlobalMorphs.pcc"));
+        using var loader = new MorphFacePreviewLoadService(new(), new(), MorphFaceProfileRegistry.CreateDefault(), new());
+        var scene = loader.LoadAsync(package, "face_diana").GetAwaiter().GetResult().Scene;
+        const int size = 768;
+        using var renderer = new HeadPreviewRenderer(size, size);
+        renderer.SetScene(scene);
+        var camera = new HeadOrbitCamera();
+        camera.Fit(scene.Bounds);
+        var options = new HeadPreviewOptions(LightingPreset: HeadPreviewLightingPreset.HighContrast,
+            AmbientOcclusionEnabled: false, PostProcessingEnabled: false);
+
+        for (var pose = 0; pose < 2; pose++)
+        {
+            camera.ResetSide();
+            camera.Orbit(-MathF.PI - 0.35f + pose * 0.006f, 0.89f);
+            camera.Pan(scene.Bounds.Radius * 0.05f, scene.Bounds.Radius * -0.10f);
+            camera.Zoom(1250);
+            var shadowed = renderer.Render(camera, options, animationTimeSeconds: 0);
+            var unshadowed = renderer.Render(camera, options with { ShadowsEnabled = false }, animationTimeSeconds: 0);
+            var darkened = 0;
+            var abruptSteps = 0;
+            // Crop the ear from the raw frame. A coverage hole jumps back to
+            // unshadowed red at a triangle edge even deep inside the cast shadow.
+            for (var y = 435; y < 650; y++)
+            for (var x = 570; x < 735; x++)
+            {
+                var amount = Darkening(x, y);
+                if (amount >= 15) darkened++;
+                if (Math.Abs(amount - Darkening(x + 1, y)) >= 12) abruptSteps++;
+                if (Math.Abs(amount - Darkening(x, y + 1)) >= 12) abruptSteps++;
+            }
+            TestAssert.True(darkened >= 20000, $"The ear lost shadow coverage at pose {pose} ({darkened} darkened pixels).");
+            TestAssert.True(abruptSteps < 1000, $"The ear shadow exposed triangle edges at pose {pose} ({abruptSteps} abrupt steps).");
+            int Darkening(int x, int y)
             {
                 var red = (y * size + x) * 4 + 2;
                 return unshadowed.BgraPixels[red] - shadowed.BgraPixels[red];

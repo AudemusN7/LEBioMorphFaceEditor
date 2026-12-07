@@ -19,7 +19,8 @@ public static class AmbientOcclusionRenderingTests
     public static IReadOnlyList<TestCase> All { get; } =
     [
         new("HMF AO composition changes ambient diffuse only", HmfAoCompositionChangesAmbientDiffuseOnly),
-        new("HMF AO preserves receiver planes and follows cooked normal inputs", HmfAoSurfaceNormalTracksNormalMapAtEdges)
+        new("HMF AO preserves receiver planes and follows cooked normal inputs", HmfAoSurfaceNormalTracksNormalMapAtEdges),
+        new("Native HMF neck uses smooth mesh normals when cooked normals are absent", HmfAoUsesSmoothMeshNormalFallback)
     ];
 
     private static void HmfAoCompositionChangesAmbientDiffuseOnly()
@@ -197,6 +198,48 @@ public static class AmbientOcclusionRenderingTests
             TestAssert.True(changedCoveredNormals > 0,
                 "The cooked world-normal shader sampled a changed normal map without affecting its AO surface.");
         }
+    }
+
+    private static void HmfAoUsesSmoothMeshNormalFallback()
+    {
+        var scene = LoadHmfScene();
+        const int size = 576;
+        using var renderer = new HeadPreviewRenderer(size, size);
+        renderer.SetScene(scene);
+        var camera = new HeadOrbitCamera();
+        camera.Fit(scene.Bounds);
+        camera.Orbit(0.68f, 0.07f);
+        camera.Pan(0, -0.41f * scene.Bounds.Radius);
+        camera.Zoom(690);
+        var options = new HeadPreviewOptions(LightingPreset: HeadPreviewLightingPreset.HighContrast, ShadowsEnabled: false);
+        var frame = renderer.Render(camera, options, animationTimeSeconds: 0);
+        TestAssert.True(frame.NativeMaterialDraws.Any(draw => draw.PixelShader.HasValue),
+            "The HMF fixture did not use the cooked renderer.");
+
+        var surface = ReadFloatTexture(renderer, "AoSurface", Format.R32G32B32A32_Float);
+        var planes = ReadFloatTexture(renderer, "AoReceiverPlane", Format.R16G16B16A16_Float);
+        var visibility = ReadFloatTexture(renderer, "AoVisibility", Format.R16G16_Float);
+        var covered = 0;
+        var smooth = 0;
+        var occluded = 0;
+        for (var y = 290; y < 466; y++)
+        for (var x = 150; x < 425; x++)
+        {
+            var pixel = y * size + x;
+            var normal = pixel * 4;
+            if (surface.Values[normal + 3] >= 0.99999f) continue;
+
+            covered++;
+            if (Math.Abs(surface.Values[normal] - planes.Values[normal]) > 0.02f ||
+                Math.Abs(surface.Values[normal + 1] - planes.Values[normal + 1]) > 0.02f ||
+                Math.Abs(surface.Values[normal + 2] - planes.Values[normal + 2]) > 0.02f)
+                smooth++;
+            if (visibility.Values[pixel * 2] * visibility.Values[pixel * 2 + 1] < 0.99f)
+                occluded++;
+        }
+        TestAssert.True(covered > 1000 && smooth > covered / 2,
+            $"The neck AO horizon still follows the flat receiver planes ({smooth}/{covered} distinct normals).");
+        TestAssert.True(occluded > 500, $"The smooth fallback removed the neck's AO ({occluded} occluded pixels).");
     }
 
     private static IReadOnlyDictionary<string, HeadPreviewMaterial> CreateNormalMapUpdates(

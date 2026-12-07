@@ -298,7 +298,9 @@ uint MatchOpaqueSamples(float4 position)
     int2 pixel = int2(position.xy);
     // Match the depth written by the cooked base pass, including its alpha
     // cutouts. Match each MSAA sample using the viewport raster depth plane.
-    // The cooked and viewport transforms may round differently.
+    // The cooked and viewport transforms round differently, especially in
+    // close oblique views. 64 ULPs forgive that difference without accepting
+    // receivers substantially in front of or behind the visible surface.
     float2 depthSlope = float2(ddx_fine(position.z), ddy_fine(position.z));
     uint receiverCoverage = 0;
     uint samples = (uint)PixelSizeAndSamples.z;
@@ -310,7 +312,7 @@ uint MatchOpaqueSamples(float4 position)
             float depth = samples > 1 ? SceneDepthMsaaTexture.Load(pixel, index) : SceneDepthSingleTexture.Load(int3(pixel, 0));
             float2 offset = samples > 1 ? SceneDepthMsaaTexture.GetSamplePosition(index) : 0;
             float receiverDepth = saturate(position.z + dot(depthSlope, offset));
-            if (depth < 1 && abs(asint(depth) - asint(receiverDepth)) <= 8)
+            if (depth < 1 && abs(asint(depth) - asint(receiverDepth)) <= 64)
                 receiverCoverage |= 1u << index;
         }
     }
@@ -323,6 +325,14 @@ float4 PSKeyAttenuation(VertexOutput input, bool isFrontFace : SV_IsFrontFace, o
     float visibility = KeyShadowVisibility(input.WorldPosition, smoothNormal);
     receiverCoverage = MatchOpaqueSamples(input.Position);
     return visibility.xxxx;
+}
+
+float4 PSAoMeshNormal(VertexOutput input, bool isFrontFace : SV_IsFrontFace, out uint receiverCoverage : SV_Coverage) : SV_TARGET
+{
+    receiverCoverage = MatchOpaqueSamples(input.Position);
+    float3 worldNormal = normalize(input.Normal) * (isFrontFace ? 1 : -1);
+    // Store game axes so the AO resolve can read either cooked or mesh normals.
+    return float4(worldNormal.zxy * 0.5 + 0.5, 1);
 }
 
 float4 LoadAoSurface(int2 pixel)

@@ -1235,6 +1235,7 @@ public sealed partial class HeadPreviewRenderer : IDisposable
         _textureCache?.Dispose();
         _gameShaders?.Dispose();
         _keyAttenuationShader?.Dispose();
+        _aoMeshNormalShader?.Dispose();
         _nativeAmbientSubtract?.Dispose();
         _nativeTranslucentAmbientSubtract?.Dispose();
         _nativeTranslucentLight?.Dispose();

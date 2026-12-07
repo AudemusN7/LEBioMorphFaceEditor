@@ -11,6 +11,7 @@ public sealed partial class HeadPreviewRenderer
     private GameShaderDrawContext? _gameShaders;
     private NativeFrame? _gameShaderFrame;
     private PixelShader? _keyAttenuationShader;
+    private PixelShader? _aoMeshNormalShader;
     private BlendState? _nativeAmbientSubtract;
     private BlendState? _nativeTranslucentAmbientSubtract;
     private BlendState? _nativeTranslucentLight;
@@ -249,10 +250,15 @@ public sealed partial class HeadPreviewRenderer
             frame.KeyAttenuation = _targets.KeyAttenuation.ShaderView;
         }
 
+        if (ambientOcclusion)
+        {
+            _context.ClearRenderTargetView(_targets.GameNormal.Target, new Color4(0, 0, 0, 0));
+            var missingNormals = visible.Where(draw => draw.Material.CompiledPreview!.WorldNormal is null).ToArray();
+            if (missingNormals.Length > 0)
+                DrawAoMeshNormals(missingNormals, options, frame);
+        }
         BindGeometryPipeline(options);
         _context.OutputMerger.SetDepthStencilState(_depthReadState);
-        if (ambientOcclusion)
-            _context.ClearRenderTargetView(_targets.GameNormal.Target, new Color4(0, 0, 0, 0));
         foreach (var draw in visible)
         {
             var native = draw.Material.CompiledPreview!;
@@ -294,6 +300,38 @@ public sealed partial class HeadPreviewRenderer
         _context.OutputMerger.SetTargets(_targets.Depth.DepthView, _targets.Color.Target,
             _targets.Normal.Target, _targets.AmbientDiffuse.Target, _targets.OpaquePlane.Target);
         BindGeometryPipeline(options);
+    }
+
+    private void DrawAoMeshNormals(
+        (MeshBuffers Mesh, HeadPreviewSection Section, HeadPreviewMaterial Material)[] draws,
+        HeadPreviewOptions options, NativeFrame frame)
+    {
+        if (_aoMeshNormalShader is null)
+        {
+            using var bytecode = LoadShader("PSAoMeshNormal", "ps_5_0");
+            _aoMeshNormalShader = new PixelShader(_device, bytecode);
+        }
+
+        // Only visible opaque samples may seed the AO horizon. In particular,
+        // the viewport draw must respect the cooked material's masked cutouts.
+        _context.OutputMerger.SetTargets((DepthStencilView?)null, _targets.GameNormal.Target);
+        BindGeometryPipeline(options);
+        _context.OutputMerger.SetBlendState(_opaqueBlendState);
+        _context.PixelShader.Set(_aoMeshNormalShader);
+        _context.PixelShader.SetConstantBuffer(4, _postProcessBuffer);
+        _context.PixelShader.SetShaderResources(11,
+            _sampleDescription.Count > 1 ? _targets.Depth.ShaderView : null,
+            _sampleDescription.Count > 1 ? null : _targets.Depth.ShaderView);
+        foreach (var draw in draws)
+        {
+            _context.Rasterizer.State = SelectRasterizer(options.Wireframe,
+                draw.Material.CompiledPreview!.TwoSided ? HairFacePass.TwoSided : HairFacePass.FrontFaces);
+            BindMeshGeometry(draw.Mesh);
+            _context.DrawIndexed(draw.Section.IndexCount, draw.Section.BaseIndex, 0);
+            frame.LightingDrawCalls++;
+        }
+        _context.PixelShader.SetShaderResources(11, new ShaderResourceView?[2]);
+        _context.OutputMerger.SetTargets((DepthStencilView?)null, (RenderTargetView?)null);
     }
 
     private void DrawGameLights(MeshBuffers mesh, HeadPreviewSection section, HeadPreviewMaterial material,

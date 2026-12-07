@@ -38,6 +38,15 @@ dotnet run --project tools/MorphFaceEditor.QA -c Release -- --self-check
 ```
 An output directory must be new or empty. `--audit-output` audits a completed run into a separate report without changing its evidence. Older reports without saved structural baselines reconstruct them from the current original inputs and report that limitation. `--self-check` checks the utility's own reporting and fixture handling; it doesn't run the game corpus.
 
+## Game material coverage audits
+
+These optional audits draw available game materials on their actual meshes and record shader IDs, unbound textures, missing draws and source omissions in a new JSON file. The material audit covers the Global Morphs corpus and installed Player seeds; supplying a texture registry directory also includes attachment-picker candidates. The attachment-only form requires a registry directory.
+
+```powershell
+dotnet run --project tools/MorphFaceEditor.QA -c Release -- --native-material-audit artifacts/qa/material-audit.json [texture-registry-directory]
+dotnet run --project tools/MorphFaceEditor.QA -c Release -- --native-attachment-audit artifacts/qa/attachment-audit.json <texture-registry-directory>
+```
+
 ## What the cases cover
 
 | Group | Coverage |

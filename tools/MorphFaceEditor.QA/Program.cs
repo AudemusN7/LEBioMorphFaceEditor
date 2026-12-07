@@ -13,10 +13,16 @@ internal static class Program
     private static int Main(string[] args)
     {
         using var appLogSuppression = AppLog.SuppressPersistentWrites();
+        if (args is ["--native-material-audit", var auditPath, .. var auditOptions])
+            return NativePreviewMaterialAudit.Run(auditPath, auditOptions.SingleOrDefault());
+        if (args is ["--native-attachment-audit", var attachmentAuditPath, var registryDirectory])
+            return NativePreviewMaterialAudit.Run(attachmentAuditPath, registryDirectory, includeCorpus: false);
         if (args.Contains("--help"))
         {
             Console.WriteLine("MFE QA: game and archetype workflows, cross-game conversion, randomisation and export checks.");
             Console.WriteLine("Options: --output <new-directory> --corpus <directory> --seed <integer> --case <id> --exhaustive --list --audit-output <completed-run-directory> --self-check");
+            Console.WriteLine("Native material audit: --native-material-audit <new-json-file> [texture-registry-directory]");
+            Console.WriteLine("Native attachment-only audit: --native-attachment-audit <new-json-file> <texture-registry-directory>");
             return 0;
         }
         var cases = QaCases.All;

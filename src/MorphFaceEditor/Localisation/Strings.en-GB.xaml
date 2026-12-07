@@ -4712,6 +4712,8 @@ Materials: {2}{3}</system:String>
     <system:String x:Key="loc_View_MainWindow_LeftDragOrbitMiddleDragPanRightDragWheelZoom" xml:space="preserve">Left drag: orbit   ·   Middle drag: pan   ·   Right drag / wheel: zoom</system:String>
     <!--localiser: {"Key":"loc_View_MainWindow_Lighting","ReviewedHash":"07607D609F9A3592484E9A0EACE33D5A5530379335466648E41279517F7D5859","DoNotTranslate":false,"Note":"","SourceHash":null}-->
     <system:String x:Key="loc_View_MainWindow_Lighting" xml:space="preserve">Lighting</system:String>
+    <system:String x:Key="loc_View_MainWindow_AlignmentScars" xml:space="preserve">Alignment scars</system:String>
+    <system:String x:Key="loc_View_MainWindow_AlignmentBalance" xml:space="preserve">Paragon {0}% · Renegade {1}%</system:String>
     <!--localiser: {"Key":"loc_View_MainWindow_PostProcessing","ReviewedHash":"62919D0173B3FE78EA9F0EF70245B064045C43377173F7B41BE124BB330E016E","DoNotTranslate":false,"Note":"","SourceHash":null}-->
     <system:String x:Key="loc_View_MainWindow_PostProcessing" xml:space="preserve">Post Processing</system:String>
     <!--localiser: {"Key":"loc_View_MainWindow_View","ReviewedHash":"79F66CA782A45F26178C34C65BD47E0D3704DD37DEFDC571A8376625D4498B3B","DoNotTranslate":false,"Note":"","SourceHash":null}-->

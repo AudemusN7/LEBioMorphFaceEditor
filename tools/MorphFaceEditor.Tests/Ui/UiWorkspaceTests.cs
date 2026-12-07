@@ -542,13 +542,30 @@ internal static class UiWorkspaceTests
                 var dialogs = new StubEditorDialogs { StandaloneGameChoiceResult = game,
                     StandaloneNameChoiceResult = "MFE_RonSource", RonExportPath = exported };
                 using var shell = CreateMainWindowViewModel(reader, dialogs);
+                MorphFaceEditor.Rendering.HeadPreviewScene? preview = null;
+                MorphFaceEditor.Rendering.HeadPreviewMaterialUpdate? materialUpdate = null;
+                shell.PreviewSceneReady += (scene, _) => preview = scene;
+                shell.PreviewMaterialReady += update => materialUpdate = update;
                 await shell.OpenDroppedFileAsync(source);
                 TestAssert.True(!shell.HasError && shell.Editor is not null, shell.ErrorMessage ?? "Player source did not open.");
+                TestAssert.True(shell.CanPreviewAlignmentScars, "The LE2 Player head did not expose alignment preview.");
+                TestAssert.Equal(50, shell.PreviewRenegadePercent);
+                var initialEye = preview!.Meshes.First().Sections.First(section => section.Material.Family == HeadMaterialFamily.Eyes).Material;
+                var oldTexture = initialEye.Textures[PlayerAlignmentScarPreview.Eyes].Key;
+                var originalDraft = shell.Editor!.CreateDraft();
+                shell.PreviewRenegadePercent = 75;
+                TestAssert.True(materialUpdate is not null &&
+                    materialUpdate.Materials[initialEye.Key].Textures[PlayerAlignmentScarPreview.Eyes].Key != oldTexture,
+                    "Moving the alignment bar did not publish the new eye texture.");
+                TestAssert.True(!shell.Editor.IsDirty && !shell.Editor.UndoCommand.CanExecute(null) &&
+                    MorphFaceEditorStateComparer.Equals(originalDraft, shell.Editor.CreateDraft()),
+                    "Changing alignment preview edited the Player head or its undo history.");
                 TestAssert.Equal(1, shell.Faces.Count);
                 var sourceFace = shell.LoadedFacePath!;
                 dialogs.StandaloneNameChoiceResult = "MFE_AdditionalPlayer";
                 await shell.OpenDroppedFileAsync(source);
                 TestAssert.True(!shell.HasError && shell.Editor is not null, shell.ErrorMessage ?? "Additional Player import failed.");
+                TestAssert.Equal(50, shell.PreviewRenegadePercent);
                 var addedFace = shell.LoadedFacePath!;
                 TestAssert.True(sourceFace != addedFace && shell.Faces.Count == 2 &&
                     shell.Faces.Any(face => face.InstancedPath == sourceFace),

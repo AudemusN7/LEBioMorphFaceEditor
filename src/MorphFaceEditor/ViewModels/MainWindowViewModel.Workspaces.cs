@@ -14,7 +14,7 @@ public sealed partial class MainWindowViewModel
     private bool CanTargetPackageFace() => !IsBusy && SelectedFace is not null && WorkspacePackagePath is not null;
 
     private sealed record PreparedFace(MorphFacePreviewLoadResult Preview, FaceEditorViewModel Editor,
-        TextureCatalogProfile TextureProfile);
+        TextureCatalogProfile TextureProfile, PlayerAlignmentScarPreview? AlignmentScars);
 
     private sealed record WorkspaceContents(IReadOnlyList<BioMorphFaceListItem> Faces,
         PackageReferenceCatalog References, BioMorphFaceListItem? Selected);
@@ -117,8 +117,12 @@ public sealed partial class MainWindowViewModel
         try
         {
             if (playerAssets is not null) editor.RestrictPlayerReferences(playerAssets);
+            var alignmentScars = IsAlignmentScarHead(workspace, result)
+                ? await PlayerAlignmentScarPreview.LoadAsync(_referenceService, result.Loaded.Game,
+                    result.Profile.Archetype == "human-female", cancellationToken)
+                : null;
             cancellationToken.ThrowIfCancellationRequested();
-            return new(result, editor, textureCatalogProfile);
+            return new(result, editor, textureCatalogProfile, alignmentScars);
         }
         catch
         {
@@ -126,6 +130,13 @@ public sealed partial class MainWindowViewModel
             throw;
         }
     }
+
+    private static bool IsAlignmentScarHead(EditorWorkspace workspace, MorphFacePreviewLoadResult result) =>
+        result.Loaded.Game is MorphFaceGame.LE2 or MorphFaceGame.LE3 &&
+        result.Profile.Archetype is "human-male" or "human-female" &&
+        (workspace.Kind == EditorWorkspaceKind.Player ||
+         RonNpcDonorResolver.IsPlayerOrCreator(result.Loaded.Document.Source.InstancedPath) ||
+         RonNpcDonorResolver.IsPlayerOrCreator(result.Loaded.Document.BaseHeadReference?.InstancedPath));
 
     private void PublishWorkspaceContents(WorkspaceContents prepared, bool clearSearch)
     {
@@ -182,12 +193,17 @@ public sealed partial class MainWindowViewModel
         SetEditor(editor, result.Loaded);
         _activeRegistryProfile = result.Profile;
         _activeRegistryCatalogProfile = textureCatalogProfile;
+        PreviewRenegadePercent = 50;
+        _alignmentScars = prepared.AlignmentScars;
         HasPreview = true;
         var cameraFamily = PreviewCameraGrouping.ForProfile(result.Profile);
         var resetCameraPosition = _previewCameraFamily is not null &&
                                   !string.Equals(_previewCameraFamily, cameraFamily, StringComparison.OrdinalIgnoreCase);
         _previewCameraFamily = cameraFamily;
-        PreviewSceneReady?.Invoke(result.Scene, resetCameraPosition);
+        var scene = _alignmentScars is null ? result.Scene : HeadPreviewSceneFactory.WithMaterialUpdate(
+            result.Scene, _sceneFactory.CreateMaterialUpdate(result.Loaded,
+                ApplyAlignmentScars(result.Loaded, editor.Material.Materials, editor.Material)));
+        PreviewSceneReady?.Invoke(scene, resetCameraPosition);
         Status = result.EditingSession.GeometryMode == MorphFaceGeometryMode.RelativeBake
             ? Loc.Format("loc_Shell_Status_LoadedFaceRelativeBake", selected.DisplayName, result.Profile.GetDisplayName())
             : result.EditingSession.GeometryMode == MorphFaceGeometryMode.FixedBake

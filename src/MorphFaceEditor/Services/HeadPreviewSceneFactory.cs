@@ -122,6 +122,18 @@ public sealed class HeadPreviewSceneFactory
         return new HeadPreviewMaterialUpdate(update);
     }
 
+    internal static HeadPreviewScene WithMaterialUpdate(HeadPreviewScene scene, HeadPreviewMaterialUpdate update) =>
+        scene with
+        {
+            Meshes = scene.Meshes.Select(mesh => mesh with
+            {
+                Sections = mesh.Sections.Select(section =>
+                    update.Materials.TryGetValue(section.Material.Key, out var material)
+                        ? section with { Material = material }
+                        : section).ToArray()
+            }).ToArray()
+        };
+
     private static HeadPreviewScene CreateScene(
         LoadedMorphFace loaded,
         IReadOnlyList<Vector3> positions,

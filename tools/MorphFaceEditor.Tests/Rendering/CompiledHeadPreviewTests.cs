@@ -14,6 +14,8 @@ internal static class CompiledHeadPreviewTests
         new("LE1 player seed draws cooked materials in Unlit", () => RenderPlayerSeedUnlit(MorphFaceGame.LE1)),
         new("LE2 player seed draws cooked materials in Unlit", () => RenderPlayerSeedUnlit(MorphFaceGame.LE2)),
         new("LE3 player seed draws cooked materials in Unlit", () => RenderPlayerSeedUnlit(MorphFaceGame.LE3)),
+        new("LE2 Player alignment scars and eye glow use cooked shaders", () => RenderAlignmentScars(MorphFaceGame.LE2)),
+        new("LE3 Player alignment scars and eye glow use cooked shaders", () => RenderAlignmentScars(MorphFaceGame.LE3)),
         new("LE3 Shepard cooked shaders draw and follow live material edits", RenderShepard),
         new("LE3 ponytail opaque hair cards occlude rear cards and cutouts stay open", RenderPonytailOverlap),
         new("Legacy TSE Ashley hair remains visible after LE1 and LE2 import", RenderImportedAshleyHair),
@@ -21,6 +23,86 @@ internal static class CompiledHeadPreviewTests
         new("Native HMF neck keeps smooth shadow receivers as the head orbits", RenderNativeShadowReceiver),
         new("Native Diana ear keeps continuous shadow coverage during a close overhead orbit", RenderDianaEarShadows)
     ];
+
+    private static void RenderAlignmentScars(MorphFaceGame game)
+    {
+        var package = StandalonePlayerMorphImportService.ResolveInstalledSeed(game);
+        using var reader = new MorphFacePackageReader();
+        var references = new PackageReferenceService(reader, TestFixtures.CreateMissingTextureCatalogService());
+        var factory = new HeadPreviewSceneFactory();
+        foreach (var sex in new[] { "Male", "Female" })
+        {
+            var loaded = reader.Load(package, $"BIOG_MORPH_FACE.CharacterCreation_Base_{sex}");
+            var overlay = PlayerAlignmentScarPreview.LoadAsync(references, game, sex == "Female", CancellationToken.None)
+                .GetAwaiter().GetResult();
+            var label = $"{game} {sex}";
+            TestAssert.True(overlay is not null, $"{label} alignment textures were unavailable.");
+            var scene = factory.Create(loaded);
+            using var renderer = new HeadPreviewRenderer(256, 256);
+            renderer.SetScene(scene);
+            var camera = new HeadOrbitCamera();
+            camera.Fit(scene.Bounds);
+            camera.ResetFront();
+            var options = new HeadPreviewOptions(ShowAttachment: false, AmbientOcclusionEnabled: false,
+                ShadowsEnabled: false, PostProcessingEnabled: false);
+            HeadPreviewFrame? healed = null;
+            HeadPreviewFrame? scarred = null;
+            HeadPreviewMaterial? scarredEyes = null;
+            var names = new[] { PlayerAlignmentScarPreview.Emissive, PlayerAlignmentScarPreview.Normal, PlayerAlignmentScarPreview.Eyes };
+            for (var stage = 1; stage <= 5; stage++)
+            {
+                var materials = overlay!.Apply(loaded, loaded.Materials, (stage - 1) * 25);
+                var update = factory.CreateMaterialUpdate(loaded, materials);
+                foreach (var name in names)
+                {
+                    var relevant = materials.Materials.Values.Where(material => material.Supports(name, MaterialParameterKind.Texture) &&
+                        loaded.BaseHead.RenderData!.MaterialSlots.Any(slot => materials.Find(slot) == material)).ToArray();
+                    TestAssert.True(relevant.Length > 0, $"{label} has no head material for {name}.");
+                    TestAssert.True(relevant.Any(material => material.CompiledPreview?.Passes()
+                        .Any(pass => pass.Textures.Any(binding => binding.ParameterName == name)) == true),
+                        $"{label} has no cooked binding for {name}.");
+                    foreach (var material in relevant)
+                    {
+                        var source = material.Textures[name].Texture.Source.InstancedPath;
+                        var family = sex == "Female" ? "HMF" : "HMM";
+                        TestAssert.True(source.StartsWith($"BIOG_{family}_HED_Alignment.", StringComparison.OrdinalIgnoreCase) &&
+                            source.EndsWith($"_{stage:00}", StringComparison.Ordinal),
+                            $"{label} stage {stage} bound {source} to {name}.");
+                    }
+                }
+                var eyes = update.Materials.Values.Single(material => material.Family == HeadMaterialFamily.Eyes);
+                TestAssert.Equal(1.5f, eyes.Scalars[PlayerAlignmentScarPreview.EmissiveScalar]);
+                renderer.UpdateMaterials(update.Materials);
+                var frame = renderer.Render(camera, options, animationTimeSeconds: 0);
+                TestAssert.True(frame.NativeMaterialDraws.Any(draw => draw.MaterialKey == eyes.Key && draw.PixelShader.HasValue),
+                    $"{label} stage {stage} did not draw the cooked eye shader.");
+                if (stage == 1) healed = frame;
+                if (stage != 5) continue;
+                scarredEyes = eyes;
+                scarred = frame;
+            }
+
+            TestAssert.True(!healed!.BgraPixels.SequenceEqual(scarred!.BgraPixels),
+                $"{label} healed and Renegade stages look identical.");
+            var darkEyes = overlay!.Apply(loaded, loaded.Materials, 100, authoredEyeEmissive: 0);
+            var eye = factory.CreateMaterialUpdate(loaded, darkEyes).Materials.Values.Single(material => material.Family == HeadMaterialFamily.Eyes);
+            TestAssert.Equal(game == MorphFaceGame.LE2 ? 0 : 1.5f, eye.Scalars[PlayerAlignmentScarPreview.EmissiveScalar]);
+            var muted = scarredEyes!;
+            renderer.UpdateMaterials(new Dictionary<string, HeadPreviewMaterial>
+            {
+                [muted.Key] = muted with
+                {
+                    Scalars = new Dictionary<string, float>(muted.Scalars, StringComparer.OrdinalIgnoreCase)
+                    {
+                        [PlayerAlignmentScarPreview.EmissiveScalar] = 0
+                    }
+                }
+            });
+            var unlitEyes = renderer.Render(camera, options, animationTimeSeconds: 0);
+            TestAssert.True(!unlitEyes.BgraPixels.SequenceEqual(scarred.BgraPixels),
+                $"{label} Renegade eyes did not respond to the cooked emissive scalar.");
+        }
+    }
 
     private static void RenderImportedAshleyHair()
     {

@@ -6,6 +6,7 @@ using MorphFaceEditor.Core.Deformation;
 using MorphFaceEditor.Core.Materials;
 using MorphFaceEditor.Core.Randomisation;
 using MorphFaceEditor.Core.Services;
+using MorphFaceEditor.Infrastructure;
 using MorphFaceEditor.LegendaryExplorer;
 using MorphFaceEditor.QA;
 
@@ -22,10 +23,38 @@ internal static class QaUtilityTests
         new("QA Player conversion selects productive seeded donors", PlayerConversionDonors),
         new("QA native save values compare separately from preserved source ordering", NativeSaveOrdering),
         new("QA material comparison preserves duplicate counts and exact texture identities", MaterialNamesAndDuplicates),
+        new("QA cross-game NPC RON distinguishes inherited hair from reported missing textures", CrossGameRonTextureOverrides),
         new("QA morph clipboard refusals accept localised errors but reject silent or changed targets", ClipboardRefusal),
         new("QA load oracle misses remain diagnostic without accepting invalid topology", () => LoadOracleDiagnostics().GetAwaiter().GetResult()),
         new("QA reports retain frozen timing limits and functional failures beside timing outcomes", Report)
     ];
+
+    private static void CrossGameRonTextureOverrides()
+    {
+        var hair = new TextureMaterialOverride("HAIR_Diff", new("", "Hair.Cute_Diff", 1, "Texture2D"));
+        var face = new TextureMaterialOverride("HED_Diff", new("", "Face.Diff", 2, "Texture2D"));
+        var missing = new TextureMaterialOverride("HED_Addn", new("", "Face.Missing", 3, "Texture2D"));
+        var source = new MorphFaceMaterialData([], [], [hair, face, missing]);
+        var saved = new MorphFaceMaterialData([], [], [face]);
+        var result = new QaResult("ron-cross-game/hmf", "Inherited hair and unavailable face textures");
+        var warning = Loc.Format("loc_RonImport_TextureSkipped", missing.Name, missing.TextureReference!.InstancedPath);
+
+        QaCases.VerifyCrossGameRonTextureOverrides(result, source, saved, [warning]);
+        TestAssert.True(((string[])result.Evidence["inheritedHairTextureParameters"]!).SequenceEqual([hair.Name]),
+            "QA did not record hair inheritance.");
+        TestAssert.True(((string[])result.Evidence["skippedTextureParameters"]!).SequenceEqual([missing.Name]),
+            "QA did not record the unavailable face texture separately.");
+        MustReject(saved, []);
+        MustReject(saved with { Textures = [hair] }, [warning]);
+        MustReject(saved with { Textures = [face, face] }, [warning]);
+
+        void MustReject(MorphFaceMaterialData actual, IReadOnlyList<string> messages)
+        {
+            try { QaCases.VerifyCrossGameRonTextureOverrides(result, source, actual, messages); }
+            catch (InvalidDataException) { return; }
+            throw new Exception("QA accepted an incorrect set of saved texture overrides.");
+        }
+    }
 
     private static void PlayerConversionDonors()
     {

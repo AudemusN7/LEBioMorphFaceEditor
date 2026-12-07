@@ -124,14 +124,12 @@ public sealed class MorphFacePackageContextService
                     sourceOtherMeshes,
                     ToMeGame(sourceGame),
                     templatePath);
-                var textureSupport = IncludeTransferredHairDiffuseSupport(
-                    package, attachments.Hair, sourceMaterialData, supportedTextures);
                 transfer = MorphFaceTextureTransferEngine.Transfer(
                     package,
-                    sourceMaterialData,
+                    ForAutomaticConversion(sourceMaterialData),
                     supportedScalars,
                     supportedVectors,
-                    textureSupport,
+                    supportedTextures,
                     ToMeGame(sourceGame),
                     sourceProfileKey,
                     sourcePackagePath,
@@ -186,39 +184,11 @@ public sealed class MorphFacePackageContextService
         }
     }
 
-    private static IReadOnlySet<string> IncludeTransferredHairDiffuseSupport(
-        IMEPackage package,
-        IEntry? transferredHair,
-        MorphFaceMaterialData source,
-        IReadOnlySet<string> baseTextures)
+    private static MorphFaceMaterialData ForAutomaticConversion(MorphFaceMaterialData source) => source with
     {
-        var requested = source.Textures
-            .Where(value => value.TextureReference is not null &&
-                HeadMorphMaterialParameterPolicy.IsEditableHairDiffuseTexture(value.Name) &&
-                !baseTextures.Contains(value.Name))
-            .Select(value => value.Name)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if (requested.Count == 0 || transferredHair is not ExportEntry hair) return baseTextures;
-
-        using var cache = new PackageCache { CacheMaxSize = 8 };
-        var resolver = new GamePackageReferenceResolver(cache);
-        var materialReader = new MorphFaceMaterialReader(cache, resolver);
-        var supported = new HashSet<string>(baseTextures, StringComparer.OrdinalIgnoreCase);
-        foreach (var index in hair.GetBinaryData<SkeletalMesh>().Materials ?? [])
-        {
-            if (index == 0) continue;
-            var reference = package.GetEntry(index);
-            var material = reference is null ? null :
-                CanonicalAttachmentMaterialPolicy.ResolveReplacement(hair, reference, cache, null) ?? resolver.Resolve(reference);
-            if (material is null) continue;
-            var evidence = materialReader.ReadStagedFaceAttachmentEvidence(material);
-            if (evidence.Family is not (HeadMaterialFamily.Hair or HeadMaterialFamily.MaskedHair) ||
-                !evidence.ContributesFaceControls) continue;
-            foreach (var name in requested)
-                if (evidence.Supports(name, MaterialParameterKind.Texture)) supported.Add(name);
-        }
-        return supported;
-    }
+        // The transferred hairstyle owns its diffuse and opacity through its MICs.
+        Textures = source.Textures.Where(value => !HeadMorphMaterialParameterPolicy.IsAttachmentOnlyTexture(value.Name)).ToArray()
+    };
 
     public MorphFaceSaveResult CloneMorph(string packagePath, string facePath, string objectName)
     {
@@ -365,14 +335,12 @@ public sealed class MorphFacePackageContextService
                 sourceOtherMeshes,
                 ToMeGame(sourceGame),
                 targetTemplatePackagePath);
-            var textureSupport = IncludeTransferredHairDiffuseSupport(
-                package, attachments.Hair, sourceMaterialData, supportedTextures);
             transfer = MorphFaceTextureTransferEngine.Transfer(
                 package,
-                sourceMaterialData,
+                ForAutomaticConversion(sourceMaterialData),
                 supportedScalars,
                 supportedVectors,
-                textureSupport,
+                supportedTextures,
                 ToMeGame(sourceGame),
                 sourceProfileKey,
                 sourcePackagePath,
@@ -988,6 +956,7 @@ public sealed class MorphFacePackageContextService
         ICollection<string> warnings,
         ICollection<UserFacingMessage> userWarnings)
     {
+        source = ForAutomaticConversion(source);
         var scalars = source.Scalars.Select(value => value.Name)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var vectors = source.Vectors.Select(value => value.Name)

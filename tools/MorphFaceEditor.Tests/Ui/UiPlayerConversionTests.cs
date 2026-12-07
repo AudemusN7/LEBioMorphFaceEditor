@@ -17,7 +17,7 @@ internal static class UiPlayerConversionTests
     [
         new("Player conversion cancellation preserves RON career and new drafts", PlayerSourcesCancel),
         new("Player conversion includes unsaved edits without saving the source", PlayerConversionIncludesUnsavedEdits),
-        new("Player conversion retains selectable hair diffuse override", PlayerConversionRetainsHairDiffuse),
+        new("Player conversion inherits the transferred hairstyle's textures", PlayerConversionInheritsHairTextures),
         new("conversion eligibility preserves PCC, NPC and detached mesh boundaries", OtherWorkspaceEligibility)
     ];
 
@@ -139,7 +139,7 @@ internal static class UiPlayerConversionTests
         finally { Directory.Delete(directory, recursive: true); }
     });
 
-    private static void PlayerConversionRetainsHairDiffuse() => RunWithDispatcher(async () =>
+    private static void PlayerConversionInheritsHairTextures() => RunWithDispatcher(async () =>
     {
         const string hair = "BIOG_HMM_HIR_PRO_R.PROCustomBraids01.HMM_HIR_PROCustomBraids01_MDL";
         const string texture = "BIOG_HMM_HIR_PRO_R.PROCustomFade01.HMM_HIR_PROCustomFade01_Diff";
@@ -199,9 +199,12 @@ internal static class UiPlayerConversionTests
             var converted = TseHeadMorphRon.ReadDocument(destination);
             TestAssert.True(converted.Head.HairMesh.Equals(hair, StringComparison.OrdinalIgnoreCase),
                 "The target hairstyle was not transferred; the diffuse comparison would be invalid.");
-            TestAssert.True(converted.Head.MaterialData.Textures.Any(row => row.Name == "HAIR_Diff" &&
+            TestAssert.True(converted.Head.MaterialData.Textures.All(row =>
+                !HeadMorphMaterialParameterPolicy.IsAttachmentOnlyTexture(row.Name)),
+                "The converted RON overrode the transferred hairstyle's textures.");
+            TestAssert.True(editor.CreateDraft().MaterialOverrides.Textures.Any(row => row.Name == "HAIR_Diff" &&
                 row.TextureReference?.InstancedPath.Equals(texture, StringComparison.OrdinalIgnoreCase) == true),
-                "Conversion dropped the selected hair diffuse even though the target hairstyle transferred.");
+                "Conversion changed the explicit diffuse edit on the source head.");
 
             // Both PCC publication routes share the same authored source and target
             // attachment evidence; verify the saved packages, not just the transfer result.
@@ -218,9 +221,9 @@ internal static class UiPlayerConversionTests
                 var saved = new MorphFacePackageContextService().CaptureHead(output, result.SaveResult.FaceInstancedPath);
                 TestAssert.True(saved.HairMesh.Equals(hair, StringComparison.OrdinalIgnoreCase),
                     $"PCC conversion (new={createNew}) did not transfer the target hairstyle.");
-                TestAssert.True(saved.MaterialData.Textures.Any(row => row.Name == "HAIR_Diff" &&
-                    row.TextureReference?.InstancedPath.Equals(texture, StringComparison.OrdinalIgnoreCase) == true),
-                    $"PCC conversion (new={createNew}) dropped the selected hair diffuse.");
+                TestAssert.True(saved.MaterialData.Textures.All(row =>
+                    !HeadMorphMaterialParameterPolicy.IsAttachmentOnlyTexture(row.Name)),
+                    $"PCC conversion (new={createNew}) overrode the transferred hairstyle's textures.");
             }
         }
         finally { Directory.Delete(directory, recursive: true); }

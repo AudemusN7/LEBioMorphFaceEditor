@@ -62,7 +62,7 @@ Exports are separate files. Follow the Player or NPC guide above to apply them i
 
 - Career-save editing supports Legendary Edition PC saves.
 - Available controls depend on the face. Use material editing for Vorcha; morph sliders aren't available.
-- The preview closely approximates the game, but lighting and animation can differ. Check the result in game.
+- The preview uses game material shaders, while lighting and animation can differ from the game. Check the result in game.
 - MFE saves and exports files; it doesn't install the finished mod.
 
 ## Problems or questions

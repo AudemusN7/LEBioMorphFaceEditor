@@ -580,7 +580,7 @@
     <!--localiser: {"Key":"loc_Services_Taxonomy_character_19cd78f5","ReviewedHash":"F42822910548ACD4DB742462057DCC938A0815A5B373BBA05685553C849EF15B","DoNotTranslate":false,"Note":"","SourceHash":"19CD78F5EAF2217B56FA720A0CCE3AEBD1C227E03B41360BC9D5A5A91F53A662"}-->
 <system:String x:Key="loc_Services_Taxonomy_character_19cd78f5" xml:space="preserve">ПЕРСОНАЖ</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_character_likeness_race_and_geometry_based_hairs_50ee7c21","ReviewedHash":"AEDFA9F8821769696A57B2E0F8D76B67976C238AE9F6926DF620621AA0D2A2A2","DoNotTranslate":false,"Note":"","SourceHash":"50EE7C216ECA811EA98C703B53FCDC081345D82B2A5F1805126EAAABA05234DA"}-->
-<system:String x:Key="loc_Services_Taxonomy_character_likeness_race_and_geometry_based_hairs_50ee7c21" xml:space="preserve">Сходство с персонажем, раса и причёски на основе геометрии.</system:String>
+<system:String x:Key="loc_Services_Taxonomy_character_likeness_race_and_geometry_based_hairs_50ee7c21" xml:space="preserve">Предустановки персонажей и рас.</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_character_shapes_0fab481f","ReviewedHash":"F7405E9741AA42DC09EE684C03CB8286D27521E37A6A6976010947EE357FAED3","DoNotTranslate":false,"Note":"","SourceHash":"0FAB481FCFDBC6CFDBCCF1068FD0DD98D5E674C2A3698D52B11DAC4CF214FE21"}-->
 <system:String x:Key="loc_Services_Taxonomy_character_shapes_0fab481f" xml:space="preserve">ФОРМЫ ПЕРСОНАЖА</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_cheek_neck_skin_colour_tint_and_surface_controls_d0203b6d","ReviewedHash":"73B0026F6AA40B75BF1B9A6596F3D436DEE383893B8C6A5B02484FA320316EA3","DoNotTranslate":false,"Note":"","SourceHash":"D0203B6D094A745F8FB6BC79FD2EAEAF41C478F0B1FC0A8A81B76857B638C606"}-->
@@ -2345,7 +2345,7 @@
     <!--localiser: {"Key":"loc_Services_MetadataText_Shared_hed_scar_d7f87a_Description","ReviewedHash":"E93DD36C5CFDF27E3F30421B12240B282C6E25FBFD96D54E23CB80CA640FAE00","DoNotTranslate":false,"Note":"Don\u0027t translate the name, only second half","SourceHash":"9AE7B18F64ABED5DCF64D231E8FEB0DD1A620EE1E7F480C3CDEC46E674DC2829"}-->
     <system:String x:Key="loc_Services_MetadataText_Shared_hed_scar_d7f87a_Description" xml:space="preserve">HED_Scar · RGA = нормали / B = цвет шрама</system:String>
     <!--localiser: {"Key":"loc_Services_MetadataText_Shared_hed_scar_colour_vector_23f7db_Label","ReviewedHash":"099A82B764907BE55D095F1E77327CC4258F349F00A1C7CB7E3A7C874358CC34","DoNotTranslate":false,"Note":"","SourceHash":"80606B58CB47E71912D18DFD1F8A2317F0B6EAC51592FAD1241418E1AC60C135"}-->
-<system:String x:Key="loc_Services_MetadataText_Shared_hed_scar_colour_vector_23f7db_Label" xml:space="preserve">Свечение шрама</system:String>
+<system:String x:Key="loc_Services_MetadataText_Shared_hed_scar_colour_vector_23f7db_Label" xml:space="preserve">Цвет свечения шрама</system:String>
     <!--localiser: {"Key":"loc_Services_MetadataText_Shared_hed_scar_diffuse_scalar_364478_Label","ReviewedHash":"D09C052C4FC37FEE066D88B01D24D78C9AF7C65CAE552447EA491387869B108F","DoNotTranslate":false,"Note":"","SourceHash":"C7FFE2F1D60A5F9E9F54CA6460A6BE66771BE5CF68159C8D7FD8153EEF889971"}-->
 <system:String x:Key="loc_Services_MetadataText_Shared_hed_scar_diffuse_scalar_364478_Label" xml:space="preserve">Интенсивность цвета шрама</system:String>
     <!--localiser: {"Key":"loc_Services_MetadataText_Shared_hed_scar_scalar_2d472f_Label","ReviewedHash":"EF40309C77191512B652A21C478BB23B2865C1918AF6C5BACE069EFBB786FEB6","DoNotTranslate":false,"Note":"","SourceHash":"ED82F3944EEDA21207DA3B2214F58830ED56D728C0161297CCC03DEA247102C2"}-->
@@ -3523,7 +3523,7 @@
     <!--localiser: {"Key":"loc_VM_textureRegistry_gameDirectoryChanged","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"F5930EAE49F1D86494478EAEDCF828F2A2AA44FD69ED1B8552EFB8A39AD20430"}-->
     <system:String x:Key="loc_VM_textureRegistry_gameDirectoryChanged" xml:space="preserve">Папка игры изменилась после создания этой базы данных. Перестройте базу данных, чтобы использовать выбранную установку.</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_HairDescription","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"3DA00DAAC79EC4A160C17300D312953EB1FE3976DA862CB99189E232DAA1449B"}-->
-    <system:String x:Key="loc_Services_Taxonomy_HairDescription" xml:space="preserve">Цвет волос, блики и текстуры.</system:String>
+    <system:String x:Key="loc_Services_Taxonomy_HairDescription" xml:space="preserve">Морфы причёсок, цвет волос, блики и текстуры.</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_HairTab","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"ABABED4823AB79D226BA3901F6B947C2C7319327DA2BA37068ECBA87672B6EEE"}-->
     <system:String x:Key="loc_Services_Taxonomy_HairTab" xml:space="preserve">Волосы</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_FemaleAdditionsDescription","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"32EE735DE3198FA28D2E1EEB847DDA86C7F2A7D0F00F5CBD31A53CB246AA1747"}-->
@@ -3587,4 +3587,5 @@
     <system:String x:Key="loc_PlayerConversion_FailedStatus" xml:space="preserve">Не удалось преобразовать морф игрока; оригинал не изменён.</system:String>
     <!--localiser: {"Key":"loc_PlayerConversion_UnsupportedBones","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"EC6C9F52FB54FECCBD470A834F6B6CF54CF5768F4643B26B6EFD1A3AD610B89F"}-->
     <system:String x:Key="loc_PlayerConversion_UnsupportedBones" xml:space="preserve">Морф содержит недопустимые или нераспознанные данные костей и не может быть безопасно преобразован. Оригинал не изменён.</system:String>
+    <system:String x:Key="loc_Shell_Status_PreviewMaterialsUnavailable" xml:space="preserve">Игровые шейдеры недоступны для слотов материалов: {0} · {1:F1} мс</system:String>
 </ResourceDictionary>

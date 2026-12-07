@@ -401,7 +401,7 @@ Wähle „Nein“, um die aktuellen Kopfhauttexturen beizubehalten.</system:Stri
     <system:String x:Key="loc_Services_Taxonomy_addition_63d99162" xml:space="preserve">ZUSATZ</system:String>
     <system:String x:Key="loc_Services_Taxonomy_additions_966ff941" xml:space="preserve">Zusätze</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_HairDescription","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"3DA00DAAC79EC4A160C17300D312953EB1FE3976DA862CB99189E232DAA1449B"}-->
-    <system:String x:Key="loc_Services_Taxonomy_HairDescription" xml:space="preserve">Haarfarbe, Strähnen und Texturen.</system:String>
+    <system:String x:Key="loc_Services_Taxonomy_HairDescription" xml:space="preserve">Frisur-Morphs, Haarfarbe, Strähnen und Texturen.</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_HairTab","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"ABABED4823AB79D226BA3901F6B947C2C7319327DA2BA37068ECBA87672B6EEE"}-->
     <system:String x:Key="loc_Services_Taxonomy_HairTab" xml:space="preserve">Haare</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_FemaleAdditionsDescription","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"32EE735DE3198FA28D2E1EEB847DDA86C7F2A7D0F00F5CBD31A53CB246AA1747"}-->
@@ -416,7 +416,7 @@ Wähle „Nein“, um die aktuellen Kopfhauttexturen beizubehalten.</system:Stri
     <system:String x:Key="loc_Services_Taxonomy_brows_eye_position_proportions_character_shapes_8c6daf9a" xml:space="preserve">Brauen, Augenposition, Proportionen, Charakterformen und Augenlider.</system:String>
     <system:String x:Key="loc_Services_Taxonomy_brows_sockets_eyes_eyelids_lashes_pupils_iris_co_76faa4fc" xml:space="preserve">Brauen, Augenhöhlen, Augen, Lider, Wimpern, Pupillen, Irisfarbe und Augentexturen.</system:String>
     <system:String x:Key="loc_Services_Taxonomy_character_19cd78f5" xml:space="preserve">CHARAKTER</system:String>
-    <system:String x:Key="loc_Services_Taxonomy_character_likeness_race_and_geometry_based_hairs_50ee7c21" xml:space="preserve">Charakterähnlichkeit, Spezies und geometriebasierte Frisuren.</system:String>
+    <system:String x:Key="loc_Services_Taxonomy_character_likeness_race_and_geometry_based_hairs_50ee7c21" xml:space="preserve">Charakter- und Spezies-Vorgaben.</system:String>
     <system:String x:Key="loc_Services_Taxonomy_character_shapes_0fab481f" xml:space="preserve">CHARAKTERFORMEN</system:String>
     <system:String x:Key="loc_Services_Taxonomy_cheek_neck_skin_colour_tint_and_surface_controls_d0203b6d" xml:space="preserve">Steuerungen für Wangen, Hals, Hautfarbe, Farbton und Oberfläche.</system:String>
     <system:String x:Key="loc_Services_Taxonomy_cheek_shape_skin_colour_secondary_colour_surface_1656a493" xml:space="preserve">Steuerungen für Wangenform, Haut- und Sekundärfarbe, Oberfläche und Beleuchtung.</system:String>
@@ -2310,4 +2310,5 @@ Materialien: {2}{3}</system:String>
     <system:String x:Key="loc_PlayerConversion_FailedStatus" xml:space="preserve">Konvertierung des Player-Morphs fehlgeschlagen; das Original wurde nicht verändert.</system:String>
     <!--localiser: {"Key":"loc_PlayerConversion_UnsupportedBones","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"EC6C9F52FB54FECCBD470A834F6B6CF54CF5768F4643B26B6EFD1A3AD610B89F"}-->
     <system:String x:Key="loc_PlayerConversion_UnsupportedBones" xml:space="preserve">Der Morph enthält ungültige oder nicht erkannte Knochendaten und kann nicht sicher konvertiert werden. Das Original bleibt unverändert.</system:String>
+    <system:String x:Key="loc_Shell_Status_PreviewMaterialsUnavailable" xml:space="preserve">Spiel-Shader für {0} Material-Slot(s) nicht verfügbar · {1:F1} ms</system:String>
 </ResourceDictionary>

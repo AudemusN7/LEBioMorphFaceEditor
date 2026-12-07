@@ -576,7 +576,7 @@ Wybierz „Nie”, aby pozostawić bieżące tekstury skóry głowy.</system:Str
     <!--localiser: {"Key":"loc_Services_Taxonomy_character_19cd78f5","ReviewedHash":"8F9679D6A11D5C94B54ECFBF9E3B68CAD91002B940C9ED2393DE6B5CC2A0203B","DoNotTranslate":false,"Note":"","SourceHash":"19CD78F5EAF2217B56FA720A0CCE3AEBD1C227E03B41360BC9D5A5A91F53A662"}-->
 <system:String x:Key="loc_Services_Taxonomy_character_19cd78f5" xml:space="preserve">POSTAĆ</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_character_likeness_race_and_geometry_based_hairs_50ee7c21","ReviewedHash":"1DFB55715841D347EB8763827CDB84EB1EE3635C3BFF20C69A2CAA6D1B735D39","DoNotTranslate":false,"Note":"","SourceHash":"50EE7C216ECA811EA98C703B53FCDC081345D82B2A5F1805126EAAABA05234DA"}-->
-<system:String x:Key="loc_Services_Taxonomy_character_likeness_race_and_geometry_based_hairs_50ee7c21" xml:space="preserve">Podobieństwo do postaci, rasa i fryzury tworzone geometrią.</system:String>
+<system:String x:Key="loc_Services_Taxonomy_character_likeness_race_and_geometry_based_hairs_50ee7c21" xml:space="preserve">Ustawienia postaci i ras.</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_character_shapes_0fab481f","ReviewedHash":"577D130BFAEB9AB24E2914E6ACD2DC5B0CCAA393A606B233BB44A19AB09DCA33","DoNotTranslate":false,"Note":"","SourceHash":"0FAB481FCFDBC6CFDBCCF1068FD0DD98D5E674C2A3698D52B11DAC4CF214FE21"}-->
 <system:String x:Key="loc_Services_Taxonomy_character_shapes_0fab481f" xml:space="preserve">KSZTAŁTY POSTACI</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_cheek_neck_skin_colour_tint_and_surface_controls_d0203b6d","ReviewedHash":"05A922E3529532662E5521220960D36323CBDDDFCFFDC55C45BCBF6F663C4EC5","DoNotTranslate":false,"Note":"","SourceHash":"D0203B6D094A745F8FB6BC79FD2EAEAF41C478F0B1FC0A8A81B76857B638C606"}-->
@@ -2536,7 +2536,7 @@ Materiały: {2}{3}</system:String>
     <!--localiser: {"Key":"loc_VM_textureRegistry_gameDirectoryChanged","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"F5930EAE49F1D86494478EAEDCF828F2A2AA44FD69ED1B8552EFB8A39AD20430"}-->
     <system:String x:Key="loc_VM_textureRegistry_gameDirectoryChanged" xml:space="preserve">Folder gry zmienił się od czasu utworzenia tej bazy danych. Przebuduj bazę danych, aby używać wybranej instalacji.</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_HairDescription","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"3DA00DAAC79EC4A160C17300D312953EB1FE3976DA862CB99189E232DAA1449B"}-->
-    <system:String x:Key="loc_Services_Taxonomy_HairDescription" xml:space="preserve">Kolor włosów, pasemka i tekstury.</system:String>
+    <system:String x:Key="loc_Services_Taxonomy_HairDescription" xml:space="preserve">Morfy fryzur, kolor włosów, pasemka i tekstury.</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_HairTab","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"ABABED4823AB79D226BA3901F6B947C2C7319327DA2BA37068ECBA87672B6EEE"}-->
     <system:String x:Key="loc_Services_Taxonomy_HairTab" xml:space="preserve">Włosy</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_FemaleAdditionsDescription","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"32EE735DE3198FA28D2E1EEB847DDA86C7F2A7D0F00F5CBD31A53CB246AA1747"}-->
@@ -2600,4 +2600,5 @@ Oryginalny plik PSK nie został zmieniony.</system:String>
     <system:String x:Key="loc_PlayerConversion_FailedStatus" xml:space="preserve">Konwersja morpha gracza nie powiodła się; oryginał nie został zmodyfikowany.</system:String>
     <!--localiser: {"Key":"loc_PlayerConversion_UnsupportedBones","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"EC6C9F52FB54FECCBD470A834F6B6CF54CF5768F4643B26B6EFD1A3AD610B89F"}-->
     <system:String x:Key="loc_PlayerConversion_UnsupportedBones" xml:space="preserve">Morph zawiera nieprawidłowe lub nierozpoznane dane kości i nie można go bezpiecznie przekonwertować. Oryginał pozostaje bez zmian.</system:String>
+    <system:String x:Key="loc_Shell_Status_PreviewMaterialsUnavailable" xml:space="preserve">Shadery gry niedostępne dla {0} slotów materiału · {1:F1} ms</system:String>
 </ResourceDictionary>

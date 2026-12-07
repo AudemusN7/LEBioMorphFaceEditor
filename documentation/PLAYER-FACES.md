@@ -10,7 +10,7 @@ For setup and a tour of the editor, see [Getting Started](GETTING-STARTED.md).
 2. Your custom Shepard's headmorph will be loaded into the face list and preview. If the save has no custom headmorph because you're playing as default Sheploo or FemShep, you'll be offered a new default one to edit. It won't be added to the savegame until your changes are saved.
 3. Changes can be made using the controls on the right, with the result shown in the preview as you work.
 4. The edited headmorph is written into the career save with **File → Save File** (Ctrl+S). A separate copy can be written with **File → Save As** (Ctrl+Shift+S) and a new destination.
-5. The saved career can then be loaded in the game to check the result. In-game lighting and animation can look different from the editor preview, but it is a very close approximation.
+5. The saved career can then be loaded in the game to check the result. The editor uses game material shaders for the preview, but in-game lighting and animation can look different.
 
 ![Shepard career save with the face, Features controls and hair selectors visible](images/player-workspace.png)
 
@@ -61,7 +61,7 @@ MFE checks whether the source game's sliders can reproduce the highest-detail he
 
 Some LE3 female hairstyle morphs do not affect LOD0. When converting a female head to LE3, **Split Side** is reset so its lower-LOD deformation does not carry across on its own. Check the hairstyle and scalp in the converted result.
 
-A hair diffuse override can transfer when the target hairstyle supports it and the target texture can be resolved. Some stock overrides deliberately use the target hairstyle's default instead; missing or incompatible assets can also change the result. Check the conversion report and the exported head.
+Cross-game conversion transfers the hairstyle and uses the textures from its material in the target game. If a modded hairstyle needs a texture override, apply it explicitly to the converted head.
 
 For a female Shepard going from LE1 to LE3, **Approximate baked shape** can carry a sculpt using just the edited Player head and the installed game meshes. MFE first tries its usual conversion. If that cannot reproduce the head, it transfers the visible LOD0 shape, accounting for the final bone pose in each game. Check the eyes and mouth in the exported RON. Lower LODs use the target game's sliders.
 

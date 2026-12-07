@@ -397,7 +397,7 @@ Scegli No per mantenere le texture attuali.</system:String>
     <system:String x:Key="loc_Services_Taxonomy_addition_63d99162" xml:space="preserve">AGGIUNTE</system:String>
     <system:String x:Key="loc_Services_Taxonomy_additions_966ff941" xml:space="preserve">Aggiunte</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_HairDescription","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"3DA00DAAC79EC4A160C17300D312953EB1FE3976DA862CB99189E232DAA1449B"}-->
-    <system:String x:Key="loc_Services_Taxonomy_HairDescription" xml:space="preserve">Colore, colpi di sole e texture dei capelli.</system:String>
+    <system:String x:Key="loc_Services_Taxonomy_HairDescription" xml:space="preserve">Morph delle acconciature, colore, colpi di sole e texture dei capelli.</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_HairTab","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"ABABED4823AB79D226BA3901F6B947C2C7319327DA2BA37068ECBA87672B6EEE"}-->
     <system:String x:Key="loc_Services_Taxonomy_HairTab" xml:space="preserve">Capelli</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_FemaleAdditionsDescription","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"32EE735DE3198FA28D2E1EEB847DDA86C7F2A7D0F00F5CBD31A53CB246AA1747"}-->
@@ -412,7 +412,7 @@ Scegli No per mantenere le texture attuali.</system:String>
     <system:String x:Key="loc_Services_Taxonomy_brows_eye_position_proportions_character_shapes_8c6daf9a" xml:space="preserve">Sopracciglia, posizione e proporzioni degli occhi, forme dei personaggi e palpebre.</system:String>
     <system:String x:Key="loc_Services_Taxonomy_brows_sockets_eyes_eyelids_lashes_pupils_iris_co_76faa4fc" xml:space="preserve">Sopracciglia, orbite, occhi, palpebre, ciglia, pupille, colore dell'iride e texture degli occhi.</system:String>
     <system:String x:Key="loc_Services_Taxonomy_character_19cd78f5" xml:space="preserve">PERSONAGGIO</system:String>
-    <system:String x:Key="loc_Services_Taxonomy_character_likeness_race_and_geometry_based_hairs_50ee7c21" xml:space="preserve">Somiglianza, specie e acconciature basate sulla geometria.</system:String>
+    <system:String x:Key="loc_Services_Taxonomy_character_likeness_race_and_geometry_based_hairs_50ee7c21" xml:space="preserve">Preimpostazioni di personaggio e specie.</system:String>
     <system:String x:Key="loc_Services_Taxonomy_character_shapes_0fab481f" xml:space="preserve">FORME DEI PERSONAGGI</system:String>
     <system:String x:Key="loc_Services_Taxonomy_cheek_neck_skin_colour_tint_and_surface_controls_d0203b6d" xml:space="preserve">Controlli per forma degli zigomi, colore della pelle, tinta e superficie.</system:String>
     <system:String x:Key="loc_Services_Taxonomy_cheek_shape_skin_colour_secondary_colour_surface_1656a493" xml:space="preserve">Controlli per forma degli zigomi, colore primario e secondario della pelle, superficie e illuminazione.</system:String>
@@ -2310,4 +2310,5 @@ Materiali: {2}{3}</system:String>
     <system:String x:Key="loc_PlayerConversion_FailedStatus" xml:space="preserve">Conversione del morph del giocatore non riuscita; l’originale non è stato modificato.</system:String>
     <!--localiser: {"Key":"loc_PlayerConversion_UnsupportedBones","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"EC6C9F52FB54FECCBD470A834F6B6CF54CF5768F4643B26B6EFD1A3AD610B89F"}-->
     <system:String x:Key="loc_PlayerConversion_UnsupportedBones" xml:space="preserve">Il morph contiene dati ossei non validi o non riconosciuti e non può essere convertito in sicurezza. L’originale rimane invariato.</system:String>
+    <system:String x:Key="loc_Shell_Status_PreviewMaterialsUnavailable" xml:space="preserve">Shader di gioco non disponibili per {0} slot di materiale · {1:F1} ms</system:String>
 </ResourceDictionary>

@@ -388,7 +388,7 @@ Elige «No» para conservar las texturas actuales del cuero cabelludo.</system:S
     <system:String x:Key="loc_Services_Taxonomy_brows_eye_position_proportions_character_shapes_8c6daf9a" xml:space="preserve">Cejas, posición de los ojos, proporciones, formas de personaje y párpados.</system:String>
     <system:String x:Key="loc_Services_Taxonomy_brows_sockets_eyes_eyelids_lashes_pupils_iris_co_76faa4fc" xml:space="preserve">Cejas, cuencas, ojos, párpados, pestañas, pupilas, color del iris y texturas oculares.</system:String>
     <system:String x:Key="loc_Services_Taxonomy_character_19cd78f5" xml:space="preserve">PERSONAJE</system:String>
-    <system:String x:Key="loc_Services_Taxonomy_character_likeness_race_and_geometry_based_hairs_50ee7c21" xml:space="preserve">Parecido del personaje, raza y peinados basados en geometría.</system:String>
+    <system:String x:Key="loc_Services_Taxonomy_character_likeness_race_and_geometry_based_hairs_50ee7c21" xml:space="preserve">Preajustes de personaje y raza.</system:String>
     <system:String x:Key="loc_Services_Taxonomy_character_shapes_0fab481f" xml:space="preserve">FORMAS DEL PERSONAJE</system:String>
     <system:String x:Key="loc_Services_Taxonomy_cheek_neck_skin_colour_tint_and_surface_controls_d0203b6d" xml:space="preserve">Controles de mejillas, cuello, color de piel, tintes y superficie.</system:String>
     <system:String x:Key="loc_Services_Taxonomy_cheek_shape_skin_colour_secondary_colour_surface_1656a493" xml:space="preserve">Controles de forma de mejillas, color de piel, color secundario, superficie e iluminación.</system:String>
@@ -2246,7 +2246,7 @@ Materiales: {2}{3}</system:String>
     <!--localiser: {"Key":"loc_VM_textureRegistry_gameDirectoryChanged","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"F5930EAE49F1D86494478EAEDCF828F2A2AA44FD69ED1B8552EFB8A39AD20430"}-->
     <system:String x:Key="loc_VM_textureRegistry_gameDirectoryChanged" xml:space="preserve">El directorio del juego ha cambiado desde que se creó esta base de datos. Vuelve a generar la base de datos para usar la instalación seleccionada.</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_HairDescription","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"3DA00DAAC79EC4A160C17300D312953EB1FE3976DA862CB99189E232DAA1449B"}-->
-    <system:String x:Key="loc_Services_Taxonomy_HairDescription" xml:space="preserve">Color del cabello, reflejos y texturas.</system:String>
+    <system:String x:Key="loc_Services_Taxonomy_HairDescription" xml:space="preserve">Morphs de peinados, color del cabello, reflejos y texturas.</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_HairTab","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"ABABED4823AB79D226BA3901F6B947C2C7319327DA2BA37068ECBA87672B6EEE"}-->
     <system:String x:Key="loc_Services_Taxonomy_HairTab" xml:space="preserve">Cabello</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_FemaleAdditionsDescription","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"32EE735DE3198FA28D2E1EEB847DDA86C7F2A7D0F00F5CBD31A53CB246AA1747"}-->
@@ -2310,4 +2310,5 @@ El archivo PSK original no se ha modificado.</system:String>
     <system:String x:Key="loc_PlayerConversion_FailedStatus" xml:space="preserve">La conversión del morph de jugador ha fallado; el original no se ha modificado.</system:String>
     <!--localiser: {"Key":"loc_PlayerConversion_UnsupportedBones","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"EC6C9F52FB54FECCBD470A834F6B6CF54CF5768F4643B26B6EFD1A3AD610B89F"}-->
     <system:String x:Key="loc_PlayerConversion_UnsupportedBones" xml:space="preserve">El morph contiene datos de huesos no válidos o no reconocidos y no se puede convertir de forma segura. El original permanece sin cambios.</system:String>
+    <system:String x:Key="loc_Shell_Status_PreviewMaterialsUnavailable" xml:space="preserve">Sombreadores del juego no disponibles para {0} ranura(s) de material · {1:F1} ms</system:String>
 </ResourceDictionary>

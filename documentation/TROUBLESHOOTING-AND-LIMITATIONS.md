@@ -57,7 +57,7 @@ For scalp seams or a painted hairline beneath the wrong hairstyle, check the hai
 
 If MFE reports **Preview unavailable** or a preview failure, save your work if possible, restart the editor and try again. If it keeps happening, export logs and include the exact error.
 
-The preview closely approximates the game, but lighting, animation and game-controlled effects can still differ. Check the saved result in game before treating a preview difference as a broken export.
+The preview uses game material shaders, but lighting, animation and game-controlled effects can still differ. Check the saved result in game before treating a preview difference as a broken export.
 
 ### The face shape looks broken
 

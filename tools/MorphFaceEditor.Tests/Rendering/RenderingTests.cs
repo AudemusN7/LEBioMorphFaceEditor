@@ -42,7 +42,6 @@ public static class RenderingTests
         new("scene publication presents current pixels without a settling render", ScenePublicationPresentsCurrentPixels),
         new("viewport publishes new sizes during window and pane resizing", ViewportPublishesDuringResize),
         new("renderer rejects work after deterministic disposal", RendererRejectsWorkAfterDisposal),
-        .. ShadowRenderingTests.All,
         .. HdrRenderingTests.All
     ];
 
@@ -376,19 +375,10 @@ public static class RenderingTests
     private static void RendererReleasesFaceResourcesAfterClear()
     {
         using var renderer = new HeadPreviewRenderer(64, 64);
-        var scene = CreateTriangleScene();
-        var material = scene.Meshes[0].Sections[0].Material with
-        {
-            Textures = new Dictionary<string, HeadPreviewTexture>
-            {
-                ["HED_Diff"] = new("face-texture", "HED_Diff", 1, 1, [255, 0, 0, 255],
-                    TextureRole.Diffuse, TextureColorSpace.Srgb, TextureAlphaPolicy.Ignore, false)
-            }
-        };
-        scene = scene with
-        {
-            Meshes = [scene.Meshes[0] with { Sections = [new HeadPreviewSection(0, 3, 0, material)] }]
-        };
+        var package = StandalonePlayerMorphImportService.ResolveInstalledSeed(MorphFaceGame.LE2);
+        using var loader = new MorphFacePreviewLoadService(new(), new(), MorphFaceProfileRegistry.CreateDefault(), new());
+        var scene = loader.LoadAsync(package, "BIOG_MORPH_FACE.CharacterCreation_Base_Female")
+            .GetAwaiter().GetResult().Scene;
         var camera = new HeadOrbitCamera();
         camera.Fit(scene.Bounds);
         renderer.SetScene(scene);
@@ -412,7 +402,7 @@ public static class RenderingTests
             "Viewport resize retained old targets or discarded the independent shadow map/grading LUT.");
         renderer.SetScene(scene);
         var frame = renderer.Render(camera, new HeadPreviewOptions());
-        TestAssert.Equal(1, frame.DrawCalls);
+        TestAssert.True(frame.DrawCalls > 0, "The reloaded scene did not draw.");
         TestAssert.Equal(80, frame.Width);
         TestAssert.True(renderer.TextureUploadCount > uploads, "The cleared texture was not uploaded again.");
         TestAssert.Equal(1, renderer.DeviceCreationCount);
@@ -430,7 +420,7 @@ public static class RenderingTests
         var expectedTextureMip = textureMip.ToArray();
         var texture = new HeadPreviewTexture(
             "mip-upload-test", "Diffuse", 2, 2, textureTop, TextureRole.Diffuse,
-            TextureColorSpace.Srgb, TextureAlphaPolicy.Ignore, false,
+            TextureColorSpace.Srgb,
             [new DecodedTextureMip(2, 2, textureTop), new DecodedTextureMip(1, 1, textureMip)]);
         var textureView = cache.GetView(texture)!;
         using var textureResource = textureView.Resource;
@@ -554,18 +544,16 @@ public static class RenderingTests
         state.SetScene(initial);
         var deferred = CreateScene(1);
         state.UpdateDeformation(Deformation(deferred));
-        state.UpdateMaterials(Materials(deferred));
         using var renderer = new HeadPreviewRenderer(128, 128, state);
         var deferredPixels = AssertMatchesFresh(deferred);
         TestAssert.True(!initialPixels.SequenceEqual(deferredPixels),
-            "The deferred geometry, palette and material edits did not change the rendered fixture.");
+            "The deferred geometry and palette edits did not change the rendered fixture.");
 
         var live = CreateScene(2);
         renderer.UpdateDeformation(Deformation(live));
-        renderer.UpdateMaterials(Materials(live));
         var livePixels = AssertMatchesFresh(live);
         TestAssert.True(!deferredPixels.SequenceEqual(livePixels),
-            "The live geometry, palette and material edits did not change the rendered fixture.");
+            "The live geometry and palette edits did not change the rendered fixture.");
 
         var rejected = false;
         try
@@ -588,9 +576,9 @@ public static class RenderingTests
             fresh.SetScene(scene);
             var expected = fresh.Render(camera, options, animationTimeSeconds: 2.5f);
             var actual = renderer.Render(camera, options, animationTimeSeconds: 2.5f);
-            TestAssert.Equal(2, actual.ShadowDrawCalls);
+            TestAssert.Equal(expected.ShadowDrawCalls, actual.ShadowDrawCalls);
             TestAssert.True(expected.BgraPixels.SequenceEqual(actual.BgraPixels),
-                "Incremental scene state rendered differently from independently loaded full geometry and materials.");
+                "Incremental scene state rendered differently from independently loaded geometry and palette.");
             return actual.BgraPixels;
         }
 
@@ -600,31 +588,17 @@ public static class RenderingTests
             AttachmentUpdates = [new HeadPreviewMeshVertexUpdate(scene.Meshes[1].Name, scene.Meshes[1].Vertices)]
         };
 
-        static Dictionary<string, HeadPreviewMaterial> Materials(HeadPreviewScene scene) =>
-            scene.Meshes.SelectMany(mesh => mesh.Sections).Select(section => section.Material)
-                .ToDictionary(material => material.Key, StringComparer.OrdinalIgnoreCase);
-
         static HeadPreviewScene CreateScene(int stage)
         {
             var head = CreateQuadMesh("updated-head", -1 + stage * 0.05f, -1, 1, 1 - stage * 0.08f, 0,
-                Material("updated-head-material", stage, (byte)(180 - stage * 40), 170, 150)) with { ApplySkinning = true };
+                new HeadPreviewMaterial("updated-head-material", HeadMaterialFamily.Skin)) with { ApplySkinning = true };
             var attachment = CreateQuadMesh("updated-attachment", -0.65f + stage * 0.18f, 0.05f,
                 -0.15f + stage * 0.18f, 0.55f, 0.35f + stage * 0.05f,
-                Material("updated-attachment-material", stage, 140, (byte)(180 - stage * 40), 200)) with { IsAttachment = true };
+                new HeadPreviewMaterial("updated-attachment-material", HeadMaterialFamily.Skin)) with { IsAttachment = true };
             return new HeadPreviewScene("Updated synthetic scene", [head, attachment],
                 new HeadPreviewBounds(new Vector3(-1.2f, -1.2f, -0.05f), new Vector3(1.2f, 1.2f, 0.5f)),
                 [Matrix4x4.CreateTranslation(stage * 0.08f, -stage * 0.05f, 0)]);
         }
-
-        static HeadPreviewMaterial Material(string key, int stage, byte red, byte green, byte blue) =>
-            new(key, HeadMaterialFamily.Skin)
-            {
-                Textures = new Dictionary<string, HeadPreviewTexture>
-                {
-                    ["HED_Diff"] = new($"{key}-{stage}", "HED_Diff", 1, 1, [red, green, blue, 255],
-                        TextureRole.Diffuse, TextureColorSpace.Srgb, TextureAlphaPolicy.Ignore, false)
-                }
-            };
     }
 
     private static void ScenePublicationPresentsCurrentPixels() => WpfTestDispatcher.Invoke(() =>
@@ -642,14 +616,6 @@ public static class RenderingTests
                 first.CopyPixels(firstPublishedPixels, first.PixelWidth * 4, 0);
             };
             var scene = CreateTriangleScene();
-            var material = scene.Meshes[0].Sections[0].Material with
-            {
-                Textures = new Dictionary<string, HeadPreviewTexture>
-                {
-                    ["HED_Diff"] = new("deferred-host-diffuse", "HED_Diff", 1, 1, [50, 110, 220, 255],
-                        TextureRole.Diffuse, TextureColorSpace.Srgb, TextureAlphaPolicy.Ignore, false)
-                }
-            };
             var deferredScene = scene with
             {
                 Meshes = [scene.Meshes[0] with
@@ -657,15 +623,12 @@ public static class RenderingTests
                     Vertices = scene.Meshes[0].Vertices.Select(vertex => vertex with
                     {
                         Position = vertex.Position + new Vector3(0.15f, 0.1f, 0)
-                    }).ToArray(),
-                    Sections = [new HeadPreviewSection(0, 3, 0, material)]
+                    }).ToArray()
                 }]
             };
             controller.SetScene(scene);
             controller.UpdateDeformation(new HeadPreviewDeformationUpdate(
                 deferredScene.Meshes[0].Name, deferredScene.Meshes[0].Vertices, []));
-            controller.UpdateMaterials(new HeadPreviewMaterialUpdate(
-                new Dictionary<string, HeadPreviewMaterial> { [material.Key] = material }));
             TestAssert.Equal(0, controller.Diagnostics.RendererCreations);
             TestAssert.Equal(0, controller.Diagnostics.FramesRendered);
             window.Show();
@@ -680,7 +643,7 @@ public static class RenderingTests
                 fresh.SetScene(deferredScene);
                 var expected = fresh.Render(controller.Camera, new HeadPreviewOptions()).BgraPixels;
                 TestAssert.True(expected.SequenceEqual(firstPublishedPixels!),
-                    "The first published WPF scene lost geometry or material updates made before renderer creation.");
+                    "The first published WPF scene lost geometry updates made before renderer creation.");
             }
             TestAssert.Near(DxMathUtil.DegreesToRadians(32), controller.Camera.Yaw, 1e-6f);
             TestAssert.Near(DxMathUtil.DegreesToRadians(4), controller.Camera.Pitch, 1e-6f);

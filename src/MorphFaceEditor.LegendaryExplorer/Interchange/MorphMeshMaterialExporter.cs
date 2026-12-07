@@ -52,9 +52,24 @@ internal static class MorphMeshMaterialExporter
                 if (!materialData.TryGetValue(key, out var data))
                 {
                     var safeName = SafeName(identity.InstancedPath, key);
-                    var diffuse = material.Textures.FirstOrDefault(p => p.Value.Texture.Role == TextureRole.Diffuse);
+                    var shaderBindings = material.CompiledPreview?.Color.Textures ?? [];
+                    var exportTextures = new Dictionary<string, MaterialTextureBinding>(material.Textures, StringComparer.OrdinalIgnoreCase);
+                    foreach (var binding in shaderBindings)
+                    {
+                        if (binding.ParameterName is not null || binding.Texture is not { } texture) continue;
+                        var samplerName = $"__Sampler{binding.ResourceSlot}";
+                        // Both stock materials use an inline diffuse input. Give interchange
+                        // its colour channel while exporting every bound input in the sidecar.
+                        if (binding.ExpressionIndex == 1 && (material.Family == HeadMaterialFamily.MaskedHair ||
+                                material.MasterMaterialName.Equals("HMM_HAT_Cap_MAT_2a", StringComparison.OrdinalIgnoreCase)))
+                            texture = texture with { Role = TextureRole.Diffuse };
+                        exportTextures.TryAdd(samplerName, new(samplerName, texture));
+                    }
+                    var cubes = shaderBindings.Select(binding => binding.Cube).OfType<DecodedTextureCubeAsset>()
+                        .DistinctBy(cube => cube.CacheKey).ToArray();
+                    var diffuse = exportTextures.FirstOrDefault(p => p.Value.Texture.Role == TextureRole.Diffuse);
                     var preferredNormal = HeadMaterialCatalog.PrimaryNormalParameter(
-                        material.Family, material.PreviewModel, game == MorphFaceGame.LE3);
+                        material.Family, material.Variant, game == MorphFaceGame.LE3);
                     bool Supported(string name) => name.StartsWith("__", StringComparison.Ordinal) ||
                         material.Supports(name, MaterialParameterKind.Texture);
                     var normal = material.Textures.FirstOrDefault(p =>
@@ -63,7 +78,7 @@ internal static class MorphMeshMaterialExporter
                         normal = material.Textures.FirstOrDefault(p => p.Value.Texture.Role == TextureRole.Normal && Supported(p.Key));
                     var maps = new Dictionary<string, object>(StringComparer.Ordinal);
                     var textureFiles = new Dictionary<string, string>(StringComparer.Ordinal);
-                    foreach (var (parameter, binding) in material.Textures.OrderBy(p => p.Key, StringComparer.Ordinal))
+                    foreach (var (parameter, binding) in exportTextures.OrderBy(p => p.Key, StringComparer.Ordinal))
                     {
                         var texture = binding.Texture;
                         var file = SaveTexture(texture.CacheKey, texture.Source.InstancedPath, texture.Width, texture.Height,
@@ -91,7 +106,7 @@ internal static class MorphMeshMaterialExporter
                         diffuse.Value is null ? null : textureFiles[diffuse.Key], normalFile,
                         new { name = safeName, source = material.Source, material.MasterMaterialName, family = material.Family.ToString(), blendMode = material.BlendMode.ToString(), material.TwoSided,
                             scalars = material.Scalars, vectors = material.Vectors.ToDictionary(p => p.Key, p => new[] { p.Value.X, p.Value.Y, p.Value.Z, p.Value.W }),
-                            textures = maps, fixedCubeTexture = Cube(material.FixedCubeTexture), secondaryFixedCubeTexture = Cube(material.SecondaryFixedCubeTexture) });
+                            textures = maps, fixedCubeTexture = Cube(cubes.ElementAtOrDefault(0)), secondaryFixedCubeTexture = Cube(cubes.ElementAtOrDefault(1)) });
                     materialData.Add(key, data);
                 }
                 sections.Add(data);

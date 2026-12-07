@@ -52,7 +52,7 @@ internal static class NativeHairMaterialSupportTests
             var micEntry = reopened.Exports.Single(export => export.ObjectNameString == "Scalp_MIC");
             var materials = reader.Read(face, [], [micEntry], decodeTextures: false).Materials;
             var scalp = materials.Materials.Values.Single();
-            TestAssert.Equal(HumanMaterialPreviewModel.CcScalp, scalp.PreviewModel);
+            TestAssert.Equal(HeadMaterialVariant.CcScalp, scalp.Variant);
             TestAssert.True(Math.Abs(scalp.Scalars["HAIR_Mask_Alpha_Scalar"] - 0.7f) < 0.00001f,
                 $"Resolved expression alpha was {scalp.Scalars["HAIR_Mask_Alpha_Scalar"]}.");
             TestAssert.True(!scalp.SupportedScalars.Contains("HAIR_Mask_Alpha_Scalar"),
@@ -96,15 +96,15 @@ internal static class NativeHairMaterialSupportTests
                 var resolver = new InstalledGameAssetResolver(_ => new Dictionary<string, string>(), _ => null);
                 var reader = new MorphFaceMaterialReader(cache, new GamePackageReferenceResolver(cache, resolver));
                 var native = reader.Read(face, [], [mic], decodeTextures: false).Materials.Materials.Values.Single();
-                TestAssert.Equal(game == MEGame.LE3 ? HumanMaterialPreviewModel.Kaiden : HumanMaterialPreviewModel.Default,
-                    native.PreviewModel);
+                TestAssert.Equal(game == MEGame.LE3 ? HeadMaterialVariant.Kaiden : HeadMaterialVariant.Default,
+                    native.Variant);
                 TestAssert.True(!native.ContributesFaceControls,
                     "A preview-only or unsupported-game master granted native face controls.");
                 TestAssert.Near(1, native.Scalars["HED_Spec_Scalar"], 0);
                 // Native control policy must not contaminate the shared metadata cache.
                 var custom = reader.ReadMaterialEvidence(mic, decodeTextures: false);
                 TestAssert.Equal(game == MEGame.LE3, custom.ContributesFaceControls);
-                TestAssert.Equal(native.PreviewModel, custom.PreviewModel);
+                TestAssert.Equal(native.Variant, custom.Variant);
                 var reloaded = reader.Read(face, [], [mic], decodeTextures: false).Materials.Materials.Values.Single();
                 TestAssert.Equal(native.ContributesFaceControls, reloaded.ContributesFaceControls);
             }

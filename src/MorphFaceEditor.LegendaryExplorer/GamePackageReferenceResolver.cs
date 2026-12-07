@@ -121,6 +121,11 @@ internal sealed class GamePackageReferenceResolver(PackageCache packageCache, In
         {
             fileNames.Add("Engine.pcc");
         }
+        if (import.Game == MEGame.LE2 && import.ClassName.Equals("RvrEffectsMaterialUser", StringComparison.OrdinalIgnoreCase) &&
+            import.InstancedFullPath.Equals("BIOG_Humanoid_EYE_OVRD.HMM_EYE_MASTER_OVRD_MAT_USER", StringComparison.OrdinalIgnoreCase))
+        {
+            fileNames.Insert(0, "Startup_METR_Patch01_INT.pcc");
+        }
         if (import.InstancedFullPath.Contains("HMF_", StringComparison.OrdinalIgnoreCase))
         {
             fileNames.Add("BIOG_HMF_HED_PROMorph_R.pcc");

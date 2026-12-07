@@ -16,7 +16,7 @@ public sealed class HeadPreviewSceneState
     public bool IsLoaded { get; private set; }
     public bool HasAnimatedMaterials(bool showAttachment) => _meshes.Any(mesh =>
         (showAttachment || !mesh.IsAttachment) && mesh.Sections.Any(section =>
-        section.Material.PreviewModel == HumanMaterialPreviewModel.VisorLens));
+        section.Material.CompiledPreview?.IsAnimated == true));
 
     internal IReadOnlyList<Mesh> Meshes => _meshes;
     internal IReadOnlyList<Matrix4x4> SkinningPalette { get; private set; } = [];

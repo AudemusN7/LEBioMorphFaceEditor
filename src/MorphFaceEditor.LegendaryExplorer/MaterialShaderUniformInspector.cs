@@ -11,7 +11,7 @@ internal sealed record MaterialShaderParameterSupport(
     IReadOnlySet<string> Vectors,
     IReadOnlySet<string> Textures);
 
-/// <summary>Projects compiled support, sampler indices and defaults without retaining shader bytecode.</summary>
+/// <summary>Projects compiled parameter support and defaults without retaining shader bytecode.</summary>
 internal static class MaterialShaderUniformInspector
 {
     public static MaterialShaderMetadata Inspect(
@@ -22,10 +22,6 @@ internal static class MaterialShaderUniformInspector
         return new MaterialShaderMetadata(
             new MaterialShaderParameterSupport(ParameterNames(expressions.Scalars),
                 ParameterNames(expressions.Vectors), ParameterNames(expressions.Textures)),
-            expressions.Textures.Select(value => value.TextureIndex).ToArray(),
-            (master.Game is MEGame.ME1 or MEGame.ME2
-                ? ObjectBinary.From<Material>(master).SM3MaterialResource.UniformCubeTextureExpressions
-                : shaderMap.UniformCubeTextureExpressions)?.Select(value => value.TextureIndex).ToArray() ?? [],
             shaderMap.UniformPixelScalarExpressions.OfType<MaterialUniformExpressionScalarParameter>()
                 .Where(value => !string.IsNullOrWhiteSpace(value.ParameterName.Instanced))
                 .GroupBy(value => value.ParameterName.Instanced, StringComparer.OrdinalIgnoreCase)

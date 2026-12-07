@@ -127,27 +127,16 @@ internal static partial class QaCases
 
         using var scope = await c.Editor(detached.Preview, mesh.SourcePath, detached: detached);
         var editor = scope.Editor;
+        var hairParameter = hairKey == "human-james-hair" ? "Hair_Stack" :
+            game == MorphFaceGame.LE1 && hair.Template.MasterMaterialName.Equals(
+                "HMN_HED_PRO_ME3_MASTER_Hair_MAT", StringComparison.OrdinalIgnoreCase)
+                ? HeadMorphMaterialParameterPolicy.AnonymousHairDiffuseParameter : "HAIR_Diff";
         var hairDiffuseName = editor.Material.Textures.FirstOrDefault(control =>
-            control.Name.Equals("HAIR_Diff", StringComparison.OrdinalIgnoreCase) ||
-            editor.Material.SourceParameterName(control.Name).Equals("HAIR_Diff", StringComparison.OrdinalIgnoreCase));
-        if (hair.Template.Supports("HAIR_Diff", MaterialParameterKind.Texture))
-        {
-            QaContext.Require(hairDiffuseName is not null,
-                $"Custom {hairKey} supports HAIR_Diff but does not expose its authored texture control.");
-        }
-        else if (hairKey == "human-james-hair")
-        {
-            QaContext.Require(hair.Template.Supports("Hair_Stack", MaterialParameterKind.Texture) &&
-                editor.Material.Textures.Any(control => editor.Material.SourceParameterName(control.Name)
-                    .Equals("Hair_Stack", StringComparison.OrdinalIgnoreCase)),
-                "The James graph should expose its authored Hair_Stack texture control instead of HAIR_Diff.");
-        }
-        else
-        {
-            throw new InvalidDataException($"Custom {hairKey} exposes neither the expected HAIR_Diff texture nor a reviewed James exception.");
-        }
+            editor.Material.SourceParameterName(control.Name).Equals(hairParameter, StringComparison.OrdinalIgnoreCase));
+        QaContext.Require(hair.Template.Supports(hairParameter, MaterialParameterKind.Texture) && hairDiffuseName is not null,
+            $"Custom {hairKey} does not expose its authored {hairParameter} texture control.");
 
-        if (hairDiffuseName is not null)
+        if (hairParameter != "Hair_Stack")
         {
             // Custom geometry need not have a hair attachment. Prove that the
             // exposed diffuse can actually be edited, exported and undone.
@@ -156,7 +145,7 @@ internal static partial class QaCases
                 ?? throw new InvalidDataException("The native face template has no colour texture for the Custom diffuse edit.");
             var textureBefore = MaterialSignature(editor.Material.CaptureInterchangeData());
             var warnings = await editor.MergeMaterialDataAsync(new MorphFaceMaterialData([], [],
-                [new TextureMaterialOverride(hairDiffuseName.Name, replacement)]));
+                [new TextureMaterialOverride(hairDiffuseName!.Name, replacement)]));
             QaContext.Require(warnings.Count == 0, "Custom hair diffuse edit failed: " + string.Join("; ", warnings));
             var textureAfter = MaterialSignature(editor.Material.CaptureInterchangeData());
             QaContext.Require(textureBefore != textureAfter,
@@ -171,10 +160,9 @@ internal static partial class QaCases
         }
 
         var baseline = editor.Material.CaptureInterchangeData();
-        if (hair.Template.Supports("HAIR_Diff", MaterialParameterKind.Texture))
-            QaContext.Require(baseline.Textures.Any(value =>
-                    editor.Material.SourceParameterName(value.Name).Equals("HAIR_Diff", StringComparison.OrdinalIgnoreCase)),
-                "The Custom hair diffuse parameter is visible but missing from material interchange data.");
+        QaContext.Require(baseline.Textures.Any(value =>
+                editor.Material.SourceParameterName(value.Name).Equals(hairParameter, StringComparison.OrdinalIgnoreCase)),
+            "The Custom hair texture parameter is visible but missing from material interchange data.");
         if (hairKey == "human-james-hair")
         {
             c.Current.Evidence["jamesScalpColourSupport"] = new

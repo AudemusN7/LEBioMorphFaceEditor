@@ -4660,6 +4660,8 @@ Materials: {2}{3}</system:String>
     <system:String x:Key="loc_Shell_Status_MorphRepairedPreviewRefreshFailed" xml:space="preserve">Morph repaired; unsaved changes retained, but preview refresh failed.</system:String>
     <!--localiser: {"Key":"loc_Shell_Status_PreviewStats","ReviewedHash":"9B4FD1BFD7741474D8E65A5DC80143441031AEFBE9B926357CB4CD27C7303AFF","DoNotTranslate":false,"Note":"Preview performance readout. {0} = graphics device kind; {1}/{2} = viewport pixel width/height; {3} = draw\u002Dcall count; {4} = render time in milliseconds. Preserve units and numeric precision.","SourceHash":null}-->
     <system:String x:Key="loc_Shell_Status_PreviewStats" xml:space="preserve">{0} · {1}×{2} · {3} sections · {4:F1} ms</system:String>
+    <!--localiser: {"Key":"loc_Shell_Status_PreviewMaterialsUnavailable","ReviewedHash":"2A407D28BC0027B91D6D55DF8DF3ACF74692E45BC0275AEA608E66CC4142D2A5","DoNotTranslate":false,"Note":"","SourceHash":null}-->
+<system:String x:Key="loc_Shell_Status_PreviewMaterialsUnavailable" xml:space="preserve">Game shaders unavailable for {0} material slot(s) · {1:F1} ms</system:String>
     <!--localiser: {"Key":"loc_Shell_Status_PreviewUnavailable","ReviewedHash":"769469B525DC9989DEA41CDD5090AF83F5886D7C4E5218E3A2D8BDFB9AEC027C","DoNotTranslate":false,"Note":"","SourceHash":null}-->
     <system:String x:Key="loc_Shell_Status_PreviewUnavailable" xml:space="preserve">Preview unavailable.</system:String>
     <!--localiser: {"Key":"loc_Shell_Status_PreviewingLod","ReviewedHash":"62A658B302E4B25B6CFAF2059785AAED892C29D280D2867D55A15685B5D3F940","DoNotTranslate":false,"Note":"Preview status. {0} = LOD index currently displayed.","SourceHash":null}-->

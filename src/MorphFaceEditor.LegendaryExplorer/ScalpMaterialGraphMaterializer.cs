@@ -134,8 +134,8 @@ internal static class ScalpMaterialGraphMaterializer
         var resolver = new GamePackageReferenceResolver(cache, installedAssets);
         var master = SupportedMaterialGraphPolicy.ResolveSupportedMaster(donor.Game, donor, resolver, out var unsupported)
             ?? throw UserFacingMessage.CreateError("loc_Shell_Error_CcScalp_UnsupportedGraph", $"Selected CC scalp material '{donor.InstancedFullPath}' has an unsupported graph: {unsupported}.", donor.InstancedFullPath);
-        if (MorphFacePackageReader.DescribeMaterialMaster(donor.Game, master)?.PreviewModel !=
-            MorphFaceEditor.Core.Materials.HumanMaterialPreviewModel.CcScalp)
+        if (MorphFacePackageReader.DescribeMaterialMaster(donor.Game, master)?.Variant !=
+            MorphFaceEditor.Core.Materials.HeadMaterialVariant.CcScalp)
             throw UserFacingMessage.CreateError("loc_Shell_Error_CcScalp_WrongMaster", $"Selected CC scalp material '{donor.InstancedFullPath}' terminates at '{PccAssetPathPolicy.FromExport(master)}', not the reviewed CC scalp master.", donor.InstancedFullPath, PccAssetPathPolicy.FromExport(master));
     }
 

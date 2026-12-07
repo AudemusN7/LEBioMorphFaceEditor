@@ -73,7 +73,7 @@ internal static class HeadHairTextureOwnershipTests
             const string rootPath = "BIOG_MFE_HairOwnership";
             var scalpNames = new[] { "HED_Scalp_Diff", "HED_Scalp_Norm", "HED_Scalp_Spec", "HED_Tang" };
             var editableHairNames = new[] { "HAIR_Diff", "hair_addn_diff" };
-            var hairNames = editableHairNames.Concat(new[] { "HAIR_Norm", "HAIR_CustomMask", "__PROShort01_Diffuse", "Diffuseuse" }).ToArray();
+            var hairNames = editableHairNames.Concat(new[] { "HAIR_Norm", "HAIR_CustomMask", "Diffuseuse" }).ToArray();
             var expectedNames = scalpNames.Concat(editableHairNames).ToArray();
             MorphFaceDocument draft;
             using (var source = MEPackageHandler.CreateMemoryEmptyPackage(sourcePath, MEGame.LE1))

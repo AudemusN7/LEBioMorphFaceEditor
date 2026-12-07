@@ -71,7 +71,7 @@ public sealed class MorphFaceCatalogService
         CancellationToken cancellationToken = default) => Task.Run(() =>
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var inventory = PackageAssetInspector.InventoryWorkspace(packagePath);
+            var inventory = PackageAssetInspector.InventoryWorkspace(packagePath, warmPreviewShaders: true);
             return (CreateCatalog(inventory.Assets.PackagePath, inventory.Game, inventory.Faces, projection),
                 referenceService.CreateCatalog(inventory.Assets));
         }, cancellationToken);

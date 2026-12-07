@@ -1206,7 +1206,7 @@ public sealed class FaceEditorViewModel : ObservableObject, IDisposable
     private void ApplyManualHairScalpPairValues(PreparedManualHairScalpPair prepared)
     {
         if (prepared.RequiresCcScalpMaterial &&
-            prepared.ScalpMaterial?.PreviewModel != HumanMaterialPreviewModel.CcScalp)
+            prepared.ScalpMaterial?.Variant != HeadMaterialVariant.CcScalp)
             throw new InvalidOperationException("The matching CC scalp material has not been prepared.");
         if (prepared.RequiresCcScalpMaterial && prepared.ScalpMaterial is { } scalp)
         {
@@ -1232,7 +1232,7 @@ public sealed class FaceEditorViewModel : ObservableObject, IDisposable
         _customMaterialWorkspace is null && game == MorphFaceGame.LE3 &&
         style.Id is "hmm-short-afro" or "hmf-short-afro" &&
         !(_sourceScalpMaterial is { } source && Material.Materials.Materials.TryGetValue(source.Key, out var current) &&
-          current.PreviewModel == HumanMaterialPreviewModel.CcScalp);
+          current.Variant == HeadMaterialVariant.CcScalp);
 
     private PlayerHairStyleOption[] DedicatedHairScalpStyles(
         (MorphFaceGame Game, PlayerHairSex Sex, string? ScopeKey) context) =>

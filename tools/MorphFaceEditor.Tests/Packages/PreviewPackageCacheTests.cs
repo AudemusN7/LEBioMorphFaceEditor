@@ -16,6 +16,7 @@ internal static class PreviewPackageCacheTests
         new("PCC byte budget evicts cold inputs after the read and retains hot packages", EvictsColdPackages),
         new("one oversized PCC stays reusable instead of repeatedly reopening", OversizedPackageStaysReusable),
         new("reader eviction releases PCCs while preserving geometry, pixels and source refresh", ReaderEvictionPreservesDetachedData),
+        new("decoded preview textures share pixel buffers until the last head releases them", PreviewTexturesShareLivePixels),
         new("batched interleaved texture reads reuse donors and isolate failures", BatchTextureReadsReuseDonors)
     ];
 
@@ -157,6 +158,10 @@ internal static class PreviewPackageCacheTests
             TestAssert.True(ReferenceEquals(decoded.Rgba8, reused.Rgba8) && decoded.Source == reused.Source,
                 "A decoded texture hit did not preserve pixels and canonical identity.");
             TestAssert.Equal(misses, reader.PackageCacheStatistics.Misses);
+            reader.RetainTextureCache(ResolvedHeadMaterialSet.Empty);
+            var weakHit = reader.LoadTexture(copy, decoded.Source.InstancedPath, definition);
+            TestAssert.True(ReferenceEquals(decoded.Rgba8, weakHit.Rgba8), "An evicted texture with live pixels was decoded again.");
+            reader.RetainTextureCache(ResolvedHeadMaterialSet.Empty);
             using (var edited = MEPackageHandler.OpenMEPackage(copy, forceLoadFromDisk: true))
             {
                 ExportSelector.Find(edited, texture.Source.InstancedPath, "Texture2D")
@@ -170,6 +175,37 @@ internal static class PreviewPackageCacheTests
             TestAssert.Equal(fingerprint, PackageFingerprint.Capture(source));
         }
         finally { Directory.Delete(root, recursive: true); }
+    }
+
+    private static void PreviewTexturesShareLivePixels()
+    {
+        const string path = "fixtures/Global Morphs/LE2 GlobalMorphs.pcc";
+        const string face = "HMF.BioFace_RandomHumanFemale2";
+        using var reader = new MorphFacePackageReader();
+        var pixels = CapturePreviewPixels(reader, path, face);
+        reader.RetainTextureCache(ResolvedHeadMaterialSet.Empty);
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true);
+        TestAssert.True(pixels.All(reference => !reference.IsAlive),
+            "Shader metadata or the weak index still owns pixels after the preview and strong cache released them.");
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference[] CapturePreviewPixels(MorphFacePackageReader reader, string path, string face)
+    {
+        var materials = reader.Load(path, face).Materials;
+        var textures = materials.Materials.Values.SelectMany(material => material.Textures.Values
+            .Concat(material.DefaultTextures.Values).Concat(material.DefaultTextureOverrides.Values)
+            .Select(binding => binding.Texture)
+            .Concat((material.CompiledPreview?.Passes() ?? []).SelectMany(pass => pass.Textures)
+                .Select(binding => binding.Texture).OfType<DecodedTextureAsset>())).ToArray();
+        TestAssert.True(materials.Materials.Values.Any(material => material.CompiledPreview is not null),
+            "The fixture did not exercise the cooked shader path.");
+        var groups = textures.GroupBy(texture => texture.CacheKey).ToArray();
+        TestAssert.True(groups.Any(group => group.Count() > 1), "The fixture did not request shared textures.");
+        foreach (var group in groups)
+            TestAssert.True(group.All(texture => ReferenceEquals(texture.Rgba8, group.First().Rgba8)),
+                $"One head load allocated separate pixels for '{group.First().Source.InstancedPath}'.");
+        return groups.Select(group => new WeakReference(group.First().Rgba8)).ToArray();
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

@@ -7,8 +7,6 @@ namespace MorphFaceEditor.LegendaryExplorer;
 
 internal sealed record MaterialShaderMetadata(
     MaterialShaderParameterSupport Support,
-    int[] TextureIndices,
-    int[] CubeIndices,
     IReadOnlyDictionary<string, float> ScalarDefaults,
     IReadOnlyDictionary<string, Vector4> VectorDefaults);
 
@@ -55,8 +53,6 @@ internal sealed record StockMaterialMetadata(
                 return new StockMaterialMetadata(row.GetProperty("master").GetString()!,
                     new MaterialShaderMetadata(
                         new MaterialShaderParameterSupport(Names(supported, "scalars"), Names(supported, "vectors"), Names(supported, "textures")),
-                        row.GetProperty("2Dindices").EnumerateArray().Select(item => item.GetInt32()).ToArray(),
-                        row.GetProperty("cubeIndices").EnumerateArray().Select(item => item.GetInt32()).ToArray(),
                         ScalarsFrom(compiled), VectorsFrom(compiled)),
                     ScalarsFrom(defaults), VectorsFrom(defaults),
                     defaults.GetProperty("textures").EnumerateObject().ToDictionary(item => item.Name,

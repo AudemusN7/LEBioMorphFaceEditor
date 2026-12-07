@@ -143,6 +143,15 @@ public sealed class HeadPreviewEnvironment
         return Vector3.Max(result, Vector3.Zero);
     }
 
+    internal Vector3 EvaluateRadiance(Vector3 direction)
+    {
+        Span<float> basis = stackalloc float[9];
+        EvaluateBasis(direction, basis);
+        return Coefficient0 * basis[0] + Coefficient1 * basis[1] + Coefficient2 * basis[2]
+            + Coefficient3 * basis[3] + Coefficient4 * basis[4] + Coefficient5 * basis[5]
+            + Coefficient6 * basis[6] + Coefficient7 * basis[7] + Coefficient8 * basis[8];
+    }
+
     private static Vector3 EvaluateEnvironmentRadiance(HeadPreviewLightingRig lighting, Vector3 direction)
     {
         var vertical = direction.Y;

@@ -820,15 +820,6 @@ public sealed class MaterialEditingSession
                 {
                     textures[parameterName] = new MaterialTextureBinding(parameterName, value.Value);
                 }
-                // LE1's native anonymous sampler is also exposed as a renderer alias.
-                if (!scoped && parameterName.Equals(HeadMorphMaterialParameterPolicy.AnonymousHairDiffuseParameter,
-                        StringComparison.OrdinalIgnoreCase) && material.Textures.ContainsKey("HAIR_Diff"))
-                {
-                    if (textures.TryGetValue(parameterName, out var native))
-                        textures["HAIR_Diff"] = new MaterialTextureBinding("HAIR_Diff", native.Texture);
-                    else
-                        textures.Remove("HAIR_Diff");
-                }
             }
             return material with { Scalars = scalars, Vectors = vectors, Textures = textures };
         }).ToDictionary(material => material.Key, StringComparer.OrdinalIgnoreCase);
@@ -920,11 +911,9 @@ public sealed class MaterialEditingSession
         foreach (var material in materials.Materials.Values)
         {
             bool Include(string name) =>
-                !(!scoped && name.Equals("HAIR_Diff", StringComparison.OrdinalIgnoreCase) &&
-                  material.Textures.ContainsKey(HeadMorphMaterialParameterPolicy.AnonymousHairDiffuseParameter)) &&
-                ((!material.IsPreviewOnlyAttachment && material.ContributesFaceControls) ||
-                 (!scoped && material.Family is HeadMaterialFamily.Hair or HeadMaterialFamily.MaskedHair &&
-                  HeadMorphMaterialParameterPolicy.IsEditableHairDiffuseTexture(name)));
+                (!material.IsPreviewOnlyAttachment && material.ContributesFaceControls) ||
+                (!scoped && material.Family is HeadMaterialFamily.Hair or HeadMaterialFamily.MaskedHair &&
+                 HeadMorphMaterialParameterPolicy.IsEditableHairDiffuseTexture(name));
             foreach (var value in material.Textures.Values.Where(value => Include(value.ParameterName)))
                 values.TryAdd(ControlName(material, value.ParameterName, scoped), value.Texture.Source);
             foreach (var value in material.DefaultTextures.Values.Where(value => Include(value.ParameterName)))
@@ -937,8 +926,6 @@ public sealed class MaterialEditingSession
                 ((!material.IsPreviewOnlyAttachment && material.ContributesFaceControls) ||
                  (!scoped && material.Family is HeadMaterialFamily.Hair or HeadMaterialFamily.MaskedHair &&
                   HeadMorphMaterialParameterPolicy.IsEditableHairDiffuseTexture(value.Key))) &&
-                !(!scoped && value.Key.Equals("HAIR_Diff", StringComparison.OrdinalIgnoreCase) &&
-                  material.Textures.ContainsKey(HeadMorphMaterialParameterPolicy.AnonymousHairDiffuseParameter)) &&
                 AppliesTo(material, value.Key, MaterialParameterKind.Texture, scoped)))
             .Select(value => new TextureMaterialOverride(value.Key, value.Value))
             .ToArray();

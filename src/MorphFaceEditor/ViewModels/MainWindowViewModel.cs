@@ -656,8 +656,19 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private static byte ToColorByte(float value) =>
         (byte)Math.Round(Math.Clamp(value, 0, 1) * byte.MaxValue);
 
-    public void SetFrameStatus(HeadPreviewFrameInfo frame) =>
-        Status = Loc.Format("loc_Shell_Status_PreviewStats", frame.DeviceKind, frame.Width, frame.Height, frame.DrawCalls, frame.RenderTime.TotalMilliseconds);
+    private IReadOnlyList<HeadPreviewMaterialDraw> _lastUnavailableMaterialDraws = [];
+
+    public void SetFrameStatus(HeadPreviewFrameInfo frame)
+    {
+        var unavailable = frame.NativeMaterialDraws.Where(slot => slot.FallbackReason is not null).ToArray();
+        Status = unavailable.Length == 0
+            ? Loc.Format("loc_Shell_Status_PreviewStats", frame.DeviceKind, frame.Width, frame.Height, frame.DrawCalls, frame.RenderTime.TotalMilliseconds)
+            : Loc.Format("loc_Shell_Status_PreviewMaterialsUnavailable", unavailable.Length, frame.RenderTime.TotalMilliseconds);
+        if (unavailable.SequenceEqual(_lastUnavailableMaterialDraws)) return;
+        _lastUnavailableMaterialDraws = unavailable;
+        foreach (var slot in unavailable)
+            AppLog.Information($"PREVIEW:MATERIAL-UNAVAILABLE MESH:{slot.Mesh} SLOT:{slot.Slot} MAT:{slot.Material} {slot.FallbackReason}");
+    }
 
     public void SetPreviewError(string message)
     {

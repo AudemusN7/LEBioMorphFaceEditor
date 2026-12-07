@@ -141,6 +141,7 @@ public sealed partial class MainWindowViewModel
     {
         var choice = _dialogs.ChooseNewPlayerMorph();
         if (choice is null) return;
+        PreviewShaderIndexWarmup.Start(choice.Game);
         IsBusy = true;
         ErrorMessage = null;
         Status = Loc.Format("loc_Shell_Status_PreparingPlayerDefaults", choice.Game);
@@ -328,6 +329,7 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
+        PreviewShaderIndexWarmup.Start(targetGame);
         IsBusy = true;
         _npcImportCancellation = new CancellationTokenSource();
         var cancellationToken = _npcImportCancellation.Token;
@@ -459,6 +461,7 @@ public sealed partial class MainWindowViewModel
                 return false;
             }
         }
+        PreviewShaderIndexWarmup.Start(game);
         StandalonePlayerMeshAnalysis? meshAnalysis = null;
         if (isMesh)
         {

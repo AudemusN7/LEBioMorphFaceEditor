@@ -14,9 +14,9 @@ The default suite is `core`. Positional filters match test or class names withou
 | Suite | Covers |
 | --- | --- |
 | `core` | Geometry and rig preservation, editing, Custom Mesh workspaces and randomisation. |
-| `materials` | Material editing and preservation, plus focused pixel checks. |
+| `materials` | Material editing, history and preservation. |
 | `registry` | Registry persistence, source identity, donor precedence and picker races. |
-| `rendering` | Camera, lighting, effects and rendering resources. |
+| `rendering` | Camera, native shader regressions, lighting, effects and rendering resources. |
 | `ui` | Workspaces, commands, cancellation, history, pickers and WPF presentation. |
 | `package` | Transactions, corruption and identity checks, native decoding and import failures. |
 | `conversion` | Prerequisites, attachments, directional donors and texture transfer. |

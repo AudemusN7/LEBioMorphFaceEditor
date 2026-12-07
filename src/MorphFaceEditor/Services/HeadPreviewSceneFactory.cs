@@ -117,10 +117,7 @@ public sealed class HeadPreviewSceneFactory
             .Where(identity => identity is not null)
             .Cast<AssetIdentity>()
             .DistinctBy(MaterialIdentityKey.Create)
-            .Select(identity => CreateMaterial(
-                identity,
-                materials,
-                loaded.Game))
+            .Select(identity => CreateMaterial(identity, materials))
             .ToDictionary(material => material.Key, StringComparer.OrdinalIgnoreCase);
         return new HeadPreviewMaterialUpdate(update);
     }
@@ -136,8 +133,7 @@ public sealed class HeadPreviewSceneFactory
     {
         var meshes = new List<HeadPreviewMesh>
         {
-            CreateMesh(loaded.BaseHead, RequireLod(loaded.BaseHead, lodIndex), positions, normals, loaded.Materials, attachment: false, applySkinning: applySkinning,
-                game: loaded.Game)
+            CreateMesh(loaded.BaseHead, RequireLod(loaded.BaseHead, lodIndex), positions, normals, loaded.Materials, attachment: false, applySkinning: applySkinning)
         };
         foreach (var attachment in EnumerateAttachments(loaded))
         {
@@ -153,8 +149,7 @@ public sealed class HeadPreviewSceneFactory
                 deformed.Normals,
                 loaded.Materials,
                 attachment: true,
-                applySkinning: false,
-                game: loaded.Game));
+                applySkinning: false));
         }
 
         var allPositions = meshes.SelectMany(mesh => mesh.Vertices).Select(vertex => vertex.Position).ToArray();
@@ -236,8 +231,7 @@ public sealed class HeadPreviewSceneFactory
         IReadOnlyList<Vector3> normals,
         ResolvedHeadMaterialSet materials,
         bool attachment,
-        bool applySkinning,
-        MorphFaceGame game)
+        bool applySkinning)
     {
         var renderData = lod.RenderData!;
         var vertices = CreateVertices(source, lod, positions, normals);
@@ -248,12 +242,8 @@ public sealed class HeadPreviewSceneFactory
                 ? renderData.MaterialSlots[section.MaterialIndex]
                 : null;
             var material = identity is null
-                ? new HeadPreviewMaterial($"Material {section.MaterialIndex}", HeadMaterialFamily.Unknown) with
-                {
-                    IsLe2 = game == MorphFaceGame.LE2,
-                    IsLe3 = game == MorphFaceGame.LE3
-                }
-                : CreateMaterial(identity, materials, game);
+                ? new HeadPreviewMaterial($"Material {section.MaterialIndex}", HeadMaterialFamily.Unknown)
+                : CreateMaterial(identity, materials);
             return new HeadPreviewSection(
                 section.BaseIndex,
                 checked(section.TriangleCount * 3),
@@ -316,17 +306,14 @@ public sealed class HeadPreviewSceneFactory
 
     private static HeadPreviewMaterial CreateMaterial(
         AssetIdentity identity,
-        ResolvedHeadMaterialSet materials,
-        MorphFaceGame game)
+        ResolvedHeadMaterialSet materials)
     {
         var resolved = materials.Find(identity);
         if (resolved is null)
         {
             return new HeadPreviewMaterial(identity.InstancedPath, HeadMaterialFamily.Unknown) with
             {
-                Key = MaterialIdentityKey.Create(identity),
-                IsLe2 = game == MorphFaceGame.LE2,
-                IsLe3 = game == MorphFaceGame.LE3
+                Key = MaterialIdentityKey.Create(identity)
             };
         }
         var textures = resolved.Textures.Values.ToDictionary(
@@ -339,9 +326,7 @@ public sealed class HeadPreviewSceneFactory
                 value.Texture.Rgba8,
                 value.Texture.Role,
                 value.Texture.ColorSpace,
-                value.Texture.AlphaPolicy,
-                value.Texture.HasMeaningfulAlpha,
-                value.Texture.Mips),
+                value.Texture.Mips) { AuthoredColorSpace = value.Texture.AuthoredColorSpace },
             StringComparer.OrdinalIgnoreCase);
         return new HeadPreviewMaterial(
             resolved.Key,
@@ -353,31 +338,8 @@ public sealed class HeadPreviewSceneFactory
             resolved.Vectors,
             textures)
         {
-            SupportedScalars = resolved.SupportedScalars,
-            PreviewModel = resolved.PreviewModel,
-            HumanFace = resolved.HumanFace,
-            LayeredHairHighlights = resolved.LayeredHairHighlights,
-            HasCompiledParameterSupport = resolved.HasCompiledParameterSupport,
-            SupportedVectors = resolved.SupportedVectors,
-            SupportedTextures = resolved.SupportedTextures,
-            IsLe2 = game == MorphFaceGame.LE2,
-            IsLe3 = game == MorphFaceGame.LE3,
-            FixedCubeTexture = resolved.FixedCubeTexture is null
-                ? null
-                : new HeadPreviewCubeTexture(
-                    resolved.FixedCubeTexture.CacheKey,
-                    resolved.FixedCubeTexture.Size,
-                    resolved.FixedCubeTexture.Rgba8Faces,
-                    resolved.FixedCubeTexture.ColorSpace,
-                    resolved.FixedCubeTexture.Mips),
-            SecondaryFixedCubeTexture = resolved.SecondaryFixedCubeTexture is null
-                ? null
-                : new HeadPreviewCubeTexture(
-                    resolved.SecondaryFixedCubeTexture.CacheKey,
-                    resolved.SecondaryFixedCubeTexture.Size,
-                    resolved.SecondaryFixedCubeTexture.Rgba8Faces,
-                    resolved.SecondaryFixedCubeTexture.ColorSpace,
-                    resolved.SecondaryFixedCubeTexture.Mips)
+            CompiledPreview = resolved.CompiledPreview,
+            CompiledPreviewFailure = resolved.CompiledPreviewFailure
         };
     }
 

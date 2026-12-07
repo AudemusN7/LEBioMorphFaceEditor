@@ -6,14 +6,13 @@ public enum HumanFaceMaterialKind { None, MaleNpc, MalePlayer, FemaleNpc, Female
 
 public sealed record HeadMaterialDefinition(
     HeadMaterialFamily Family,
-    HumanMaterialPreviewModel PreviewModel = HumanMaterialPreviewModel.Default,
+    HeadMaterialVariant Variant = HeadMaterialVariant.Default,
     HumanFaceMaterialKind HumanFace = HumanFaceMaterialKind.None,
-    bool LayeredHairHighlights = false,
     string? ProfileSuffix = null)
 {
     public bool IsSharedHeadRoot => Family is HeadMaterialFamily.Eyes or HeadMaterialFamily.Lashes or
         HeadMaterialFamily.Scalp or HeadMaterialFamily.Teeth or HeadMaterialFamily.Hair or HeadMaterialFamily.MaskedHair;
-    public bool IsAttachmentPreview => PreviewModel is >= HumanMaterialPreviewModel.Hat and <= HumanMaterialPreviewModel.VisorLens;
+    public bool IsAttachmentMaterial => Family == HeadMaterialFamily.Accessory;
 }
 
 /// <summary>Known terminal Material names, scoped to their game. Parent paths and MIC names are not recognition evidence.</summary>
@@ -29,9 +28,9 @@ public static class HeadMaterialCatalog
         family is not (HeadMaterialFamily.Unknown or HeadMaterialFamily.Accessory);
 
     public static string? PrimaryNormalParameter(HeadMaterialFamily family,
-        HumanMaterialPreviewModel previewModel, bool isLe3) => previewModel switch
+        HeadMaterialVariant variant, bool isLe3) => variant switch
     {
-        HumanMaterialPreviewModel.Kaiden => "Nm",
+        HeadMaterialVariant.Kaiden => "Nm",
         _ => family switch
         {
             HeadMaterialFamily.VorchaSkin => "ALN_HED_Norm",
@@ -78,23 +77,23 @@ public static class HeadMaterialCatalog
         Add(all, "HMM_HED_PRO_MASTER_SCALP_MAT", new(HeadMaterialFamily.Scalp));
         Add(le12, "HMM_HIR_PROShort01_MAT_1a", new(HeadMaterialFamily.MaskedHair));
         Add(le12, "HMN_HED_PRO_MASTER_HAIR_MAT", new(HeadMaterialFamily.Hair));
-        Add(le12, "HMN_HED_PRO_ME3_MASTER_Hair_MAT", new(HeadMaterialFamily.Hair, LayeredHairHighlights: true));
-        Add(le3, "HMN_HED_PRO_MASTER_HAIR_MAT", new(HeadMaterialFamily.Hair, LayeredHairHighlights: true));
-        Add(le3, "HMN_HED_PRO_MASTER_ADDN_HAIR_MAT", new(HeadMaterialFamily.Hair, LayeredHairHighlights: true));
-        Add(le3, "HMN_HED_PRO_MASTER_HAIR_MAT_CC", new(HeadMaterialFamily.Hair, HumanMaterialPreviewModel.CcHair));
-        Add(le3, "HMM_HED_PRO_MASTER_SCALP_MAT_CC", new(HeadMaterialFamily.Scalp, HumanMaterialPreviewModel.CcScalp));
-        Add(le3, "BIOG_HMM_HED_Kaiden_MASTER", new(HeadMaterialFamily.Skin, HumanMaterialPreviewModel.Kaiden, HumanFaceMaterialKind.MaleNpc, ProfileSuffix: "human-male"));
-        Add(le3, "Human_Hair_MASTER", new(HeadMaterialFamily.Hair, HumanMaterialPreviewModel.HumanHair));
+        Add(le12, "HMN_HED_PRO_ME3_MASTER_Hair_MAT", new(HeadMaterialFamily.Hair));
+        Add(le3, "HMN_HED_PRO_MASTER_HAIR_MAT", new(HeadMaterialFamily.Hair));
+        Add(le3, "HMN_HED_PRO_MASTER_ADDN_HAIR_MAT", new(HeadMaterialFamily.Hair));
+        Add(le3, "HMN_HED_PRO_MASTER_HAIR_MAT_CC", new(HeadMaterialFamily.Hair));
+        Add(le3, "HMM_HED_PRO_MASTER_SCALP_MAT_CC", new(HeadMaterialFamily.Scalp, HeadMaterialVariant.CcScalp));
+        Add(le3, "BIOG_HMM_HED_Kaiden_MASTER", new(HeadMaterialFamily.Skin, HeadMaterialVariant.Kaiden, HumanFaceMaterialKind.MaleNpc, ProfileSuffix: "human-male"));
+        Add(le3, "Human_Hair_MASTER", new(HeadMaterialFamily.Hair));
         Add(all, "HMM_EYE_MASTER_OVRD_MAT", new(HeadMaterialFamily.Eyes));
         Add([MorphFaceGame.LE1], "HMF_EYE_MASTER_OVRD_MAT", new(HeadMaterialFamily.Eyes));
         Add(le23, "HMM_EYE_MASTER_MAT", new(HeadMaterialFamily.Eyes));
-        Add(all, "HMN_HAT_MASTER_MAT", new(HeadMaterialFamily.Accessory, HumanMaterialPreviewModel.Hat));
-        Add(le12, "HMF_VSR_MASTER_MAT", new(HeadMaterialFamily.Accessory, HumanMaterialPreviewModel.Visor));
-        Add(all, "HMM_HAT_Cap_Decal_MASTER_MAT", new(HeadMaterialFamily.Accessory, HumanMaterialPreviewModel.CapDecal));
-        Add([MorphFaceGame.LE2], "HMM_HAT_Cap_MAT_2a", new(HeadMaterialFamily.Accessory, HumanMaterialPreviewModel.CapLe2));
-        Add(le3, "Andersonb_MASTER_MAT", new(HeadMaterialFamily.Accessory, HumanMaterialPreviewModel.AndersonHat));
-        Add(le3, "HMM_HAT_Mtr_MASTER", new(HeadMaterialFamily.Accessory, HumanMaterialPreviewModel.MotoHat));
-        Add(le12, "HMM_HAT_VSR_MAT_Visor", new(HeadMaterialFamily.Accessory, HumanMaterialPreviewModel.VisorLens));
+        Add(all, "HMN_HAT_MASTER_MAT", new(HeadMaterialFamily.Accessory));
+        Add(le12, "HMF_VSR_MASTER_MAT", new(HeadMaterialFamily.Accessory));
+        Add(all, "HMM_HAT_Cap_Decal_MASTER_MAT", new(HeadMaterialFamily.Accessory, HeadMaterialVariant.CapDecal));
+        Add([MorphFaceGame.LE2], "HMM_HAT_Cap_MAT_2a", new(HeadMaterialFamily.Accessory));
+        Add(le3, "Andersonb_MASTER_MAT", new(HeadMaterialFamily.Accessory));
+        Add(le3, "HMM_HAT_Mtr_MASTER", new(HeadMaterialFamily.Accessory));
+        Add(le12, "HMM_HAT_VSR_MAT_Visor", new(HeadMaterialFamily.Accessory, HeadMaterialVariant.VisorLens));
         return result;
 
         void Add(IEnumerable<MorphFaceGame> games, string name, HeadMaterialDefinition definition)

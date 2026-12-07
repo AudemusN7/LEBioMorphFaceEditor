@@ -45,7 +45,7 @@ public static class SupportedMaterialGraphPolicyTests
             TestAssert.True(MorphFacePackageReader.DescribeMaterialMaster(MEGame.LE2, master) is null,
                 "A foreign-game material was treated as a local game's master.");
             TestAssert.Equal(HeadMaterialFamily.Skin, material.Family);
-            TestAssert.Equal(HumanFaceMaterialKind.MaleNpc, material.HumanFace);
+            TestAssert.Equal(master.ObjectNameString, material.MasterMaterialName);
             TestAssert.Equal(0.7f, material.Scalars["HED_Norm_Blend"]);
             foreach (var (entry, value) in new[] { (broken, 0.3f), (cyclic, 0.4f) })
             {

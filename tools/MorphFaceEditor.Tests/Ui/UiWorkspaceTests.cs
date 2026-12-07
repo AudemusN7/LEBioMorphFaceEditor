@@ -155,9 +155,9 @@ internal static class UiWorkspaceTests
         var unused = oldPixels.Where(pair => !currentPixels.ContainsKey(pair.Key)).Select(pair => pair.Value).ToArray();
         TestAssert.True(unused.Length > 0, "The fixture must also exercise textures no longer used by the new face.");
         await Task.Run(static () => GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true));
-        TestAssert.True(!retiredEditor.IsAlive && retired.Packages.All(reference => !reference.IsAlive) &&
-                        unused.All(reference => !reference.IsAlive),
-            "The retired archetype still owns an editor, donor PCCs or unused texture pixels.");
+        TestAssert.True(!retiredEditor.IsAlive, "The retired archetype still owns an editor.");
+        TestAssert.True(retired.Packages.All(reference => !reference.IsAlive), "The retired archetype still owns donor PCCs.");
+        TestAssert.True(unused.All(reference => !reference.IsAlive), "The retired archetype still owns unused texture pixels.");
         shell.Editor!.Material.Scalars.First().Value += 0.125f;
         TestAssert.True(shell.Editor.IsDirty && shell.Editor.UndoCommand.CanExecute(null),
             "The new editor lost material editing or Undo after cache cleanup.");

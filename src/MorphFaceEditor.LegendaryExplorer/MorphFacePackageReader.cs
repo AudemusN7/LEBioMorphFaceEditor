@@ -118,6 +118,7 @@ public sealed class MorphFacePackageReader : IDisposable
         var fullPath = RequireFile(packagePath);
         var package = PackageSourceCache.GetPackage(_packageCache, fullPath)
             ?? throw new InvalidDataException($"Legendary Explorer Core could not open '{fullPath}'.");
+        if (includeMaterials && decodeTextures) _ = PreviewShaderIndexWarmup.Start(package.Game);
         var packageOpenTime = Mark(ref checkpoint);
         var export = ExportSelector.Find(package, exportSelector, "BioMorphFace");
         var document = ReadDocument(export);
@@ -541,7 +542,7 @@ public sealed class MorphFacePackageReader : IDisposable
             source = new AssetIdentity(seedPath, path, 0, "MaterialInstanceConstant");
         }
         var material = LoadMaterialEvidence(source);
-        if (material.PreviewModel != HumanMaterialPreviewModel.CcScalp)
+        if (material.Variant != HeadMaterialVariant.CcScalp)
             throw new InvalidDataException($"The official scalp donor '{path}' does not use the CC scalp graph.");
         return material;
     }

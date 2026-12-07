@@ -114,11 +114,14 @@ internal sealed class HeadPreviewSurface : IDisposable
 internal sealed class HeadPreviewRenderTargets : IDisposable
 {
     private readonly List<HeadPreviewSurface> _surfaces = new(16);
+    private readonly SampleDescription _samples;
+    private HeadPreviewSurface? _keyAttenuationMsaa;
 
     public HeadPreviewRenderTargets(Device device, int width, int height, SampleDescription samples)
     {
         Width = width;
         Height = height;
+        _samples = samples;
         var singleSample = new SampleDescription(1, 0);
         const BindFlags sampledTarget = BindFlags.RenderTarget | BindFlags.ShaderResource;
         var bloomWidth = Math.Max(1, (width + 3) / 4);
@@ -133,8 +136,10 @@ internal sealed class HeadPreviewRenderTargets : IDisposable
             AoVisibility = Add(HeadPreviewSurface.Color(device, width, height, Format.R16G16_Float, sampledTarget, singleSample));
             AoScratch = Add(HeadPreviewSurface.Color(device, width, height, Format.R16G16_Float, sampledTarget, singleSample));
             AoComposited = Add(HeadPreviewSurface.Color(device, width, height, Format.R16G16B16A16_Float, sampledTarget, singleSample));
+            KeyAttenuation = Add(HeadPreviewSurface.Color(device, width, height, Format.R16G16B16A16_Float, sampledTarget, singleSample));
             Color = Add(HeadPreviewSurface.Color(device, width, height, Format.R16G16B16A16_Float, BindFlags.RenderTarget, samples));
             Normal = Add(HeadPreviewSurface.Color(device, width, height, Format.R16G16B16A16_Float, sampledTarget, samples));
+            GameNormal = Add(HeadPreviewSurface.Color(device, width, height, Format.R16G16B16A16_Float, sampledTarget, samples));
             OpaquePlane = Add(HeadPreviewSurface.Color(device, width, height, Format.R16G16B16A16_Float, sampledTarget, samples));
             AmbientDiffuse = Add(HeadPreviewSurface.Color(device, width, height, Format.R16G16B16A16_Float, BindFlags.RenderTarget, samples));
             Depth = Add(HeadPreviewSurface.Depth(device, width, height, BindFlags.DepthStencil | BindFlags.ShaderResource, samples));
@@ -154,6 +159,7 @@ internal sealed class HeadPreviewRenderTargets : IDisposable
     public int Height { get; }
     public HeadPreviewSurface Color { get; }
     public HeadPreviewSurface Normal { get; }
+    public HeadPreviewSurface GameNormal { get; }
     public HeadPreviewSurface OpaquePlane { get; }
     public HeadPreviewSurface AmbientDiffuse { get; }
     public HeadPreviewSurface Depth { get; }
@@ -164,10 +170,15 @@ internal sealed class HeadPreviewRenderTargets : IDisposable
     public HeadPreviewSurface AoVisibility { get; }
     public HeadPreviewSurface AoScratch { get; }
     public HeadPreviewSurface AoComposited { get; }
+    public HeadPreviewSurface KeyAttenuation { get; }
     public HeadPreviewSurface Post { get; }
     public HeadPreviewSurface Staging { get; }
     public HeadPreviewSurface Bloom { get; }
     public HeadPreviewSurface BloomScratch { get; }
+
+    public HeadPreviewSurface KeyAttenuationTarget(Device device) => _samples.Count > 1
+        ? _keyAttenuationMsaa ??= Add(HeadPreviewSurface.Color(device, Width, Height, Format.R16G16B16A16_Float, BindFlags.RenderTarget, _samples))
+        : KeyAttenuation;
 
     private HeadPreviewSurface Add(HeadPreviewSurface surface)
     {

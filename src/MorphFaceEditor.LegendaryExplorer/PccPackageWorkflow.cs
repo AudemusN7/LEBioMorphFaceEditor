@@ -52,7 +52,7 @@ internal static class PccPackageWorkflow
 
     // The stock LE2 material graph references this missing texture. Community
     // Patch may supply it, but its absence is harmless and must not block PCCs.
-    private static bool IsHarmlessNativeImport(MEGame game, string className, string path) =>
+    internal static bool IsHarmlessNativeImport(MEGame game, string className, string path) =>
         game == MEGame.LE2 && className.Equals("Texture2D", StringComparison.OrdinalIgnoreCase) &&
         path.Equals("BIOG_Humanoid_MASTER_MTR_R.Skin_HumanHED_SpecMulitplier_Mask", StringComparison.OrdinalIgnoreCase);
 

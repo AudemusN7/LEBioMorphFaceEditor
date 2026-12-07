@@ -14,7 +14,7 @@ using Matrix = SharpDX.Matrix;
 namespace MorphFaceEditor.Rendering;
 
 /// <summary>Owns the D3D11 preview device, GPU resources, draw passes and deterministic readback/disposal.</summary>
-public sealed class HeadPreviewRenderer : IDisposable
+public sealed partial class HeadPreviewRenderer : IDisposable
 {
     private const int MaximumBoneCount = HeadPreviewSceneState.MaximumBoneCount;
     private const int DefaultShadowMapSize = 1024;
@@ -24,7 +24,6 @@ public sealed class HeadPreviewRenderer : IDisposable
     private readonly Stopwatch _animationClock = Stopwatch.StartNew();
     private readonly VertexShader _vertexShader;
     private readonly PixelShader _pixelShader;
-    private readonly PixelShader _shadowPixelShader;
     private readonly VertexShader _postVertexShader;
     private readonly PixelShader _postPixelShader;
     private readonly PixelShader _aoSurfaceShader;
@@ -35,7 +34,7 @@ public sealed class HeadPreviewRenderer : IDisposable
     private readonly PixelShader _bloomBlurShader;
     private readonly InputLayout _inputLayout;
     private readonly Buffer _sceneBuffer;
-    private readonly Buffer _materialBuffer;
+    private readonly Buffer _viewportBuffer;
     private readonly Buffer _skinningBuffer;
     private readonly Buffer _meshBuffer;
     private readonly Buffer _postProcessBuffer;
@@ -57,7 +56,6 @@ public sealed class HeadPreviewRenderer : IDisposable
     private readonly SampleDescription _sampleDescription;
     private readonly HeadPreviewSceneState _sceneState;
     private readonly List<MeshBuffers> _meshes = [];
-    private readonly Dictionary<HeadPreviewMaterial, HeadPreviewPreparedMaterial> _materials = new(ReferenceEqualityComparer.Instance);
     private readonly HeadPreviewTextureCache _textureCache;
     private int _width;
     private int _height;
@@ -105,9 +103,8 @@ public sealed class HeadPreviewRenderer : IDisposable
             }
             _sampleDescription = SelectMultisampleDescription();
 
-            using var vertexBytecode = LoadShader("VSMain", "vs_5_0");
-            using var pixelBytecode = LoadShader("PSMain", "ps_5_0");
-            using var shadowPixelBytecode = LoadShader("PSShadow", "ps_5_0");
+            using var vertexBytecode = LoadShader("VSViewport", "vs_5_0");
+            using var pixelBytecode = LoadShader("PSViewport", "ps_5_0");
             using var postVertexBytecode = LoadShader("VSPostProcess", "vs_5_0");
             using var postPixelBytecode = LoadShader("PSPostProcess", "ps_5_0");
             using var aoSurfaceBytecode = LoadShader(
@@ -119,7 +116,6 @@ public sealed class HeadPreviewRenderer : IDisposable
             using var bloomBlurBytecode = LoadShader("PSBloomBlur", "ps_5_0");
             _vertexShader = new VertexShader(_device, vertexBytecode);
             _pixelShader = new PixelShader(_device, pixelBytecode);
-            _shadowPixelShader = new PixelShader(_device, shadowPixelBytecode);
             _postVertexShader = new VertexShader(_device, postVertexBytecode);
             _postPixelShader = new PixelShader(_device, postPixelBytecode);
             _aoSurfaceShader = new PixelShader(_device, aoSurfaceBytecode);
@@ -134,13 +130,11 @@ public sealed class HeadPreviewRenderer : IDisposable
                 [
                     new InputElement("POSITION", 0, Format.R32G32B32_Float, 0, 0),
                     new InputElement("NORMAL", 0, Format.R32G32B32_Float, 12, 0),
-                    new InputElement("TANGENT", 0, Format.R32G32B32A32_Float, 24, 0),
-                    new InputElement("TEXCOORD", 0, Format.R32G32_Float, 40, 0),
-                    new InputElement("BLENDINDICES", 0, Format.R32G32B32A32_UInt, 48, 0),
-                    new InputElement("BLENDWEIGHT", 0, Format.R32G32B32A32_Float, 64, 0)
+                    new InputElement("BLENDINDICES", 0, Format.R32G32B32A32_UInt, 24, 0),
+                    new InputElement("BLENDWEIGHT", 0, Format.R32G32B32A32_Float, 40, 0)
                 ]);
             _sceneBuffer = CreateConstantBuffer<SceneConstants>();
-            _materialBuffer = CreateConstantBuffer<HeadPreviewMaterialConstants>();
+            _viewportBuffer = CreateConstantBuffer<ViewportConstants>();
             _skinningBuffer = new Buffer(
                 _device,
                 MaximumBoneCount * Utilities.SizeOf<Matrix>(),
@@ -253,7 +247,6 @@ public sealed class HeadPreviewRenderer : IDisposable
         {
             _meshes.Add(CreateMeshBuffers(mesh));
         }
-        PrepareMaterials();
         // Keep reusable textures from the previous scene only while the
         // bounded LRU has room; active resources are protected from eviction.
         _textureCache.SetActiveKeys(GetActiveTextureKeys());
@@ -264,7 +257,6 @@ public sealed class HeadPreviewRenderer : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         _sceneState.UpdateMaterials(materials);
-        PrepareMaterials();
         _textureCache.SetActiveKeys(GetActiveTextureKeys());
         _textureCache.PruneInactive();
     }
@@ -273,6 +265,7 @@ public sealed class HeadPreviewRenderer : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         _sceneState.UpdateDeformation(update);
+        _gameShaders?.InvalidateGeometry();
         UploadMeshVertices(update.MeshName);
         foreach (var attachment in update.AttachmentUpdates)
         {
@@ -380,30 +373,9 @@ public sealed class HeadPreviewRenderer : IDisposable
             WorldViewProjection = view * projection,
             View = view,
             CameraPosition = new Vector4(cameraPosition.X, cameraPosition.Y, cameraPosition.Z, 1),
-            KeyLightDirection = ToDirection(lighting.Key, camera),
-            KeyLightColor = ToColor(lighting.Key),
-            FillLightDirection = ToDirection(lighting.Fill, camera),
-            FillLightColor = ToColor(lighting.Fill),
-            RimLightDirection = ToDirection(lighting.Rim, camera),
-            RimLightColor = ToColor(lighting.Rim),
-            AmbientColor = new Vector4(
-                lighting.AmbientColor.X * lighting.AmbientIntensity,
-                lighting.AmbientColor.Y * lighting.AmbientIntensity,
-                lighting.AmbientColor.Z * lighting.AmbientIntensity,
-                0),
-            RenderParameters = new Vector4(options.RenderMode == HeadPreviewRenderMode.Unlit ? 1 : 0, 0, 0, 0),
-            // Preset room bounce shares the camera-relative direct-light rig.
-            // An explicit authored environment retains its world-space contract.
-            EnvironmentSh0 = new Vector4(ToDx(environment.Coefficient0), options.Environment is null ? 1 : 0),
-            EnvironmentSh1 = new Vector4(ToDx(environment.Coefficient1), 0),
-            EnvironmentSh2 = new Vector4(ToDx(environment.Coefficient2), 0),
-            EnvironmentSh3 = new Vector4(ToDx(environment.Coefficient3), 0),
-            EnvironmentSh4 = new Vector4(ToDx(environment.Coefficient4), 0),
-            EnvironmentSh5 = new Vector4(ToDx(environment.Coefficient5), 0),
-            EnvironmentSh6 = new Vector4(ToDx(environment.Coefficient6), 0),
-            EnvironmentSh7 = new Vector4(ToDx(environment.Coefficient7), 0),
-            EnvironmentSh8 = new Vector4(ToDx(environment.Coefficient8), 0)
+            KeyLightDirection = ToDirection(lighting.Key, camera)
         };
+        BeginGameShaderFrame(camera, view, projection, lighting, environment, options, frameAnimationTime);
         var draws = _meshes
             .Where(mesh => !mesh.IsAttachment || options.ShowAttachment)
             .SelectMany(mesh => mesh.Sections
@@ -417,9 +389,11 @@ public sealed class HeadPreviewRenderer : IDisposable
         var shadowsEnabled = options.RenderMode == HeadPreviewRenderMode.Shaded && options.ShadowsEnabled;
         var ambientOcclusionEnabled = options.AmbientOcclusionEnabled && options.PostProcessingEnabled &&
                                       options.RenderMode != HeadPreviewRenderMode.Unlit;
+        if (_gameShaderFrame is { } nativeFrame)
+            nativeFrame.AmbientOcclusion = ambientOcclusionEnabled;
         if (shadowsEnabled)
         {
-            shadowDrawCalls = RenderShadowMap(draws, ref scene, camera, lighting, options);
+            shadowDrawCalls = RenderShadowMap(draws, ToNumerics(scene.KeyLightDirection), options);
         }
         else
         {
@@ -429,16 +403,27 @@ public sealed class HeadPreviewRenderer : IDisposable
 
         ConfigurePipeline(options);
         _context.UpdateSubresource(ref scene, _sceneBuffer);
-        _context.PixelShader.SetShaderResources(17, shadowsEnabled ? _shadowMap.ShaderView : null);
         var drawCalls = 0;
+        var viewportDraws = new List<(MeshBuffers Mesh, HeadPreviewSection Section, HeadPreviewMaterial Material)>();
         foreach (var draw in draws.Where(draw => !IsTranslucent(draw.Material, options.RenderMode)))
         {
-            DrawSection(draw.Mesh, draw.Section, draw.Material, options.RenderMode, options.Wireframe, frameAnimationTime);
+            if (!TryDrawGameMaterial(draw.Mesh, draw.Section, draw.Material, options.Wireframe, HairFacePass.TwoSided))
+                viewportDraws.Add(draw);
             drawCalls++;
         }
+        // Draw neutral surfaces after native depth is established so their AO inputs
+        // only mark samples where the neutral surface is actually visible.
+        foreach (var draw in viewportDraws)
+            DrawViewportSection(draw.Mesh, draw.Section, draw.Material, options.RenderMode, options.Wireframe);
         var postProcessSettings = options.PostProcessSettings ?? HeadPreviewPostProcessProfiles.Get(options.LightingPreset);
         var postProcess = PreparePostProcess(lighting, projection, options.BackgroundColor,
             postProcessSettings, options.PostProcessingEnabled);
+        if (_gameShaderFrame?.Draws.Values.Any(draw => draw.PixelShader.HasValue) == true)
+        {
+            postProcess.DepthParameters.Z = 1;
+            _context.UpdateSubresource(ref postProcess, _postProcessBuffer);
+            DrawNativeOpaqueLighting(draws, options, shadowsEnabled, ambientOcclusionEnabled);
+        }
         if (ambientOcclusionEnabled)
         {
             RenderAmbientOcclusionVisibility(ref postProcess);
@@ -450,25 +435,13 @@ public sealed class HeadPreviewRenderer : IDisposable
         var translucentDraws = draws
             .Where(draw => IsTranslucent(draw.Material, options.RenderMode))
             .ToArray();
-        var hairDraws = translucentDraws
-            .Where(draw => draw.Material.Family == HeadMaterialFamily.Hair)
-            .ToArray();
-        if (options.RenderMode != HeadPreviewRenderMode.Diagnostic)
+        foreach (var draw in translucentDraws)
         {
-            // bUseLitTranslucencyDepthPass uses the exported ScreenDoor shader,
-            // which accepts only fully opaque HAIR_Diff texels. A lower cutoff
-            // blocks the rear shells while the front shell still blends with
-            // the scalp, making dense styles look transparent.
-            foreach (var draw in hairDraws)
-            {
-                DrawSection(
-                    draw.Mesh, draw.Section, draw.Material, options.RenderMode, options.Wireframe,
-                    frameAnimationTime,
-                    depthThreshold: 1f);
+            if (HasGameShader(draw.Material) && draw.Material.CompiledPreview!.TranslucentDepth is not null &&
+                TryDrawGameMaterial(draw.Mesh, draw.Section, draw.Material, options.Wireframe, HairFacePass.TwoSided, depthOnly: true))
                 drawCalls++;
-            }
         }
-        foreach (var draw in translucentDraws.Where(draw => draw.Material.BlendMode != HeadMaterialBlendMode.Additive))
+        foreach (var draw in translucentDraws.Where(draw => PreviewBlend(draw.Material) != HeadMaterialBlendMode.Additive))
         {
             if (draw.Material.Family == HeadMaterialFamily.Hair)
             {
@@ -477,51 +450,52 @@ public sealed class HeadPreviewRenderer : IDisposable
                 // and is visibly wrong on layered shell hairstyles.
                 DrawSection(
                     draw.Mesh, draw.Section, draw.Material, options.RenderMode, options.Wireframe,
-                    frameAnimationTime,
                     facePass: HairFacePass.BackFaces);
                 DrawSection(
                     draw.Mesh, draw.Section, draw.Material, options.RenderMode, options.Wireframe,
-                    frameAnimationTime,
                     facePass: HairFacePass.FrontFaces);
                 drawCalls += 2;
             }
             else
             {
-                DrawSection(draw.Mesh, draw.Section, draw.Material, options.RenderMode, options.Wireframe, frameAnimationTime);
+                DrawSection(draw.Mesh, draw.Section, draw.Material, options.RenderMode, options.Wireframe);
                 drawCalls++;
             }
         }
         // Keep additive surfaces in their own pass so their One+One blend and
         // depth-read state remain separate from ordinary alpha translucency.
         foreach (var draw in translucentDraws
-                     .Where(draw => draw.Material.BlendMode == HeadMaterialBlendMode.Additive))
+                     .Where(draw => PreviewBlend(draw.Material) == HeadMaterialBlendMode.Additive))
         {
-            DrawSection(draw.Mesh, draw.Section, draw.Material, options.RenderMode, options.Wireframe, frameAnimationTime);
+            DrawSection(draw.Mesh, draw.Section, draw.Material, options.RenderMode, options.Wireframe);
             drawCalls++;
         }
         _context.PixelShader.SetShaderResources(0, new ShaderResourceView?[10]);
         ApplyPostProcess(ref postProcess, ambientOcclusionEnabled, postProcessSettings);
 
         var pixels = ReadTexture(destination, writePixels);
+        var nativeDraws = _gameShaderFrame?.Draws.Values.ToArray() ?? [];
+        drawCalls += _gameShaderFrame?.LightingDrawCalls ?? 0;
+        _gameShaderFrame = null;
         stopwatch.Stop();
         if (pixels is null)
         {
             return new HeadPreviewFrameInfo(_width, _height, stopwatch.Elapsed, drawCalls, _deviceKind)
             {
-                ShadowDrawCalls = shadowDrawCalls
+                ShadowDrawCalls = shadowDrawCalls,
+                NativeMaterialDraws = nativeDraws
             };
         }
         return new HeadPreviewFrame(_width, _height, pixels, stopwatch.Elapsed, drawCalls, _deviceKind)
         {
-            ShadowDrawCalls = shadowDrawCalls
+            ShadowDrawCalls = shadowDrawCalls,
+            NativeMaterialDraws = nativeDraws
         };
     }
 
     private int RenderShadowMap(
         IReadOnlyList<(MeshBuffers Mesh, HeadPreviewSection Section, HeadPreviewMaterial Material)> draws,
-        ref SceneConstants scene,
-        HeadOrbitCamera camera,
-        HeadPreviewLightingRig lighting,
+        System.Numerics.Vector3 lightDirection,
         HeadPreviewOptions options)
     {
         var casters = draws.Where(IsShadowCaster).ToArray();
@@ -532,8 +506,6 @@ public sealed class HeadPreviewRenderer : IDisposable
             return 0;
         }
 
-        var lightDirection4 = ToDirection(lighting.Key, camera);
-        var lightDirection = new System.Numerics.Vector3(lightDirection4.X, lightDirection4.Y, lightDirection4.Z);
         if (lightDirection.LengthSquared() < 1e-8f)
         {
             SetShadowConstants(Matrix.Identity, enabled: false, options);
@@ -565,10 +537,6 @@ public sealed class HeadPreviewRenderer : IDisposable
         var view = Matrix.LookAtRH(ToDx(eye), ToDx(center), ToDx(up));
         var projection = Matrix.OrthoOffCenterRH(-radius, radius, -radius, radius, 0.01f, radius * 5f);
         var lightViewProjection = view * projection;
-        var cameraViewProjection = scene.WorldViewProjection;
-        scene.WorldViewProjection = lightViewProjection;
-        _context.UpdateSubresource(ref scene, _sceneBuffer);
-        SetShadowConstants(lightViewProjection, enabled: false, options);
 
         // t17 aliases the depth resource used as the DSV below. Explicitly
         // unbind it first to avoid D3D11's read/write resource hazard.
@@ -579,58 +547,22 @@ public sealed class HeadPreviewRenderer : IDisposable
         _context.Rasterizer.State = _solidRasterizer;
         _context.OutputMerger.SetDepthStencilState(_depthState);
         _context.OutputMerger.SetBlendState(_depthOnlyBlendState);
-        _context.InputAssembler.InputLayout = _inputLayout;
         _context.InputAssembler.PrimitiveTopology = PrimitiveTopology.TriangleList;
-        _context.VertexShader.Set(_vertexShader);
-        _context.VertexShader.SetConstantBuffer(0, _sceneBuffer);
-        _context.VertexShader.SetConstantBuffer(2, _skinningBuffer);
-        _context.VertexShader.SetConstantBuffer(3, _meshBuffer);
-        _context.PixelShader.Set(_shadowPixelShader);
-        _context.PixelShader.SetConstantBuffer(0, _sceneBuffer);
-        _context.PixelShader.SetConstantBuffer(1, _materialBuffer);
-        _context.PixelShader.SetConstantBuffer(5, _shadowBuffer);
-        _context.PixelShader.SetSampler(0, _materialSampler);
-
+        var shadowCount = 0;
         foreach (var draw in casters)
         {
-            DrawShadowSection(draw.Mesh, draw.Section, draw.Material);
+            if (DrawGameShadow(draw.Mesh, draw.Section, draw.Material, view, projection)) shadowCount++;
         }
 
         _context.OutputMerger.SetTargets((DepthStencilView?)null, (RenderTargetView?)null);
-        scene.WorldViewProjection = cameraViewProjection;
         SetShadowConstants(lightViewProjection, enabled: true, options);
-        return casters.Length;
-    }
-
-    private void DrawShadowSection(
-        MeshBuffers mesh,
-        HeadPreviewSection section,
-        HeadPreviewMaterial definition)
-    {
-        _context.InputAssembler.SetVertexBuffers(0, new VertexBufferBinding(mesh.VertexBuffer, Marshal.SizeOf<GpuVertex>(), 0));
-        _context.InputAssembler.SetIndexBuffer(mesh.IndexBuffer, Format.R32_UInt, 0);
-        var meshConstants = new MeshConstants
-        {
-            SkinningParameters = new Vector4(mesh.ApplySkinning && SkinningPaletteCount > 0 ? 1 : 0, SkinningPaletteCount, 0, 0)
-        };
-        _context.UpdateSubresource(ref meshConstants, _meshBuffer);
-        var prepared = _materials[definition];
-        var bindings = prepared.Bindings;
-        var material = prepared.GetConstants(HeadPreviewRenderMode.Shaded);
-        _context.UpdateSubresource(ref material, _materialBuffer);
-        BindMaterial(definition, bindings, HeadPreviewRenderMode.Shaded);
-        // BindMaterial selects camera-view blend/depth states; the shadow pass
-        // always writes opaque depth after PSShadow has clipped coverage.
-        _context.OutputMerger.SetBlendState(_depthOnlyBlendState);
-        _context.OutputMerger.SetDepthStencilState(_depthState);
-        _context.Rasterizer.State = _solidRasterizer;
-        _context.DrawIndexed(section.IndexCount, section.BaseIndex, 0);
+        return shadowCount;
     }
 
     private static bool IsShadowCaster((MeshBuffers Mesh, HeadPreviewSection Section, HeadPreviewMaterial Material) draw) =>
-        draw.Material.PreviewModel != HumanMaterialPreviewModel.VisorLens &&
-        (draw.Material.BlendMode is HeadMaterialBlendMode.Opaque or HeadMaterialBlendMode.Masked ||
-         draw.Material.BlendMode == HeadMaterialBlendMode.Translucent && draw.Material.Family == HeadMaterialFamily.Hair);
+        draw.Material.CompiledPreview is { } native &&
+        (native.ShadowDepth is not null || native.BlendMode is HeadMaterialBlendMode.Opaque or HeadMaterialBlendMode.Masked ||
+         native.TranslucentDepth is not null);
 
     private System.Numerics.Vector3 ComputeShadowCenter(
         IReadOnlyList<(MeshBuffers Mesh, HeadPreviewSection Section, HeadPreviewMaterial Material)> draws)
@@ -719,14 +651,53 @@ public sealed class HeadPreviewRenderer : IDisposable
         HeadPreviewMaterial definition,
         HeadPreviewRenderMode renderMode,
         bool wireframe,
-        float animationTimeSeconds,
-        float? depthThreshold = null,
         HairFacePass facePass = HairFacePass.TwoSided)
     {
-        _context.Rasterizer.State = SelectRasterizer(wireframe, facePass);
-        _context.InputAssembler.SetVertexBuffers(
-            0,
-            new VertexBufferBinding(mesh.VertexBuffer, Marshal.SizeOf<GpuVertex>(), 0));
+        if (TryDrawGameMaterial(mesh, section, definition, wireframe, facePass)) return;
+        DrawViewportSection(mesh, section, definition, renderMode, wireframe);
+    }
+
+    private void DrawViewportSection(MeshBuffers mesh, HeadPreviewSection section, HeadPreviewMaterial definition,
+        HeadPreviewRenderMode renderMode, bool wireframe)
+    {
+        _context.Rasterizer.State = SelectRasterizer(wireframe, HairFacePass.TwoSided);
+        BindMeshGeometry(mesh);
+        var color = renderMode == HeadPreviewRenderMode.Diagnostic
+            ? DiagnosticColor(definition.Family) : new Vector3(0.55f, 0.55f, 0.55f);
+        var viewport = new ViewportConstants { Color = new Vector4(color, renderMode == HeadPreviewRenderMode.Shaded ? 0 : 1) };
+        _context.UpdateSubresource(ref viewport, _viewportBuffer);
+        _context.OutputMerger.SetBlendState(_opaqueBlendState);
+        _context.OutputMerger.SetDepthStencilState(_depthState);
+        _context.DrawIndexed(section.IndexCount, section.BaseIndex, 0);
+    }
+
+    private static Vector3 DiagnosticColor(HeadMaterialFamily family) => family switch
+    {
+        HeadMaterialFamily.Skin => new(0.9f, 0.23f, 0.18f),
+        HeadMaterialFamily.AsariSkin => new(0.4f, 0.21f, 0.73f),
+        HeadMaterialFamily.SalarianSkin => new(0.12f, 0.74f, 0.31f),
+        HeadMaterialFamily.SalarianEyes => new(0.37f, 0.95f, 0.66f),
+        HeadMaterialFamily.TurianSkin => new(0.19f, 0.45f, 0.66f),
+        HeadMaterialFamily.TurianEyes => new(0.35f, 0.72f, 0.95f),
+        HeadMaterialFamily.KroganSkin => new(0.47f, 0.078f, 0),
+        HeadMaterialFamily.KroganEyes => new(0.78f, 0.31f, 0.04f),
+        HeadMaterialFamily.BatarianSkin => new(0.631f, 0.435f, 0.063f),
+        HeadMaterialFamily.Scalp => new(0.95f, 0.58f, 0.12f),
+        HeadMaterialFamily.Eyes => new(0.12f, 0.78f, 0.96f),
+        HeadMaterialFamily.Teeth => new(0.92f, 0.92f, 0.7f),
+        HeadMaterialFamily.Lashes => new(0.72f, 0.25f, 0.9f),
+        HeadMaterialFamily.Hair => new(0.2f, 0.75f, 0.35f),
+        HeadMaterialFamily.MaskedHair => new(0.1f, 0.9f, 0.55f),
+        HeadMaterialFamily.Accessory => new(0.22f, 0.45f, 0.95f),
+        _ => new(0.65f, 0.68f, 0.72f)
+    };
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ViewportConstants { public Vector4 Color; }
+
+    private void BindMeshGeometry(MeshBuffers mesh)
+    {
+        _context.InputAssembler.SetVertexBuffers(0, new VertexBufferBinding(mesh.VertexBuffer, Marshal.SizeOf<GpuVertex>(), 0));
         _context.InputAssembler.SetIndexBuffer(mesh.IndexBuffer, Format.R32_UInt, 0);
         var meshConstants = new MeshConstants
         {
@@ -737,34 +708,11 @@ public sealed class HeadPreviewRenderer : IDisposable
                 0)
         };
         _context.UpdateSubresource(ref meshConstants, _meshBuffer);
-        var prepared = _materials[definition];
-        var bindings = prepared.Bindings;
-        var material = prepared.GetConstants(renderMode);
-        if (definition.PreviewModel == HumanMaterialPreviewModel.VisorLens)
-        {
-            material.SecondaryColor = new Vector4(0, PeriodicPhase(animationTimeSeconds * 0.2f), 0, 0);
-            material.TertiaryColor = new Vector4(0, PeriodicPhase(animationTimeSeconds * -0.01f), 0, 0);
-            material.QuaternaryColor = new Vector4(0, PeriodicPhase(animationTimeSeconds * -0.05f), 0, 0);
-        }
-        if (depthThreshold is not null)
-        {
-            material.SurfaceParameters.X = -depthThreshold.Value;
-        }
-        _context.UpdateSubresource(ref material, _materialBuffer);
-        BindMaterial(definition, bindings, renderMode);
-        if (depthThreshold is not null)
-        {
-            _context.OutputMerger.SetBlendState(_depthOnlyBlendState);
-            _context.OutputMerger.SetDepthStencilState(_depthState);
-        }
-        _context.DrawIndexed(section.IndexCount, section.BaseIndex, 0);
     }
 
-    private static bool IsTranslucent(HeadPreviewMaterial material, HeadPreviewRenderMode renderMode) =>
+    private bool IsTranslucent(HeadPreviewMaterial material, HeadPreviewRenderMode renderMode) =>
         renderMode != HeadPreviewRenderMode.Diagnostic &&
-        material.BlendMode is HeadMaterialBlendMode.Translucent or HeadMaterialBlendMode.Additive;
-
-    private static float PeriodicPhase(float value) => value - MathF.Floor(value);
+        HasGameShader(material) && (PreviewBlend(material) is HeadMaterialBlendMode.Translucent or HeadMaterialBlendMode.Additive);
 
     private void ConfigurePipeline(HeadPreviewOptions options)
     {
@@ -780,7 +728,7 @@ public sealed class HeadPreviewRenderer : IDisposable
             linearBackground.Z,
             1));
         _context.ClearRenderTargetView(_targets.Normal.Target, new Color4(0.5f, 0.5f, 1, 1));
-        _context.ClearRenderTargetView(_targets.OpaquePlane.Target, new Color4(0.5f, 0.5f, 1, 1));
+        _context.ClearRenderTargetView(_targets.OpaquePlane.Target, new Color4(0.5f, 0.5f, 1, 0));
         _context.ClearRenderTargetView(_targets.AmbientDiffuse.Target, new Color4(0, 0, 0, 0));
         _context.ClearDepthStencilView(_targets.Depth.DepthView, DepthStencilClearFlags.Depth, 1, 0);
         BindGeometryPipeline(options);
@@ -799,7 +747,7 @@ public sealed class HeadPreviewRenderer : IDisposable
         _context.VertexShader.SetConstantBuffer(3, _meshBuffer);
         _context.PixelShader.Set(_pixelShader);
         _context.PixelShader.SetConstantBuffer(0, _sceneBuffer);
-        _context.PixelShader.SetConstantBuffer(1, _materialBuffer);
+        _context.PixelShader.SetConstantBuffer(1, _viewportBuffer);
         _context.PixelShader.SetConstantBuffer(5, _shadowBuffer);
         _context.PixelShader.SetSampler(0, _materialSampler);
     }
@@ -808,41 +756,6 @@ public sealed class HeadPreviewRenderer : IDisposable
     {
         var direction = camera.TransformCameraDirectionToWorld(light.Direction);
         return new Vector4(direction.X, direction.Y, direction.Z, 0);
-    }
-
-    private static Vector4 ToColor(HeadPreviewDirectionalLight light) =>
-        new(light.Color.X * light.Intensity, light.Color.Y * light.Intensity, light.Color.Z * light.Intensity, 0);
-
-    private void BindMaterial(
-        HeadPreviewMaterial material,
-        HeadPreviewMaterialBindings bindings,
-        HeadPreviewRenderMode renderMode)
-    {
-        var translucent = renderMode != HeadPreviewRenderMode.Diagnostic &&
-                          material.BlendMode == HeadMaterialBlendMode.Translucent;
-        var additive = renderMode != HeadPreviewRenderMode.Diagnostic &&
-                       material.BlendMode == HeadMaterialBlendMode.Additive;
-        _context.OutputMerger.SetBlendState(additive ? _additiveBlendState : translucent ? _translucentBlendState : _opaqueBlendState);
-        _context.OutputMerger.SetDepthStencilState(translucent || additive ? _depthReadState : _depthState);
-
-        // Finish uploads/eviction before binding either group for this draw.
-        ShaderResourceView?[] views =
-        [
-            _textureCache.GetView(bindings.Diffuse),
-            _textureCache.GetView(bindings.Normal),
-            _textureCache.GetView(bindings.Mask),
-            _textureCache.GetView(bindings.Detail),
-            _textureCache.GetView(bindings.Auxiliary1),
-            _textureCache.GetView(bindings.Auxiliary2),
-            _textureCache.GetView(bindings.Auxiliary3),
-            _textureCache.GetView(bindings.Auxiliary4),
-            _textureCache.GetCubeView(material.FixedCubeTexture),
-            _textureCache.GetCubeView(material.SecondaryFixedCubeTexture)
-        ];
-        var auxiliary5 = _textureCache.GetView(bindings.Auxiliary5);
-        var auxiliary6 = _textureCache.GetView(bindings.Auxiliary6);
-        _context.PixelShader.SetShaderResources(0, views);
-        _context.PixelShader.SetShaderResources(15, auxiliary5, auxiliary6);
     }
 
     private BlendState CreateBlendState(bool translucent)
@@ -1015,9 +928,17 @@ public sealed class HeadPreviewRenderer : IDisposable
         _context.PixelShader.SetShaderResources(23,
             _sampleDescription.Count > 1 ? _targets.OpaquePlane.ShaderView : null,
             _sampleDescription.Count > 1 ? null : _targets.OpaquePlane.ShaderView);
+        if (constants.DepthParameters.Z > 0.5f)
+        {
+            _context.PixelShader.SetConstantBuffer(0, _sceneBuffer);
+            _context.PixelShader.SetShaderResources(26,
+                _sampleDescription.Count > 1 ? _targets.GameNormal.ShaderView : null,
+                _sampleDescription.Count > 1 ? null : _targets.GameNormal.ShaderView);
+        }
         _context.Draw(3, 0);
         _context.PixelShader.SetShaderResources(11, new ShaderResourceView?[4]);
         _context.PixelShader.SetShaderResources(23, new ShaderResourceView?[2]);
+        _context.PixelShader.SetShaderResources(26, new ShaderResourceView?[2]);
         _context.OutputMerger.SetTargets((DepthStencilView?)null, (RenderTargetView?)null);
 
         PreparePostPass(_targets.AoVisibility.Target, _ambientOcclusionShader, _width, _height);
@@ -1254,8 +1175,6 @@ public sealed class HeadPreviewRenderer : IDisposable
     {
         Position = ToDx(vertex.Position),
         Normal = ToDx(vertex.Normal),
-        Tangent = new Vector4(vertex.Tangent.X, vertex.Tangent.Y, vertex.Tangent.Z, vertex.Tangent.W),
-        TextureCoordinate = new Vector2(vertex.TextureCoordinate.X, vertex.TextureCoordinate.Y),
         BoneIndex0 = vertex.BoneIndex0,
         BoneIndex1 = vertex.BoneIndex1,
         BoneIndex2 = vertex.BoneIndex2,
@@ -1276,7 +1195,7 @@ public sealed class HeadPreviewRenderer : IDisposable
 
     private void DisposeMeshes()
     {
-        _materials.Clear();
+        _gameShaders?.ClearScene();
         foreach (var mesh in _meshes)
         {
             mesh.Dispose();
@@ -1284,24 +1203,20 @@ public sealed class HeadPreviewRenderer : IDisposable
         _meshes.Clear();
     }
 
-    private void PrepareMaterials()
-    {
-        _materials.Clear();
-        foreach (var mesh in _meshes)
-        foreach (var section in mesh.Sections)
-        {
-            var definition = section.Material;
-            if (!_materials.ContainsKey(definition))
-                _materials.Add(definition, new HeadPreviewPreparedMaterial(definition));
-        }
-    }
-
     private HashSet<string> GetActiveTextureKeys()
     {
         var materials = _meshes.SelectMany(mesh => mesh.Sections).Select(section => section.Material);
         return materials.SelectMany(material => material.Textures.Values).Select(texture => texture.Key)
-            .Concat(materials.Select(material => material.FixedCubeTexture?.Key).OfType<string>())
-            .Concat(materials.Select(material => material.SecondaryFixedCubeTexture?.Key).OfType<string>())
+            .Concat(materials.SelectMany(material => material.CompiledPreview?.Color.Textures ?? [])
+                .Select(binding => binding.Texture?.CacheKey ?? binding.Cube?.CacheKey).OfType<string>())
+            .Concat(materials.SelectMany(material => material.CompiledPreview?.ShadowDepth?.Textures ?? [])
+                .Select(binding => binding.Texture?.CacheKey ?? binding.Cube?.CacheKey).OfType<string>())
+            .Concat(materials.SelectMany(material => material.CompiledPreview?.TranslucentDepth?.Textures ?? [])
+                .Select(binding => binding.Texture?.CacheKey ?? binding.Cube?.CacheKey).OfType<string>())
+            .Concat(materials.SelectMany(material => material.CompiledPreview?.DirectionalLight?.Textures ?? [])
+                .Select(binding => binding.Texture?.CacheKey ?? binding.Cube?.CacheKey).OfType<string>())
+            .Concat(materials.SelectMany(material => material.CompiledPreview?.WorldNormal?.Textures ?? [])
+                .Select(binding => binding.Texture?.CacheKey ?? binding.Cube?.CacheKey).OfType<string>())
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
@@ -1318,6 +1233,11 @@ public sealed class HeadPreviewRenderer : IDisposable
         DisposeMeshes();
         if (releaseScene) _sceneState.ClearScene();
         _textureCache?.Dispose();
+        _gameShaders?.Dispose();
+        _keyAttenuationShader?.Dispose();
+        _nativeAmbientSubtract?.Dispose();
+        _nativeTranslucentAmbientSubtract?.Dispose();
+        _nativeTranslucentLight?.Dispose();
         _targets?.Dispose();
         _gradingLut?.Dispose();
         _shadowMap?.Dispose();
@@ -1336,7 +1256,7 @@ public sealed class HeadPreviewRenderer : IDisposable
         _solidBackFacesRasterizer?.Dispose();
         _wireframeRasterizer?.Dispose();
         _solidRasterizer?.Dispose();
-        _materialBuffer?.Dispose();
+        _viewportBuffer?.Dispose();
         _shadowBuffer?.Dispose();
         _postProcessBuffer?.Dispose();
         _meshBuffer?.Dispose();
@@ -1344,7 +1264,6 @@ public sealed class HeadPreviewRenderer : IDisposable
         _sceneBuffer?.Dispose();
         _inputLayout?.Dispose();
         _pixelShader?.Dispose();
-        _shadowPixelShader?.Dispose();
         _vertexShader?.Dispose();
         _postPixelShader?.Dispose();
         _aoSurfaceShader?.Dispose();
@@ -1371,8 +1290,6 @@ public sealed class HeadPreviewRenderer : IDisposable
     {
         public Vector3 Position;
         public Vector3 Normal;
-        public Vector4 Tangent;
-        public Vector2 TextureCoordinate;
         public uint BoneIndex0;
         public uint BoneIndex1;
         public uint BoneIndex2;
@@ -1387,22 +1304,6 @@ public sealed class HeadPreviewRenderer : IDisposable
         public Matrix View;
         public Vector4 CameraPosition;
         public Vector4 KeyLightDirection;
-        public Vector4 KeyLightColor;
-        public Vector4 FillLightDirection;
-        public Vector4 FillLightColor;
-        public Vector4 RimLightDirection;
-        public Vector4 RimLightColor;
-        public Vector4 AmbientColor;
-        public Vector4 RenderParameters;
-        public Vector4 EnvironmentSh0;
-        public Vector4 EnvironmentSh1;
-        public Vector4 EnvironmentSh2;
-        public Vector4 EnvironmentSh3;
-        public Vector4 EnvironmentSh4;
-        public Vector4 EnvironmentSh5;
-        public Vector4 EnvironmentSh6;
-        public Vector4 EnvironmentSh7;
-        public Vector4 EnvironmentSh8;
     }
 
     [StructLayout(LayoutKind.Sequential)]

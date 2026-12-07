@@ -142,7 +142,14 @@ public static class MorphMeshMaterialExporterTests
         {
             DefaultScalars = new Dictionary<string, float> { ["Gloss"] = .9f },
             DefaultTextures = new Dictionary<string, MaterialTextureBinding> { ["DiffuseOverride"] = new("DiffuseOverride", Texture("Default", TextureRole.Diffuse, [200, 201, 202, 203])) },
-            FixedCubeTexture = new DecodedTextureCubeAsset(new AssetIdentity("fixture.pcc", "Cube", 4, "TextureCube"), 1, Enumerable.Range(0, 6).Select(i => new byte[] { (byte)i, 0, 0, 255 }).ToArray(), TextureColorSpace.Linear, "cube")
+            CompiledPreview = new CompiledHeadMaterial(
+                new CompiledHeadShaderPass(Guid.Empty, [], Guid.Empty, [],
+                    [new GameShaderTextureBinding(0, 0, null, null,
+                        new DecodedTextureCubeAsset(new AssetIdentity("fixture.pcc", "Cube", 4, "TextureCube"), 1,
+                            Enumerable.Range(0, 6).Select(i => new byte[] { (byte)i, 0, 0, 255 }).ToArray(), TextureColorSpace.Linear, "cube"))],
+                    static (Span<byte> vertex, Span<byte> pixel, in GameShaderView view,
+                        IReadOnlyDictionary<string, float> scalars, IReadOnlyDictionary<string, Vector4> vectors) => { }),
+                HeadMaterialBlendMode.Masked, true, null)
         };
         SkeletalMeshLod Lod(int index, int slot) => new(index, [], [], new SkeletalMeshTopology(index, 0, 0, 2, [new MeshSectionTopology(slot, 0, 0, 0)], [], [], [], [], ""), new SkeletalMeshRenderData([], [], [], [], [], [a, b]));
         var mesh = new SkeletalMeshAsset(new AssetIdentity("fixture.pcc", "Head", 5, "SkeletalMesh"), [Lod(0, 0), Lod(1, 1)]);

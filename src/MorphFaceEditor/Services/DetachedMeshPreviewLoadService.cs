@@ -39,6 +39,7 @@ public sealed class DetachedMeshPreviewLoadService
         MorphFaceGame game,
         ImportedMeshAsset imported)
     {
+        PreviewShaderIndexWarmup.Start(game);
         var detached = _detachedMeshes.Create(imported);
         var warnings = detached.Warnings.ToList();
         var (customMaterials, usedSlotCount) = CustomMaterialWorkspace.Create(detached.Source);

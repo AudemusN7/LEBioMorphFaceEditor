@@ -25,8 +25,18 @@ internal static class UiProfileTests
         new("native Turian and Krogan loads preserve unknown authored rows without controls", UnknownAuthoredRowsRemainLoadable),
         new("ALN loads preserve authored bakes without a target set, including static faces", TargetlessAlnPreservesAuthoredGeometry),
         new("malformed LE3 HMF hair and inert HMM eye metadata remain hidden", MalformedAndInertTargetsStayHidden),
-        new("human hair material controls have their own category", HumanHairMaterialCategory)
+        new("human hair material controls have their own category", HumanHairMaterialCategory),
+        new("Custom exposes the authored LE1 hair diffuse sampler", CustomExposesNativeHairDiffuse)
     ];
+
+    private static void CustomExposesNativeHairDiffuse()
+    {
+        var profile = new DetachedMeshFeatureMetadataCatalog();
+        TestAssert.True(profile.IsMaterialVisible(HeadMorphMaterialParameterPolicy.AnonymousHairDiffuseParameter,
+                MaterialParameterKind.Texture), "The authored hair diffuse sampler was hidden in Custom Mode.");
+        TestAssert.True(!profile.IsMaterialVisible("MaterialExpressionTextureSampleParameter2D_63",
+                MaterialParameterKind.Texture), "An unrelated anonymous texture gained a Custom control.");
+    }
 
     private static void HumanHairMaterialCategory()
     {

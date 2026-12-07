@@ -36,13 +36,14 @@ public static class PackageAssetInspector
     }
 
     /// <summary>Reads both workspace catalogues from one fresh PCC; retains no open package or cache.</summary>
-    public static WorkspacePackageInventory InventoryWorkspace(string packagePath)
+    public static WorkspacePackageInventory InventoryWorkspace(string packagePath, bool warmPreviewShaders = false)
     {
         LegendaryExplorerCoreRuntime.Initialize();
         var fullPath = RequireFile(packagePath);
         using var package = MEPackageHandler.UnsafePartialLoad(fullPath,
             export => NeedsMeshData(export) || !export.IsDefaultObject &&
                 export.ClassName.Equals("BioMorphFace", StringComparison.OrdinalIgnoreCase));
+        if (warmPreviewShaders) _ = PreviewShaderIndexWarmup.Start(package.Game);
         var faces = MorphFaceReferenceInspector.Inspect(package, out var game);
         return new(game, faces, Inventory(package, ["Texture2D", "SkeletalMesh"]));
     }

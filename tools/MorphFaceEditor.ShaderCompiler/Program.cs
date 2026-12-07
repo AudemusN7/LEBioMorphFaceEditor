@@ -8,11 +8,11 @@ var source = File.ReadAllText(args[0]);
 var output = Path.GetFullPath(args[1]);
 var entries = new[]
 {
-    ("VSMain", "vs_5_0"), ("PSMain", "ps_5_0"), ("PSShadow", "ps_5_0"),
+    ("VSViewport", "vs_5_0"), ("PSViewport", "ps_5_0"),
     ("VSPostProcess", "vs_5_0"), ("PSPostProcess", "ps_5_0"),
     ("PSAoSurfaceMsaa", "ps_5_0"), ("PSAoSurfaceSingle", "ps_5_0"),
     ("PSAmbientOcclusion", "ps_5_0"), ("PSAoBlur", "ps_5_0"),
-    ("PSApplyAmbientOcclusion", "ps_5_0"), ("PSBloomExtract", "ps_5_0"),
+    ("PSApplyAmbientOcclusion", "ps_5_0"), ("PSKeyAttenuation", "ps_5_0"), ("PSBloomExtract", "ps_5_0"),
     ("PSBloomBlur", "ps_5_0")
 };
 using var bundle = new MemoryStream();

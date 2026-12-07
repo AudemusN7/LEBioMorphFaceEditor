@@ -19,14 +19,20 @@ using LecImage = LegendaryExplorerCore.Textures.Image;
 namespace MorphFaceEditor.LegendaryExplorer;
 
 /// <summary>Resolves effective materials and decodes bounded, detached texture data from package graphs.</summary>
-internal sealed class MorphFaceMaterialReader(
+internal sealed partial class MorphFaceMaterialReader(
     PackageCache packageCache,
     GamePackageReferenceResolver referenceResolver)
 {
     // A human face's full mip set can exceed 384 MiB, causing repeat decodes on every load.
     private const long MaximumDecodedTextureBytes = 512L * 1024 * 1024;
+    private const int MaximumWeakTextureEntries = 2048;
     private readonly Dictionary<string, LinkedListNode<DecodedTextureAsset>> _textureCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, CachedTextureIdentity> _textureCacheAliases = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, WeakTexture> _weakTextures = new(StringComparer.OrdinalIgnoreCase);
+    // A preview may keep only pixel arrays or a binding-specific copy of the asset.
+    // Keep the original mip chain available as long as those top-mip pixels are alive.
+    private readonly ConditionalWeakTable<byte[], DecodedTextureAsset> _assetsByPixels = new();
+    private Dictionary<string, TextureRead>? _texturesInCurrentRead;
     private readonly Dictionary<string, CachedMaterialMetadata> _materialCache = new(StringComparer.OrdinalIgnoreCase);
     private const int MaximumReferenceShaderMapCacheEntries = 64;
     private const int MaximumLocalShaderMapCacheEntries = 32;
@@ -60,14 +66,32 @@ internal sealed class MorphFaceMaterialReader(
     public MaterialReadMetrics LastReadMetrics { get; private set; } = new(TimeSpan.Zero, TimeSpan.Zero, 0, 0);
 
     private sealed record TextureMetadata(AssetIdentity Source, MaterialParameterDefinition Definition);
-    private sealed record CachedTextureIdentity(string SourceKey, string CanonicalKey, string CanonicalPath);
-    private sealed record CubeMetadata(AssetIdentity Source, IReadOnlyList<AssetIdentity> Faces);
+    private sealed record CachedTextureIdentity(string SourceKey, string CanonicalKey, string CanonicalPath, string Version);
+    private sealed record WeakTexture(string Version, WeakReference<byte[]> Pixels);
+    private sealed record TextureRead(string Version, DecodedTextureAsset Asset);
+
+    private sealed class TextureReadScope : IDisposable
+    {
+        private readonly MorphFaceMaterialReader _reader;
+
+        public TextureReadScope(MorphFaceMaterialReader reader)
+        {
+            _reader = reader;
+            reader._texturesInCurrentRead = new(StringComparer.OrdinalIgnoreCase);
+        }
+
+        public void Dispose()
+        {
+            _reader._texturesInCurrentRead = null;
+            _reader.PruneWeakTextures();
+        }
+    }
+    private sealed record CubeMetadata(AssetIdentity Source, IReadOnlyList<AssetIdentity> Faces, TextureColorSpace ColorSpace);
     private sealed record CachedMaterialMetadata(
         ResolvedHeadMaterial Material,
         IReadOnlyDictionary<string, TextureMetadata> Textures,
         IReadOnlyDictionary<string, TextureMetadata> DefaultTextureOverrides,
-        CubeMetadata? FixedCube,
-        CubeMetadata? SecondaryCube,
+        IReadOnlyDictionary<string, CubeMetadata> Cubes,
         IReadOnlySet<string> Dependencies);
 
     private readonly record struct ReferenceShaderMapKey(
@@ -148,17 +172,9 @@ internal sealed class MorphFaceMaterialReader(
     internal ResolvedHeadMaterial ReadFaceAttachmentEvidence(ExportEntry materialExport) =>
         ForFaceControls(ReadMaterialEvidence(materialExport));
 
-    // Conversion stages attachments in an unsaved package, so inspect that exact
-    // material graph without reopening its not-yet-published package path.
-    internal ResolvedHeadMaterial ReadStagedFaceAttachmentEvidence(ExportEntry materialExport)
-    {
-        var identity = MorphFacePackageReader.ToIdentity(materialExport)!;
-        return ForFaceControls(ReadMaterialDefaults(materialExport, identity, MaterialIdentityKey.Create(identity)).Material);
-    }
-
     private static ResolvedHeadMaterial ForFaceControls(ResolvedHeadMaterial material) => material with
     {
-        ContributesFaceControls = material.ContributesFaceControls && material.PreviewModel != HumanMaterialPreviewModel.Kaiden
+        ContributesFaceControls = material.ContributesFaceControls && material.Variant != HeadMaterialVariant.Kaiden
     };
     public MorphRandomisationMaterialEvidence ReadRandomisationEvidence(
         ExportEntry face,
@@ -208,6 +224,7 @@ internal sealed class MorphFaceMaterialReader(
         ArgumentNullException.ThrowIfNull(face);
         ArgumentNullException.ThrowIfNull(baseMaterialExports);
         ArgumentNullException.ThrowIfNull(attachmentMaterialExports);
+        using var textureRead = decodeTextures ? new TextureReadScope(this) : null;
         _materialCacheHits = 0;
         _materialCacheMisses = 0;
         _defaultsTicks = _shaderLookupTicks = _textureDecodeTicks = 0;
@@ -288,17 +305,9 @@ internal sealed class MorphFaceMaterialReader(
         PackageSourceCache.Verify(packageCache, packagePath);
         var key = Path.GetFullPath(packagePath) + "|" + texturePath;
         if (_textureCacheAliases.TryGetValue(key, out var identity) &&
-            _textureCache.TryGetValue(identity.SourceKey, out var cached))
+            GetStrongTexture(identity.SourceKey, PackageSourceCache.Version(packageCache, packagePath)) is { } cached)
         {
-            _textureCacheLru.Remove(cached);
-            _textureCacheLru.AddLast(cached);
-            texture = cached.Value with
-            {
-                Source = cached.Value.Source with { InstancedPath = identity.CanonicalPath },
-                Role = definition.TextureRole,
-                ColorSpace = definition.ColorSpace,
-                AlphaPolicy = definition.AlphaPolicy
-            };
+            texture = ForBinding(cached, definition) with { Source = cached.Source with { InstancedPath = identity.CanonicalPath } };
             return true;
         }
         texture = null!;
@@ -343,8 +352,11 @@ internal sealed class MorphFaceMaterialReader(
             _textureCache.Clear();
             _textureCacheAliases.Clear();
             _textureCacheLru.Clear();
+            _weakTextures.Clear();
+            _assetsByPixels.Clear();
             _decodedTextureBytes = 0;
         }
+        else PruneWeakTextures();
         _materialCache.Clear();
         _shaderMaps.Clear();
         _referenceShaderMaps.Clear();
@@ -359,13 +371,22 @@ internal sealed class MorphFaceMaterialReader(
                 .Concat(material.DefaultTextures.Values).Concat(material.DefaultTextureOverrides.Values))
             .Select(binding => MaterialIdentityKey.Create(binding.Texture.Source))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var key in _textureCache.Keys.Where(key => !retained.Contains(key)).ToArray())
+        var cubeFaces = new HashSet<byte[]>(ReferenceEqualityComparer.Instance);
+        foreach (var binding in materials.Materials.Values.SelectMany(material => material.CompiledPreview?.Passes() ?? [])
+                     .SelectMany(pass => pass.Textures))
+        {
+            if (binding.Texture is { } texture) retained.Add(MaterialIdentityKey.Create(texture.Source));
+            if (binding.Cube is { } cube) cubeFaces.UnionWith(cube.Rgba8Faces);
+        }
+        foreach (var (key, _) in _textureCache.Where(entry => !retained.Contains(entry.Key) &&
+                     !cubeFaces.Contains(entry.Value.Value.Rgba8)).ToArray())
             RemoveCachedTexture(key);
     }
 
     public void InvalidatePackage(string packagePath)
     {
         var fullPath = Path.GetFullPath(packagePath);
+        var keyPrefix = fullPath + "|";
         _shaderMaps.Clear();
         foreach (var key in _materialCache
                      .Where(pair => pair.Value.Dependencies.Contains(fullPath))
@@ -374,16 +395,16 @@ internal sealed class MorphFaceMaterialReader(
         {
             _materialCache.Remove(key);
         }
-        foreach (var key in _textureCache
-                     .Where(pair => string.Equals(
-                         Path.GetFullPath(pair.Value.Value.Source.PackagePath),
-                         fullPath,
-                         StringComparison.OrdinalIgnoreCase))
-                     .Select(pair => pair.Key)
-                     .ToArray())
-        {
+        foreach (var key in _textureCache.Keys.Where(key => key.StartsWith(keyPrefix, StringComparison.OrdinalIgnoreCase)).ToArray())
             RemoveCachedTexture(key);
+        foreach (var key in _weakTextures.Keys.Where(key => key.StartsWith(keyPrefix, StringComparison.OrdinalIgnoreCase)).ToArray())
+        {
+            if (_weakTextures[key].Pixels.TryGetTarget(out var pixels)) _assetsByPixels.Remove(pixels);
+            _weakTextures.Remove(key);
         }
+        if (_texturesInCurrentRead is { } read)
+            foreach (var key in read.Keys.Where(key => key.StartsWith(keyPrefix, StringComparison.OrdinalIgnoreCase)).ToArray())
+                read.Remove(key);
     }
 
     private void RemoveCachedTexture(string sourceKey)
@@ -399,13 +420,16 @@ internal sealed class MorphFaceMaterialReader(
     private ResolvedHeadMaterial Materialize(CachedMaterialMetadata metadata, List<string>? warnings)
     {
         var textures = DecodeTextures(metadata.Textures, warnings);
+        var compiled = MaterializeCompiledPreview(metadata);
         return metadata.Material with
         {
+            CompiledPreview = compiled.Material,
+            CompiledPreviewFailure = compiled.Failure,
+            BlendMode = compiled.Material?.BlendMode ?? metadata.Material.BlendMode,
+            TwoSided = compiled.Material?.TwoSided ?? metadata.Material.TwoSided,
             Textures = textures,
             DefaultTextures = textures,
-            DefaultTextureOverrides = DecodeTextures(metadata.DefaultTextureOverrides, warnings, canonicalReferences: true),
-            FixedCubeTexture = MaterializeCube(metadata.FixedCube, warnings),
-            SecondaryFixedCubeTexture = MaterializeCube(metadata.SecondaryCube, warnings)
+            DefaultTextureOverrides = DecodeTextures(metadata.DefaultTextureOverrides, warnings, canonicalReferences: true)
         };
     }
 
@@ -435,25 +459,15 @@ internal sealed class MorphFaceMaterialReader(
         return textures;
     }
 
-    private DecodedTextureCubeAsset? MaterializeCube(CubeMetadata? metadata, List<string>? warnings)
+    private DecodedTextureCubeAsset MaterializeCube(CubeMetadata metadata)
     {
-        if (metadata is null) return null;
         var definition = new MaterialParameterDefinition("Cube", "Cube", "Internal", MaterialParameterKind.Texture,
-            HeadMaterialFamily.Eyes, TextureRole: TextureRole.Other, ColorSpace: TextureColorSpace.Srgb,
+            HeadMaterialFamily.Unknown, TextureRole: TextureRole.Other, ColorSpace: metadata.ColorSpace,
             AlphaPolicy: TextureAlphaPolicy.Ignore);
-        var faces = new List<DecodedTextureAsset>(metadata.Faces.Count);
-        try
-        {
-            foreach (var identity in metadata.Faces) faces.Add(DecodeTexture(identity, definition));
-        }
-        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
-        {
-            warnings?.Add($"Fixed reflection texture could not be previewed. {exception.Message}");
-            return null;
-        }
+        var faces = metadata.Faces.Select(identity => DecodeTexture(identity, definition)).ToArray();
         var size = faces[0].Width;
         if (faces.Any(face => face.Width != size || face.Height != size))
-            throw new InvalidDataException($"Eye cube '{metadata.Source.InstancedPath}' does not contain six square, equally sized faces.");
+            throw new InvalidDataException($"Cube '{metadata.Source.InstancedPath}' does not contain six square, equally sized faces.");
         return new DecodedTextureCubeAsset(metadata.Source, size, faces.Select(face => face.Rgba8).ToArray(),
             definition.ColorSpace, $"cube|{MaterialIdentityKey.Create(metadata.Source)}|{string.Join('|', faces.Select(face => face.CacheKey))}", BuildCubeMipChain(faces));
     }
@@ -596,18 +610,13 @@ internal sealed class MorphFaceMaterialReader(
         {
             if (pair.Value is not null)
             {
-                var definition = DescribeTexture(pair.Key, baseline.Family, baseline.PreviewModel);
+                var definition = DescribeTexture(pair.Key, baseline.Family, baseline.Variant);
                 try
                 {
                     if (decodeTextures)
                     {
                         var texture = DecodeTexture(MorphFacePackageReader.ToIdentity(pair.Value)!, definition);
                         decodedTextures[pair.Key] = new MaterialTextureBinding(pair.Key, texture);
-                        // The known LE1 hair master exposes this native sampler through a
-                        // synthetic preview alias. Keep that alias in step with the face override.
-                        if (baseline.Family == HeadMaterialFamily.Hair && baseline.Textures.ContainsKey("HAIR_Diff") &&
-                            pair.Key.Equals(HeadMorphMaterialParameterPolicy.AnonymousHairDiffuseParameter, StringComparison.OrdinalIgnoreCase))
-                            decodedTextures["HAIR_Diff"] = new MaterialTextureBinding("HAIR_Diff", texture);
                     }
                 }
                 catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
@@ -635,20 +644,26 @@ internal sealed class MorphFaceMaterialReader(
         var parameters = master.ClassName == "Material"
             ? (StaticParameterSet)ObjectBinary.From<Material>(master).SM3MaterialResource.ID
             : ObjectBinary.From<MaterialInstance>(master).SM3StaticParameterSet;
+        return ReadShaderMap(master, parameters, out _);
+    }
+
+    private MaterialShaderMap ReadShaderMap(ExportEntry master, StaticParameterSet parameters, out ExportEntry? supplyingCache)
+    {
         if (master.FileRef.FindExport("SeekFreeShaderCache", "ShaderCache") is { } localCache)
         {
             var maps = _shaderMaps.GetValue(localCache, _ => new LocalShaderMapCache());
-            if (maps.TryGet(parameters, out var cachedMap))
+            if (!maps.TryGet(parameters, out var map))
             {
-                if (cachedMap is not null) return cachedMap;
-            }
-            else
-            {
-                var map = ShaderMapOnlyReader.Read(localCache, parameters);
+                map = ShaderMapOnlyReader.Read(localCache, parameters);
                 maps.Add(parameters, map);
-                if (map is not null) return map;
+            }
+            if (map is not null)
+            {
+                supplyingCache = localCache;
+                return map;
             }
         }
+        supplyingCache = null;
         return ReadReferenceShaderMap(master.Game, parameters)
             ?? throw new InvalidDataException($"No compiled shader map was found for '{master.InstancedFullPath}'.");
     }
@@ -681,6 +696,7 @@ internal sealed class MorphFaceMaterialReader(
             _referenceShaderMapsLru.Remove(stale);
         }
 
+        // The reader shares its material-section scan with the workspace warmup.
         var map = ShaderMapOnlyReader.ReadReferenceCache(fullPath, game, parameters);
         if (map is null) return null;
 
@@ -709,14 +725,12 @@ internal sealed class MorphFaceMaterialReader(
         var root = ReadMaterialChain(materialExport, scalarValues, vectorValues, textureValues, visited);
         var parameterSource = root ?? materialExport; // Only provenance/game when the chain has no terminal Material.
         var definition = MorphFacePackageReader.DescribeMaterialMaster(materialExport.Game, root);
-        var previewModel = definition?.PreviewModel ?? HumanMaterialPreviewModel.Default;
-        // Support, sampler indices and compiled defaults share one evidence owner.
+        var variant = definition?.Variant ?? HeadMaterialVariant.Default;
+        // Compiled support and expression defaults share one evidence owner.
         var shader = new Lazy<MaterialShaderMetadata>(() => StockMaterialMetadata.Find(parameterSource)?.Shader
             ?? MaterialShaderUniformInspector.Inspect(parameterSource, ReadShaderMap(parameterSource)));
         MaterialShaderMetadata GetShader() => shader.Value;
-        var uniformTextures = new Lazy<int[]>(() =>
-            ObjectBinary.From<Material>(parameterSource).SM3MaterialResource.UniformExpressionTextures);
-        if (previewModel == HumanMaterialPreviewModel.CapDecal && parameterSource.Game == MEGame.LE3)
+        if (variant == HeadMaterialVariant.CapDecal && parameterSource.Game == MEGame.LE3)
         {
             try
             {
@@ -731,92 +745,22 @@ internal sealed class MorphFaceMaterialReader(
         }
         var family = definition?.Family ?? HeadMaterialFamily.Unknown;
 
-        if (family == HeadMaterialFamily.AsariSkin)
-        {
-            AddLiteralTexture(parameterSource, uniformTextures.Value, textureValues, GetShader, "__ASA_SkinNoise", 6, "Asari master material");
-            AddLiteralTexture(parameterSource, uniformTextures.Value, textureValues, GetShader, "__ASA_SpecMultiplierMask", 7, "Asari master material");
-        }
-        else if (family == HeadMaterialFamily.MaskedHair)
-        {
-            AddLiteralTexture(parameterSource, uniformTextures.Value, textureValues, GetShader, "__PROShort01_Opacity", 0, "PROShort01 hair master");
-            AddLiteralTexture(parameterSource, uniformTextures.Value, textureValues, GetShader, "__PROShort01_Diffuse", 1, "PROShort01 hair master");
-            AddLiteralTexture(parameterSource, uniformTextures.Value, textureValues, GetShader, "__PROShort01_Tangent", 2, "PROShort01 hair master");
-            AddLiteralTexture(parameterSource, uniformTextures.Value, textureValues, GetShader, "__PROShort01_Specular", 3, "PROShort01 hair master");
-        }
-        if (previewModel == HumanMaterialPreviewModel.CapLe2)
-        {
-            AddLiteralTexture(parameterSource, uniformTextures.Value, textureValues, GetShader, "__CapCrewDiffuse", 1);
-        }
-        if (previewModel == HumanMaterialPreviewModel.VisorLens)
-        {
-            // The LE1/LE2 visor lens is an inline additive material with no
-            // retained texture-parameter expressions. Bind its compiled
-            // sampler table directly so the preview can resolve the same
-            // four 2D inputs as the native shader.
-            AddLiteralTexture(parameterSource, uniformTextures.Value, textureValues, GetShader, "__LensScanline", 0);
-            AddLiteralTexture(parameterSource, uniformTextures.Value, textureValues, GetShader, "__LensEmission", 1);
-            AddLiteralTexture(parameterSource, uniformTextures.Value, textureValues, GetShader, "__LensDistortion", 2);
-            AddLiteralTexture(parameterSource, uniformTextures.Value, textureValues, GetShader, "__LensFractal", 3);
-        }
-        if (parameterSource.Game == MEGame.LE1 && family == HeadMaterialFamily.Hair &&
-            parameterSource.ObjectNameString.Equals("HMN_HED_PRO_ME3_MASTER_Hair_MAT", StringComparison.OrdinalIgnoreCase) &&
-            !textureValues.ContainsKey("HAIR_Diff") &&
-            textureValues.TryGetValue("MaterialExpressionTextureSampleParameter2D_62", out var hairDiffuse))
-        {
-            // This known master's diffuse/opacity sampler retains its expression
-            // name in LE1. Its role is fixed even when a mod renames the texture.
-            // Keep the original binding and expose the shared preview semantic.
-            textureValues["HAIR_Diff"] = hairDiffuse;
-        }
-
         var textureMetadata = textureValues
             .Where(pair => pair.Value.IsA("Texture2D"))
             .Select(pair =>
             {
-                var definition = DescribeTexture(pair.Key, family, previewModel);
+                var definition = DescribeTexture(pair.Key, family, variant);
                 return new KeyValuePair<string, TextureMetadata>(
                     pair.Key, new TextureMetadata(MorphFacePackageReader.ToIdentity(pair.Value)!, definition));
             })
             .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase);
-        var isDedicatedAttachmentPreview = definition?.IsAttachmentPreview == true;
-        var fixedCubeTexture = isDedicatedAttachmentPreview
-            ? ReadFixedCubeTexture(
-                parameterSource, uniformTextures.Value, 0, "attachment reflection cube", GetShader)
-            : family switch
+        var isDedicatedAttachmentPreview = definition?.IsAttachmentMaterial == true;
+        var cubeMetadata = new Dictionary<string, CubeMetadata>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (name, texture) in textureValues)
         {
-            HeadMaterialFamily.Eyes => ReadFixedCubeTexture(
-                parameterSource, uniformTextures.Value, 0, "Human eye primary reflection cube", GetShader),
-            HeadMaterialFamily.KroganEyes => ReadFixedCubeTexture(
-                parameterSource, uniformTextures.Value, 0, "Krogan eye reflection cube", GetShader),
-            HeadMaterialFamily.SalarianEyes => ReadFixedCubeTexture(
-                parameterSource, uniformTextures.Value, 0, "Salarian chrome reflection cube", GetShader),
-            HeadMaterialFamily.TurianEyes when parameterSource.Game == MEGame.LE3 => ReadFixedCubeTexture(
-                parameterSource, uniformTextures.Value, 0, "LE3 Turian chrome reflection cube", GetShader),
-            _ => null
-        };
-        var secondaryFixedCubeTexture = isDedicatedAttachmentPreview
-            ? ReadFixedCubeTexture(
-                parameterSource, uniformTextures.Value, 1, "secondary attachment reflection cube", GetShader)
-            : family switch
-        {
-            HeadMaterialFamily.Eyes => ReadFixedCubeTexture(
-                parameterSource, uniformTextures.Value, 1, "Human eye secondary reflection cube", GetShader),
-            HeadMaterialFamily.SalarianEyes => ReadFixedCubeTexture(
-                parameterSource, uniformTextures.Value, 1, "Salarian visor reflection cube", GetShader),
-            HeadMaterialFamily.TurianEyes when parameterSource.Game == MEGame.LE3 => ReadFixedCubeTexture(
-                parameterSource, uniformTextures.Value, 1, "LE3 Turian parameter reflection cube", GetShader),
-            _ => null
-        };
-        var attachmentCubeParameterName = previewModel == HumanMaterialPreviewModel.Visor
-            ? "HMM_HGR_ALL_CUBE"
-            : "CubeMap";
-        var attachmentCubeOverride = isDedicatedAttachmentPreview
-            ? textureValues.GetValueOrDefault(attachmentCubeParameterName)
-            : null;
-        if (attachmentCubeOverride?.ClassName.Equals("TextureCube", StringComparison.OrdinalIgnoreCase) == true)
-        {
-            fixedCubeTexture = ReadCubeMetadata(attachmentCubeOverride, "attachment CubeMap parameter");
-            secondaryFixedCubeTexture = null;
+            if (texture.ClassName.Equals("TextureCube", StringComparison.OrdinalIgnoreCase) &&
+                ReadCubeMetadata(texture, "material cube parameter") is { } cube)
+                cubeMetadata.Add(name, cube);
         }
         MaterialShaderParameterSupport? support = null;
         try
@@ -830,7 +774,7 @@ internal sealed class MorphFaceMaterialReader(
         }
         var supportedScalars = support?.Scalars ?? scalarValues.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var supportedVectors = support?.Vectors ?? vectorValues.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if (previewModel == HumanMaterialPreviewModel.CcScalp)
+        if (variant == HeadMaterialVariant.CcScalp)
         {
             // Declared in the CC graph, but never read in its recovered pixel passes.
             // Keep the authored value and overrides; only omit the ineffective control.
@@ -865,7 +809,7 @@ internal sealed class MorphFaceMaterialReader(
             // The blank native mask cannot isolate makeup regions. Keep native inheritance
             // available, but Reset must install the normal CC mask and persist that choice.
             defaultTextureOverrides["HED_Makeup_Mask"] = new(MorphFacePackageReader.ToIdentity(makeupMask)!,
-                DescribeTexture("HED_Makeup_Mask", family, previewModel));
+                DescribeTexture("HED_Makeup_Mask", family, variant));
         }
         var template = new ResolvedHeadMaterial(
             materialKey,
@@ -887,18 +831,13 @@ internal sealed class MorphFaceMaterialReader(
             DefaultTextures = new Dictionary<string, MaterialTextureBinding>(),
             SupportedScalars = supportedScalars,
             HasCompiledParameterSupport = support is not null,
-            PreviewModel = previewModel,
-            HumanFace = definition?.HumanFace ?? HumanFaceMaterialKind.None,
-            LayeredHairHighlights = definition?.LayeredHairHighlights ?? false,
-            IsPreviewOnlyAttachment = definition?.IsAttachmentPreview ?? false,
-            ContributesFaceControls = definition is not null && !definition.IsAttachmentPreview,
+            Variant = variant,
+            IsPreviewOnlyAttachment = definition?.IsAttachmentMaterial ?? false,
+            ContributesFaceControls = definition is not null && !definition.IsAttachmentMaterial,
             SupportedVectors = supportedVectors,
             SupportedTextures = (support?.Textures.AsEnumerable() ?? [])
                 .Concat(textureValues.Keys)
-                .Where(name => !name.StartsWith("__ASA_", StringComparison.OrdinalIgnoreCase))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase),
-            FixedCubeTexture = null,
-            SecondaryFixedCubeTexture = null
+                .ToHashSet(StringComparer.OrdinalIgnoreCase)
         };
         var dependencies = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -913,11 +852,10 @@ internal sealed class MorphFaceMaterialReader(
             dependencies.Add(Path.GetFullPath(texture.Source.PackagePath));
         foreach (var texture in defaultTextureOverrides.Values)
             dependencies.Add(Path.GetFullPath(texture.Source.PackagePath));
-        AddCubeDependencies(fixedCubeTexture, dependencies);
-        AddCubeDependencies(secondaryFixedCubeTexture, dependencies);
+        foreach (var cube in cubeMetadata.Values)
+            AddCubeDependencies(cube, dependencies);
         dependencies.Add(Path.GetFullPath(parameterSource.FileRef.FilePath));
-        return new CachedMaterialMetadata(template, textureMetadata, defaultTextureOverrides,
-            fixedCubeTexture, secondaryFixedCubeTexture, dependencies);
+        return new CachedMaterialMetadata(template, textureMetadata, defaultTextureOverrides, cubeMetadata, dependencies);
     }
 
     private static HeadMaterialBlendMode? ReadNativeBlendMode(ExportEntry master)
@@ -970,46 +908,6 @@ internal sealed class MorphFaceMaterialReader(
         return defaults;
     }
 
-    private CubeMetadata? ReadFixedCubeTexture(
-        ExportEntry master,
-        int[] uniformTextures,
-        int expressionIndex,
-        string label,
-        Func<MaterialShaderMetadata> shaderProvider)
-    {
-        var indices = shaderProvider().CubeIndices;
-        int? textureIndex = expressionIndex >= 0 && expressionIndex < indices.Length ? indices[expressionIndex] : null;
-        if (textureIndex is null or < 0 || textureIndex >= uniformTextures.Length)
-        {
-            // Older cooked material resources do not consistently retain the
-            // typed cube-expression array. UniformExpressionTextures is still
-            // complete and ordered by sampler class, so recover the requested
-            // cube from that authoritative table rather than silently dropping
-            // fixed reflections from LE1/LE2 eyes.
-            textureIndex = uniformTextures
-                .Select((uIndex, index) => (Entry: master.FileRef.GetEntry(uIndex), Index: index))
-                .Where(item => item.Entry?.ClassName.Equals(
-                    "TextureCube", StringComparison.OrdinalIgnoreCase) == true)
-                .Skip(expressionIndex)
-                .Select(item => (int?)item.Index)
-                .FirstOrDefault();
-        }
-        if (textureIndex is null)
-        {
-            return null;
-        }
-
-        var cube = ResolveOptional(
-            master.FileRef.GetEntry(uniformTextures[textureIndex.Value]),
-            $"{label} on master '{master.InstancedFullPath}'");
-        if (cube is null || !cube.ClassName.Equals("TextureCube", StringComparison.OrdinalIgnoreCase))
-        {
-            return null;
-        }
-
-        return ReadCubeMetadata(cube, label);
-    }
-
     private CubeMetadata? ReadCubeMetadata(ExportEntry cube, string label)
     {
         string[] faceNames = ["FacePosX", "FaceNegX", "FacePosY", "FaceNegY", "FacePosZ", "FaceNegZ"];
@@ -1027,44 +925,25 @@ internal sealed class MorphFaceMaterialReader(
             faces.Add(MorphFacePackageReader.ToIdentity(face)!);
         }
         var identity = MorphFacePackageReader.ToIdentity(cube)!;
-        return new CubeMetadata(identity, faces);
-    }
-
-    private void AddLiteralTexture(
-        ExportEntry master,
-        int[] uniformTextures,
-        Dictionary<string, ExportEntry> textures,
-        Func<MaterialShaderMetadata> shaderProvider,
-        string parameterName,
-        int uniformIndex,
-        string label = "attachment master material")
-    {
-        var expressions = shaderProvider().TextureIndices;
-        if (uniformIndex < 0 || uniformIndex >= expressions.Length) return;
-        var textureIndex = expressions[uniformIndex];
-        if (textureIndex < 0 || textureIndex >= uniformTextures.Length) return;
-        var source = ResolveOptional(
-            master.FileRef.GetEntry(uniformTextures[textureIndex]),
-            $"{label} '{master.InstancedFullPath}' uniform texture {uniformIndex}");
-        if (source is not null) textures[parameterName] = source;
+        return new CubeMetadata(identity, faces, ReadAuthoredColorSpace(cube));
     }
 
     private static MaterialParameterDefinition DescribeTexture(
-        string name, HeadMaterialFamily family, HumanMaterialPreviewModel previewModel = HumanMaterialPreviewModel.Default)
+        string name, HeadMaterialFamily family, HeadMaterialVariant variant = HeadMaterialVariant.Default)
     {
-        if (previewModel is >= HumanMaterialPreviewModel.Hat and <= HumanMaterialPreviewModel.VisorLens)
+        if (family == HeadMaterialFamily.Accessory)
         {
             var upperName = name.ToUpperInvariant();
-            if (previewModel == HumanMaterialPreviewModel.VisorLens)
+            if (variant == HeadMaterialVariant.VisorLens)
             {
                 return new MaterialParameterDefinition(
                     name, name, "Attachment preview", MaterialParameterKind.Texture, HeadMaterialFamily.Accessory,
                     TextureRole: TextureRole.Other,
-                    ColorSpace: upperName == "__LENSEMISSION" ? TextureColorSpace.Srgb : TextureColorSpace.Linear,
+                    ColorSpace: TextureColorSpace.Linear,
                     AlphaPolicy: TextureAlphaPolicy.Ignore);
             }
             var packedDataTexture = upperName is "HMN_HAT_DIFF" or "CAP_DIFF";
-            var trueDiffuseTexture = upperName is "__CAPCREWDIFFUSE" or "DIFFUSE_MAP";
+            var trueDiffuseTexture = upperName == "DIFFUSE_MAP";
             var role = packedDataTexture
                 ? TextureRole.Other
                 : upperName.Contains("NORM", StringComparison.Ordinal)
@@ -1082,9 +961,9 @@ internal sealed class MorphFaceMaterialReader(
                 TextureRole: role, ColorSpace: colorSpace,
                 AlphaPolicy: role == TextureRole.Mask ? TextureAlphaPolicy.Mask : TextureAlphaPolicy.Ignore);
         }
-        if (previewModel == HumanMaterialPreviewModel.Kaiden)
+        if (variant == HeadMaterialVariant.Kaiden)
         {
-            // Exact native sampler roles for preview, not editable parameter metadata.
+            // Preserve these source channels in mesh interchange exports.
             var role = name.ToUpperInvariant() switch
             {
                 "HED_FACE_DIFF" => TextureRole.Diffuse,
@@ -1096,29 +975,10 @@ internal sealed class MorphFaceMaterialReader(
                 return new MaterialParameterDefinition(name, name, "Internal", MaterialParameterKind.Texture, family,
                     TextureRole: role, ColorSpace: role == TextureRole.Diffuse ? TextureColorSpace.Srgb : TextureColorSpace.Linear);
         }
-        return name switch
-        {
-            "__ASA_SkinNoise" => new MaterialParameterDefinition(
-                name, "Asari skin noise", "Internal", MaterialParameterKind.Texture, family,
-                TextureRole: TextureRole.Detail, ColorSpace: TextureColorSpace.Srgb),
-            "__ASA_SpecMultiplierMask" => new MaterialParameterDefinition(
-                name, "Asari specular multiplier mask", "Internal", MaterialParameterKind.Texture, family,
-                TextureRole: TextureRole.Specular, ColorSpace: TextureColorSpace.Linear),
-            "__PROShort01_Opacity" => new MaterialParameterDefinition(
-                name, "PROShort01 opacity", "Internal", MaterialParameterKind.Texture, family,
-                TextureRole: TextureRole.Mask, ColorSpace: TextureColorSpace.Linear,
-                AlphaPolicy: TextureAlphaPolicy.Mask),
-            "__PROShort01_Diffuse" => new MaterialParameterDefinition(
-                name, "PROShort01 diffuse", "Internal", MaterialParameterKind.Texture, family,
-                TextureRole: TextureRole.Diffuse, ColorSpace: TextureColorSpace.Srgb),
-            "__PROShort01_Tangent" => new MaterialParameterDefinition(
-                name, "PROShort01 fibre tangent", "Internal", MaterialParameterKind.Texture, family,
-                TextureRole: TextureRole.Tangent, ColorSpace: TextureColorSpace.Linear),
-            "__PROShort01_Specular" => new MaterialParameterDefinition(
-                name, "PROShort01 specular", "Internal", MaterialParameterKind.Texture, family,
-                TextureRole: TextureRole.Specular, ColorSpace: TextureColorSpace.Linear),
-            _ => HumanMaterialProfiles.Describe(name, MaterialParameterKind.Texture, family)
-        };
+        if (family == HeadMaterialFamily.Hair && name.Equals(
+                HeadMorphMaterialParameterPolicy.AnonymousHairDiffuseParameter, StringComparison.OrdinalIgnoreCase))
+            return HumanMaterialProfiles.Describe("HAIR_Diff", MaterialParameterKind.Texture, family) with { Name = name };
+        return HumanMaterialProfiles.Describe(name, MaterialParameterKind.Texture, family);
     }
 
     private ExportEntry? ReadMaterialChain(
@@ -1275,18 +1135,65 @@ internal sealed class MorphFaceMaterialReader(
         var export = ResolveTexture(source);
         source = MorphFacePackageReader.ToIdentity(export)!;
         var sourceKey = MaterialIdentityKey.Create(source);
-        if (_textureCache.TryGetValue(sourceKey, out var cached))
+        var version = PackageSourceCache.Version(packageCache, source.PackagePath);
+        var decoded = GetStrongTexture(sourceKey, version);
+        if (decoded is null)
         {
-            _textureCacheLru.Remove(cached);
-            _textureCacheLru.AddLast(cached);
-            return cached.Value with
-            {
-                Role = definition.TextureRole,
-                ColorSpace = definition.ColorSpace,
-                AlphaPolicy = definition.AlphaPolicy
-            };
-        }
+            if (_texturesInCurrentRead?.TryGetValue(sourceKey, out var current) == true && current.Version == version)
+                return ForBinding(current.Asset, definition);
 
+            if (!_weakTextures.TryGetValue(sourceKey, out var weak) || weak.Version != version ||
+                !weak.Pixels.TryGetTarget(out var pixels) || !_assetsByPixels.TryGetValue(pixels, out decoded))
+            {
+                decoded = DecodeTexturePixels(export, source, sourceKey, version, definition);
+                RememberWeakTexture(sourceKey, version, decoded);
+            }
+            CacheTexture(export, sourceKey, version, decoded);
+        }
+        if (_texturesInCurrentRead is { } read) read[sourceKey] = new(version, decoded);
+        return ForBinding(decoded, definition);
+    }
+
+    private DecodedTextureAsset? GetStrongTexture(string sourceKey, string version)
+    {
+        if (!_textureCache.TryGetValue(sourceKey, out var cached)) return null;
+        if (_textureCacheAliases[sourceKey].Version != version)
+        {
+            RemoveCachedTexture(sourceKey);
+            return null;
+        }
+        _textureCacheLru.Remove(cached);
+        _textureCacheLru.AddLast(cached);
+        return cached.Value;
+    }
+
+    private static DecodedTextureAsset ForBinding(DecodedTextureAsset asset, MaterialParameterDefinition definition) => asset with
+    {
+        Role = definition.TextureRole,
+        ColorSpace = definition.ColorSpace,
+        AlphaPolicy = definition.AlphaPolicy
+    };
+
+    private void RememberWeakTexture(string sourceKey, string version, DecodedTextureAsset asset)
+    {
+        if (_weakTextures.Count >= MaximumWeakTextureEntries && !_weakTextures.ContainsKey(sourceKey))
+        {
+            PruneWeakTextures();
+            if (_weakTextures.Count >= MaximumWeakTextureEntries) _weakTextures.Remove(_weakTextures.Keys.First());
+        }
+        _assetsByPixels.Add(asset.Rgba8, asset);
+        _weakTextures[sourceKey] = new(version, new(asset.Rgba8));
+    }
+
+    private void PruneWeakTextures()
+    {
+        foreach (var (key, entry) in _weakTextures)
+            if (!entry.Pixels.TryGetTarget(out _)) _weakTextures.Remove(key);
+    }
+
+    private static DecodedTextureAsset DecodeTexturePixels(ExportEntry export, AssetIdentity source, string sourceKey,
+        string version, MaterialParameterDefinition definition)
+    {
         var texture = new Texture2DClass(export);
         var topMip = texture.GetTopMip() ?? throw new InvalidDataException($"Texture '{export.InstancedFullPath}' has no readable mip.");
         var sourceFormat = LecImage.getPixelFormatType(texture.TextureFormat);
@@ -1315,8 +1222,8 @@ internal sealed class MorphFaceMaterialReader(
         }
         var format = export.GetProperty<EnumProperty>("Format")?.Value.Name ?? texture.TextureFormat ?? "Unknown";
         var cacheKey = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(
-            $"{sourceKey}|{PackageSourceCache.Version(packageCache, source.PackagePath)}|{top.Width}|{top.Height}|{authoredMips.Length}|{format}|{export.DataSize}")));
-        var decoded = new DecodedTextureAsset(
+            $"{sourceKey}|{version}|{top.Width}|{top.Height}|{authoredMips.Length}|{format}|{export.DataSize}")));
+        return new DecodedTextureAsset(
             source,
             top.Width,
             top.Height,
@@ -1329,18 +1236,22 @@ internal sealed class MorphFaceMaterialReader(
             cacheKey,
             topMip.width,
             topMip.height,
-            authoredMips);
+            authoredMips) { AuthoredColorSpace = ReadAuthoredColorSpace(export) };
+    }
+
+    private void CacheTexture(ExportEntry export, string sourceKey, string version, DecodedTextureAsset decoded)
+    {
         var decodedBytes = GetDecodedByteCount(decoded);
         if (decodedBytes > MaximumDecodedTextureBytes)
         {
             // Large one-off textures can still render for the active material,
             // but must not turn the cache's budget into a soft limit.
-            return decoded;
+            return;
         }
         _textureCache[sourceKey] = _textureCacheLru.AddLast(decoded);
         var canonicalPath = PccAssetPathPolicy.FromExport(export);
-        var canonicalKey = Path.GetFullPath(source.PackagePath) + "|" + canonicalPath;
-        var identity = new CachedTextureIdentity(sourceKey, canonicalKey, canonicalPath);
+        var canonicalKey = Path.GetFullPath(decoded.Source.PackagePath) + "|" + canonicalPath;
+        var identity = new CachedTextureIdentity(sourceKey, canonicalKey, canonicalPath, version);
         _textureCacheAliases[sourceKey] = identity;
         // Only alias a seekfree spelling when no distinct exact export owns it.
         if (canonicalKey.Equals(sourceKey, StringComparison.OrdinalIgnoreCase) ||
@@ -1351,7 +1262,6 @@ internal sealed class MorphFaceMaterialReader(
         {
             RemoveCachedTexture(MaterialIdentityKey.Create(expired.Value.Source));
         }
-        return decoded;
     }
 
     private static DecodedTextureMip DecodeMip(

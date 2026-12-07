@@ -39,7 +39,7 @@ internal static partial class QaCases
                 material.Family == HeadMaterialFamily.Scalp && candidateSlots.Any(slot =>
                     slot?.InstancedPath.Equals(material.Source.InstancedPath,
                         StringComparison.OrdinalIgnoreCase) == true));
-            if (candidateScalp is null || candidateScalp.PreviewModel == HumanMaterialPreviewModel.CcScalp)
+            if (candidateScalp is null || candidateScalp.Variant == HeadMaterialVariant.CcScalp)
                 continue;
             preview = candidate;
             facePath = candidateFace;
@@ -270,7 +270,7 @@ internal static partial class QaCases
             material.Family == HeadMaterialFamily.Scalp && material.Source.InstancedPath.Equals(
                 expectedDonor, StringComparison.OrdinalIgnoreCase))
             ?? throw new InvalidDataException($"{description} does not resolve exact CC donor '{expectedDonor}'.");
-        QaContext.Require(scalp.PreviewModel == HumanMaterialPreviewModel.CcScalp &&
+        QaContext.Require(scalp.Variant == HeadMaterialVariant.CcScalp &&
                           scalp.MasterMaterialName.Equals("HMM_HED_PRO_MASTER_SCALP_MAT_CC",
                               StringComparison.OrdinalIgnoreCase),
             $"{description} did not resolve through the CC scalp master graph.");
@@ -296,8 +296,8 @@ internal static partial class QaCases
             "The official Kaidan hair mesh has no material evidence.");
         foreach (var material in attachment.Materials.Materials.Values)
         {
-            QaContext.Require(material.PreviewModel == HumanMaterialPreviewModel.Kaiden,
-                $"Kaidan material '{material.Source.InstancedPath}' lost its native preview model.");
+            QaContext.Require(material.Variant == HeadMaterialVariant.Kaiden,
+                $"Kaidan material '{material.Source.InstancedPath}' lost its authoring variant.");
             QaContext.Require(!material.ContributesFaceControls,
                 $"Kaidan material '{material.Source.InstancedPath}' leaked into editable face controls.");
         }
@@ -327,7 +327,7 @@ internal static partial class QaCases
             {
                 material.Source,
                 material.MasterMaterialName,
-                material.PreviewModel,
+                material.Variant,
                 material.ContributesFaceControls,
                 material.IsPreviewOnlyAttachment,
                 material.SupportedScalars,
@@ -367,7 +367,7 @@ internal static partial class QaCases
         var ccMaterial = reopened.Loaded.Materials.Materials.Values.SingleOrDefault(material =>
             material.Source.InstancedPath.Equals(expectedDonor, StringComparison.OrdinalIgnoreCase))
             ?? throw new InvalidDataException($"Saved face did not reopen through CC donor '{expectedDonor}'.");
-        QaContext.Require(ccMaterial.PreviewModel == HumanMaterialPreviewModel.CcScalp &&
+        QaContext.Require(ccMaterial.Variant == HeadMaterialVariant.CcScalp &&
                           ccMaterial.MasterMaterialName.Equals("HMM_HED_PRO_MASTER_SCALP_MAT_CC",
                               StringComparison.OrdinalIgnoreCase),
             "The saved scalp MIC lost its CC master ancestry after reopening.");

@@ -19,7 +19,7 @@ public static class AmbientOcclusionRenderingTests
     public static IReadOnlyList<TestCase> All { get; } =
     [
         new("HMF AO composition changes ambient diffuse only", HmfAoCompositionChangesAmbientDiffuseOnly),
-        new("HMF AO surface normals follow normal maps without changing edge depth", HmfAoSurfaceNormalTracksNormalMapAtEdges)
+        new("HMF AO preserves receiver planes and follows cooked normal inputs", HmfAoSurfaceNormalTracksNormalMapAtEdges)
     ];
 
     private static void HmfAoCompositionChangesAmbientDiffuseOnly()
@@ -124,6 +124,9 @@ public static class AmbientOcclusionRenderingTests
             .ToArray();
         TestAssert.True(normalMaterials.Length > 0,
             "The selected LE2 HMF fixture has no normal-mapped material to exercise the AO surface input.");
+        var sampledNormal = normalMaterials.Any(material =>
+            material.CompiledPreview?.WorldNormal?.Textures.Any(binding => binding.ParameterName is { } name &&
+                material.Textures.TryGetValue(name, out var texture) && texture.Role == TextureRole.Normal) == true);
 
         renderer.UpdateMaterials(CreateNormalMapUpdates(normalMaterials, [128, 128, 255, 255], "flat"));
         renderer.Render(camera, new HeadPreviewOptions(AmbientOcclusionEnabled: true, ShadowsEnabled: true));
@@ -179,8 +182,21 @@ public static class AmbientOcclusionRenderingTests
 
         TestAssert.True(edgePixels > 0,
             "The HMF view did not expose any covered pixels at the surface/background edge.");
-        TestAssert.True(changedNormals > 0,
-            "Changing the HMF normal map did not change AO surface normals at covered edge pixels.");
+        if (!sampledNormal)
+            TestAssert.Equal(0, changedNormals);
+        else
+        {
+            var changedCoveredNormals = Enumerable.Range(0, flat.Values.Length / 4).Count(pixel =>
+            {
+                var offset = pixel * 4;
+                return flat.Values[offset + 3] < 1 &&
+                    Math.Abs(flat.Values[offset] - tilted.Values[offset]) +
+                    Math.Abs(flat.Values[offset + 1] - tilted.Values[offset + 1]) +
+                    Math.Abs(flat.Values[offset + 2] - tilted.Values[offset + 2]) > 0.05f;
+            });
+            TestAssert.True(changedCoveredNormals > 0,
+                "The cooked world-normal shader sampled a changed normal map without affecting its AO surface.");
+        }
     }
 
     private static IReadOnlyDictionary<string, HeadPreviewMaterial> CreateNormalMapUpdates(

@@ -513,7 +513,8 @@ public sealed class MorphFacePackageContextService
             var material = EnsureIndependentMaterialOverride(face);
             var warnings = new List<string>();
             var userWarnings = new List<UserFacingMessage>();
-            var resolved = ResolveRonMaterials(package, ron.MaterialData, assets, true, warnings, userWarnings);
+            var resolved = ResolveRonMaterials(package, ron.MaterialData, assets, true, warnings, userWarnings,
+                player ? ron.HairMesh : null);
             if (player)
                 _playerAssets.Verify(package.Game switch
                 {
@@ -668,7 +669,8 @@ public sealed class MorphFacePackageContextService
                 ? MergeLegacyMaterials(package, ReadMaterialData(ResolveMaterialOverride(source)), ron.MaterialData,
                     warnings, userWarnings)
                 : npcMaterialTransfer is null
-                    ? ResolveRonMaterials(package, ron.MaterialData, assetCatalog, strictAssetResolution, warnings, userWarnings)
+                    ? ResolveRonMaterials(package, ron.MaterialData, assetCatalog, strictAssetResolution, warnings, userWarnings,
+                        allowMissingAttachments ? null : ron.HairMesh)
                     : TransferNpcRonMaterials(package, ron.MaterialData, npcMaterialTransfer,
                         assetCatalog, warnings, userWarnings);
             WriteMorphData(clone, morphData);
@@ -1004,7 +1006,8 @@ public sealed class MorphFacePackageContextService
         StandalonePlayerAssetCatalog? assetCatalog,
         bool strictAssetResolution,
         ICollection<string> warnings,
-        ICollection<UserFacingMessage> userWarnings)
+        ICollection<UserFacingMessage> userWarnings,
+        string? hairMesh = null)
     {
         var textures = new List<TextureMaterialOverride>();
         foreach (var value in materialData.Textures)
@@ -1016,6 +1019,19 @@ public sealed class MorphFacePackageContextService
             }
             var path = value.TextureReference.InstancedPath;
             var existing = PackageIntegrity.FindExactEntry(package, path, "Texture2D");
+            if (existing is null && assetCatalog is not null &&
+                CanonicalAttachmentMaterialPolicy.IsLegacyAshleyTexture(package.Game, hairMesh, value.Name, path) &&
+                !assetCatalog.Textures.Any(asset => asset.InstancedPath.Equals(path, StringComparison.OrdinalIgnoreCase)))
+            {
+                var canonicalPath = CanonicalAttachmentMaterialPolicy.AshleyTexturePath;
+                var canonical = PackageIntegrity.FindExactEntry(package, canonicalPath, "Texture2D");
+                if (canonical is ExportEntry || assetCatalog.Textures.Any(asset =>
+                        asset.InstancedPath.Equals(canonicalPath, StringComparison.OrdinalIgnoreCase)))
+                {
+                    path = canonicalPath;
+                    existing = canonical;
+                }
+            }
             IEntry? entry = existing as ExportEntry ?? (!strictAssetResolution ? existing : null);
             if (entry is null)
             {

@@ -117,6 +117,9 @@ public sealed record StandalonePlayerAssetCatalog(
                 ?? throw new InvalidDataException($"Could not open installed RON reference package '{resolvedReferencePath}'.");
         }
         var referenceResolver = new GamePackageReferenceResolver(packageCache, installedAssets);
+        var needsAshleyGroup = head.MaterialData.Textures.Any(value => value.TextureReference is { } texture &&
+            CanonicalAttachmentMaterialPolicy.IsLegacyAshleyTexture(ToMeGame(game), head.HairMesh, value.Name, texture.InstancedPath)) &&
+            !requestedTextures.Contains(CanonicalAttachmentMaterialPolicy.AshleyTexturePath, StringComparer.OrdinalIgnoreCase);
         var textureAssets = new List<AssetIdentity>();
         foreach (var requestedPath in requestedTextures)
         {
@@ -151,6 +154,13 @@ public sealed record StandalonePlayerAssetCatalog(
             if (FindReferencedExport(ReferencePackage(), referenceResolver, requestedPath, "Texture2D") is { } texture)
             {
                 textureAssets.Add(texture);
+            }
+            else if (needsAshleyGroup && requestedPath.Equals(CanonicalAttachmentMaterialPolicy.LegacyAshleyTexturePath, StringComparison.OrdinalIgnoreCase) &&
+                     FindInstalledExport(loadedFiles, CanonicalAttachmentMaterialPolicy.AshleyTexturePath, "Texture2D", packageCache) is { } ashley)
+            {
+                // Use the LE Ashley MIC's diffuse atlas for this exact legacy
+                // TSE reference so the cooked material reads the right opacity.
+                textureAssets.Add(Identity(ashley, CanonicalAttachmentMaterialPolicy.AshleyTexturePath));
             }
         }
 

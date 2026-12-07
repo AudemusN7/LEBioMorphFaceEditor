@@ -222,9 +222,18 @@ internal static partial class QaCases
                 dialogs.Messages.Any(message => message.Contains(malformedScalp, StringComparison.OrdinalIgnoreCase)),
                 "TSE Sheploo import did not omit and name its malformed scalp reference.");
         }
+        var toAshleyGroup = c.Face.Game is MorphFaceGame.LE1 or MorphFaceGame.LE2 &&
+            original.HairMesh.Equals(CanonicalAttachmentMaterialPolicy.AshleyMeshPath, StringComparison.OrdinalIgnoreCase) &&
+            assets.Textures.Any(value => value.InstancedPath.Equals(CanonicalAttachmentMaterialPolicy.AshleyTexturePath, StringComparison.OrdinalIgnoreCase)) &&
+            !assets.Textures.Any(value => value.InstancedPath.Equals(CanonicalAttachmentMaterialPolicy.LegacyAshleyTexturePath, StringComparison.OrdinalIgnoreCase));
         var expectedMaterials = original.MaterialData with { Textures = original.MaterialData.Textures.Where(value =>
             !HeadMorphMaterialParameterPolicy.IsExcludedHeadTexture(value.Name) &&
-            !string.Equals(value.TextureReference?.InstancedPath, malformedScalp, StringComparison.OrdinalIgnoreCase)).ToArray() };
+            !string.Equals(value.TextureReference?.InstancedPath, malformedScalp, StringComparison.OrdinalIgnoreCase))
+            .Select(value => toAshleyGroup && value.Name.Equals("HAIR_Diff", StringComparison.OrdinalIgnoreCase) &&
+                             value.TextureReference is { } texture && texture.InstancedPath.Equals(
+                                 CanonicalAttachmentMaterialPolicy.LegacyAshleyTexturePath, StringComparison.OrdinalIgnoreCase)
+                ? value with { TextureReference = texture with { InstancedPath = CanonicalAttachmentMaterialPolicy.AshleyTexturePath } }
+                : value).ToArray() };
         var importedMaterials = materials with { Textures = materials.Textures.Where(value =>
             !HeadMorphMaterialParameterPolicy.IsExcludedHeadTexture(value.Name)).ToArray() };
         QaContext.Require(MaterialSignature(expectedMaterials) == MaterialSignature(importedMaterials),

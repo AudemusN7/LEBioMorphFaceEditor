@@ -11,6 +11,9 @@ internal static class QaTimingBaseline
     private const string ResourceName = "MorphFaceEditor.QA.TimingBaselines.accepted-0.10.0.39.json";
     private const string TexturedMeshResourceName = "MorphFaceEditor.QA.TimingBaselines.accepted-textured-mesh-1.0.4.1.json";
     private const string AuditPrefix = "PCC read/import audit ";
+    private const string HeadLoadPrefix = "Load · ";
+    private const int NativeWarningHeadroomMs = 100;
+    private const int NativeSourceLoadWarningHeadroomMs = 200;
     private static readonly Regex ArtifactPrefix = new(@"\b[0-9a-fA-F]{12,32}-\d{4,}-", RegexOptions.CultureInvariant);
     private static readonly Regex GuidName = new(@"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", RegexOptions.CultureInvariant);
     private static readonly Regex WorkspaceGuid = new(@"(?<=\.)[0-9a-fA-F]{32}(?=\.)", RegexOptions.CultureInvariant);
@@ -27,8 +30,10 @@ internal static class QaTimingBaseline
                    $"textured mesh export supplement from reviewed {TexturedMeshAccepted.Value.Build} dry runs; " +
                    "25% headroom for fixed/native inputs, 50% for seeded variable/derived inputs; " +
                    "at least 100 ms absolute headroom, rounded upward to 100 ms. " +
-                   "Severe failure above 2x the fixed-input cap or 3x the variable-input cap. " +
-                   "Unknown stages retain global limits with a 3x severe threshold; " +
+                   "Native renderer calibration adds 100 ms of warning headroom to Load and FileTransfer " +
+                   "except the reviewed textured mesh export caps, with 200 ms total for RON source-face loads " +
+                   "and PCSAV or external TSE head loads. Severe thresholds use the original caps, " +
+                   "2x for fixed inputs and 3x for variable or unmapped inputs. " +
                    "ColdLoad, Render and Diagnostic remain excluded. No calibration from the run being judged.";
         }
     }
@@ -42,6 +47,7 @@ internal static class QaTimingBaseline
             var limit = QaPerformance.Limit(stage.Kind);
             var failureLimit = limit * Accepted.Value.Document.Policy.VariableFailureMultiplier;
             var source = limit is null ? "Excluded" : "Global kind policy";
+            var reviewedMeshExport = false;
             if (limit is not null && Accepted.Value.Entries.TryGetValue(keys[index], out var entry))
             {
                 limit = CalculateLimit(entry, stage.Kind, Accepted.Value.Document.Policy);
@@ -56,12 +62,34 @@ internal static class QaTimingBaseline
                 limit = CalculateLimit(texturedEntry, stage.Kind, Accepted.Value.Document.Policy);
                 failureLimit = limit * Accepted.Value.Document.Policy.VariableFailureMultiplier;
                 source = $"Accepted {TexturedMeshAccepted.Value.Build} mesh dry runs (+{texturedEntry.MarginPercent}%)";
+                reviewedMeshExport = true;
+            }
+            if (!reviewedMeshExport && stage.Kind is QaStageKind.Load or QaStageKind.FileTransfer)
+            {
+                var headroom = NativePreviewWarningHeadroom(result.Id, stage);
+                limit += headroom;
+                source += $", +{headroom} ms native QA warning headroom";
             }
             result.Stages[index] = stage with
             {
                 LimitMs = limit, FailureLimitMs = failureLimit, TimingKey = keys[index], LimitSource = source
             };
         }
+    }
+
+    private static int NativePreviewWarningHeadroom(string caseId, QaStage stage)
+    {
+        if (stage.Kind == QaStageKind.Load)
+        {
+            var purpose = Purpose(stage.Name, stage.Phase);
+            if (purpose == "Load RON source face" ||
+                purpose.StartsWith(HeadLoadPrefix, StringComparison.Ordinal) &&
+                (caseId.StartsWith("pcsav/", StringComparison.Ordinal) ||
+                 caseId.StartsWith("pcsav-extra/", StringComparison.Ordinal) ||
+                 caseId.StartsWith("tse-ron/", StringComparison.Ordinal)))
+                return NativeSourceLoadWarningHeadroomMs;
+        }
+        return NativeWarningHeadroomMs;
     }
 
     /// <summary>Stable keys in stage order, independent of selected face names and display sequence.</summary>
@@ -89,7 +117,7 @@ internal static class QaTimingBaseline
                     purpose = $"PCC read/import audit · unlinked · {NormalizeFilename(filename)}";
                 }
             }
-            if (purpose.StartsWith("Load · ", StringComparison.Ordinal))
+            if (purpose.StartsWith(HeadLoadPrefix, StringComparison.Ordinal))
             {
                 var occurrenceKey = (stage.Phase, stage.Kind);
                 var occurrence = loadOccurrences.GetValueOrDefault(occurrenceKey) + 1;

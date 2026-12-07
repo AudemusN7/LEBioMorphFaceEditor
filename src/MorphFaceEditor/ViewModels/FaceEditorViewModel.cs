@@ -601,7 +601,8 @@ public sealed class FaceEditorViewModel : ObservableObject, IDisposable
             // Capture the current mesh, scalp references and graph before asynchronous package reads.
             // Relocated copies use the same pairing rule as manual selection and mesh-lock protection.
             if (request.Human is { } human &&
-                (request.ResetMaterials && request.MaterialCleanupScope is null ||
+                (request.ResetMaterials && (request.MaterialCleanupScope is null ||
+                    request.MaterialCleanupScope.PreservedScalars is not null) ||
                  request.Material.TextureScope.Any(name =>
                      string.Equals(MaterialParameterControlKey.ScopeKey(name), human.ScopeKey,
                          StringComparison.OrdinalIgnoreCase) &&
@@ -714,7 +715,10 @@ public sealed class FaceEditorViewModel : ObservableObject, IDisposable
             profiles.Any(context => context.Supports(name, kind) && (kind == MaterialParameterKind.Scalar
                 ? context.Profile.Scalars.ContainsKey(Material.SourceParameterName(name))
                 : context.Profile.Vectors.ContainsKey(Material.SourceParameterName(name))));
-        var scalarScope = requested.Scalars.Where(value => RandomiseMaterials && IsNumericInScope(value.Name, MaterialParameterKind.Scalar))
+        var protectedScalars = Material.Scalars.Where(value => IsProtectedPlayerSpecularScalar(value.Name, player))
+            .Select(value => value.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var scalarScope = requested.Scalars.Where(value => RandomiseMaterials && !protectedScalars.Contains(value.Name) &&
+                IsNumericInScope(value.Name, MaterialParameterKind.Scalar))
             .Select(value => value.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var vectorScope = requested.Vectors.Where(value => RandomiseMaterials && IsNumericInScope(value.Name, MaterialParameterKind.Vector))
             .Select(value => value.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -734,8 +738,10 @@ public sealed class FaceEditorViewModel : ObservableObject, IDisposable
             Material.Scalars.All(value => cleanupScalars.Contains(value.Name)) &&
             Material.Vectors.All(value => cleanupVectors.Contains(value.Name)) &&
             Material.Textures.All(value => RandomiseMaterials && requested.Textures.Contains(value));
-        var cleanupScope = fullMaterialCleanup ? null : new MaterialRandomisationScope(
-            cleanupScalars, cleanupVectors, textureScope);
+        cleanupScalars.ExceptWith(protectedScalars);
+        var cleanupScope = fullMaterialCleanup && protectedScalars.Count == 0 ? null : new MaterialRandomisationScope(
+            cleanupScalars, cleanupVectors, textureScope)
+            { PreservedScalars = fullMaterialCleanup ? protectedScalars : null };
         var resetMaterials = defaults is not null &&
             (fullMaterialCleanup || cleanupScalars.Count + cleanupVectors.Count + textureScope.Count > 0);
         var includedGroups = Categories.SelectMany(category => category.SliderGroups)
@@ -744,7 +750,7 @@ public sealed class FaceEditorViewModel : ObservableObject, IDisposable
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var currentMorphs = Features.ToDictionary(value => value.Name, value => value.Value, StringComparer.OrdinalIgnoreCase);
         var scalars = Material.Scalars.ToDictionary(value => value.Name,
-            value => defaults is not null && (fullMaterialCleanup || cleanupScalars.Contains(value.Name))
+            value => defaults is not null && cleanupScalars.Contains(value.Name)
                 ? defaults.Scalars.GetValueOrDefault(value.Name, value.Value) : value.Value, StringComparer.OrdinalIgnoreCase);
         var vectors = Material.Vectors.ToDictionary(value => value.Name,
             value => defaults is not null && (fullMaterialCleanup || cleanupVectors.Contains(value.Name))
@@ -763,7 +769,8 @@ public sealed class FaceEditorViewModel : ObservableObject, IDisposable
                 Material.Scalars.Select(value => new MaterialRandomisationScalarBounds(value.Name,
                     value.RandomisationMinimum, value.RandomisationMaximum)).ToArray(),
                 scalarScope, vectorScope, textureScope,
-                includedGroups.SelectMany(group => group.Scalars).Select(value => value.Name).ToHashSet(StringComparer.OrdinalIgnoreCase), profiles),
+                includedGroups.SelectMany(group => group.Scalars).Select(value => value.Name)
+                    .Where(name => !protectedScalars.Contains(name)).ToHashSet(StringComparer.OrdinalIgnoreCase), profiles),
             player, human,
             new(HairMesh.IsRandomisationLocked, CanEditAttachments, CanEditMorphFeatures,
                 false, requested.InclusionKey is not null,
@@ -958,8 +965,8 @@ public sealed class FaceEditorViewModel : ObservableObject, IDisposable
             !IsScalpControlledHairMorph(value, humanContext) &&
             (!HairMesh.IsRandomisationLocked || humanContext is not { } human ||
              !IsHumanHairMorph(value, human.Sex)));
-        var hasRawNumericMaterial = RandomiseMaterials &&
-                                    (scope.Scalars.Count + scope.Vectors.Count > 0);
+        var eligibleScalars = scope.Scalars.Where(value => !IsProtectedPlayerSpecularScalar(value.Name, playerContext));
+        var hasRawNumericMaterial = RandomiseMaterials && (eligibleScalars.Any() || scope.Vectors.Count > 0);
         var materialProfiles = GetMaterialRandomisationProfiles();
         var eligibleTextures = EligibleMaterialTextureParameters(materialProfiles);
         var hasPlayerPalette = RandomiseMaterials && playerContext is { } paletteContext &&
@@ -978,7 +985,7 @@ public sealed class FaceEditorViewModel : ObservableObject, IDisposable
                                RandomiseMaterials && CanRandomiseHumanHair(scope, humanContext);
         var hasEligibleMorph = hasMorph && _randomisationCatalog.HasDonors(_profileKey);
         var hasEligibleMaterial = RandomiseMaterials && materialProfiles.Count > 0 &&
-            (scope.Scalars.Any(value => materialProfiles.Any(profile =>
+            (eligibleScalars.Any(value => materialProfiles.Any(profile =>
                  profile.Supports(value.Name, MaterialParameterKind.Scalar) &&
                  profile.Profile.Scalars.ContainsKey(Material.SourceParameterName(value.Name)))) ||
              scope.Vectors.Any(value => materialProfiles.Any(profile =>
@@ -1104,6 +1111,13 @@ public sealed class FaceEditorViewModel : ObservableObject, IDisposable
                 value.Key, value.Profile!, value.ScopeKey, value.Template))
             .ToArray();
     }
+
+    private bool IsProtectedPlayerSpecularScalar(string name,
+        (MorphFaceGame Game, PlayerHairSex Sex, string? ScopeKey)? player) =>
+        player is { } context && string.Equals(Material.ParameterScopeKey(name), context.ScopeKey,
+            StringComparison.OrdinalIgnoreCase) &&
+        (Material.SourceParameterName(name).Equals("HED_Addn_SPwr_Add_Scalar", StringComparison.OrdinalIgnoreCase) ||
+         Material.SourceParameterName(name).Equals("HED_Addn_Spec_Add_Scalar", StringComparison.OrdinalIgnoreCase));
 
     private (MorphFaceGame Game, PlayerHairSex Sex, string? ScopeKey)? GetPlayerRandomisationContext()
     {

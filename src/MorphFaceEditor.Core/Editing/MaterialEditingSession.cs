@@ -506,10 +506,21 @@ public sealed class MaterialEditingSession
         var preservedTextures = preservedTextureNames?.ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (reset)
         {
-            if (resetScope is null)
+            if (resetScope is null || resetScope.PreservedScalars is not null)
             {
                 ResetValuesToDefaults();
                 if (preservedTextures is { Count: > 0 }) RestorePreservedTextures(resetBefore!, preservedTextures);
+                if (resetScope?.PreservedScalars is { } preservedScalars)
+                {
+                    foreach (var name in preservedScalars)
+                        if (resetBefore!.Scalars.TryGetValue(name, out var value))
+                            _scalars[name] = value;
+                    _editedScalars.UnionWith(resetBefore!.EditedScalars.Where(preservedScalars.Contains));
+                    _originalOverrides = _originalOverrides with
+                    {
+                        Scalars = resetBefore.OriginalOverrides.Scalars.Where(value => preservedScalars.Contains(value.Name)).ToArray()
+                    };
+                }
             }
             else ResetScopedValuesToDefaults(resetScope, preservedTextures);
         }
@@ -1196,6 +1207,10 @@ public sealed record MaterialRandomisationDefaults(
 public sealed record MaterialRandomisationScope(
     IReadOnlySet<string> Scalars,
     IReadOnlySet<string> Vectors,
-    IReadOnlySet<string> Textures);
+    IReadOnlySet<string> Textures)
+{
+    // A full reset retains these values and their original override state.
+    public IReadOnlySet<string>? PreservedScalars { get; init; }
+}
 
 public enum MaterialBatchKind { Edit, NormalRandomisation, CursedRandomisation }

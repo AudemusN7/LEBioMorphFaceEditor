@@ -33,6 +33,7 @@ internal static class UiWorkspaceTests
         new("PCC Save As retains staged faces on failure and adopts the successful copy", PccSaveAsAdoptsSuccessfulCopy),
         new("additional Player imports and face switches retain both edited drafts", AdditionalPlayerImportsRetainStagedEdits),
         new("cancelled or failed career deletion retains source and pending edits", CareerDeletionPreservesStateOnFailure),
+        new("career alignment initializes the viewport and cosmetic surgery hides the bar", CareerAlignmentPreview),
         new("career saves preserve Unicode first names through the UI (LE1)", () => CareerUnicodeNameSave(MorphFaceGame.LE1)),
         new("career saves preserve Unicode first names through the UI (LE2)", () => CareerUnicodeNameSave(MorphFaceGame.LE2)),
         new("career saves preserve Unicode first names through the UI (LE3)", () => CareerUnicodeNameSave(MorphFaceGame.LE3))
@@ -598,6 +599,68 @@ internal static class UiWorkspaceTests
                 TestAssert.Near(otherValue, shell.Editor!.Material.Scalars.Single(value => value.Name == otherName).Value, 0.00001f);
 
             }
+        }
+        finally { Directory.Delete(directory, recursive: true); }
+    });
+
+    private static void CareerAlignmentPreview() => RunWithDispatcher(async () =>
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"MFE-CareerAlignment-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            using var reader = new MorphFacePackageReader();
+            using var expectedReader = new MorphFacePackageReader();
+            using var shell = CreateMainWindowViewModel(reader);
+            MorphFaceEditor.Rendering.HeadPreviewScene? scene = null;
+            MorphFaceEditor.Rendering.HeadPreviewMaterialUpdate? update = null;
+            shell.PreviewSceneReady += (value, _) => scene = value;
+            shell.PreviewMaterialReady += value => update = value;
+            foreach (var (game, surgery, stage) in new[]
+            {
+                (MorphFaceGame.LE2, -1, 5), (MorphFaceGame.LE2, 5978, 1),
+                (MorphFaceGame.LE3, 22642, 1), (MorphFaceGame.LE3, -1, 5)
+            })
+            {
+                var fixture = PcsavHeadMorphTests.Fixtures().Single(path =>
+                    Path.GetFileName(path).StartsWith(game.ToString(), StringComparison.Ordinal));
+                var source = Path.Combine(directory, $"{game}-{surgery}.pcsav");
+                var bytes = PcsavHeadMorphTests.CareerWithAlignment(fixture, 0, 900, 0, surgery);
+                File.WriteAllBytes(source, bytes);
+                scene = null;
+                await shell.OpenDroppedFileAsync(source);
+                TestAssert.True(scene is not null && shell.Editor is not null && !shell.HasError,
+                    shell.ErrorMessage ?? "The career preview did not open.");
+                TestAssert.Equal(surgery < 0, shell.CanPreviewAlignmentScars);
+                TestAssert.Equal((stage - 1) * 25, shell.PreviewRenegadePercent);
+
+                var eye = scene!.Meshes.First().Sections.First(section => section.Material.Family == HeadMaterialFamily.Eyes).Material;
+                var female = PcsavHeadMorphWorkspace.Open(fixture).Sex == StandalonePlayerSex.Female;
+                var family = female ? "HMF" : "HMM";
+                var packageName = $"BIOG_{family}_HED_Alignment";
+                var donor = InstalledGameAssetResolver.ResolvePackage(game, packageName + ".pcc");
+                var expected = expectedReader.LoadTexture(
+                        donor, $"{packageName}.Eye.{(female ? "HMF_" : "")}Eye_EmisScars_{stage:00}",
+                        new(PlayerAlignmentScarPreview.Eyes, "", "", MaterialParameterKind.Texture, HeadMaterialFamily.Eyes));
+                TestAssert.Equal(expected.CacheKey, eye.Textures[PlayerAlignmentScarPreview.Eyes].Key);
+
+                update = null;
+                shell.PreviewRenegadePercent = 50;
+                TestAssert.Equal(surgery < 0 ? 50 : 0, shell.PreviewRenegadePercent);
+                TestAssert.Equal(surgery < 0, update is not null);
+                TestAssert.True(bytes.SequenceEqual(File.ReadAllBytes(source)), "Alignment preview changed the career save.");
+                TestAssert.True(!shell.Editor!.IsDirty && !shell.Editor.UndoCommand.CanExecute(null),
+                    "Opening or adjusting alignment preview edited the career head.");
+            }
+
+            var le2Fixture = PcsavHeadMorphTests.Fixtures().Single(path => Path.GetFileName(path) == "LE2-Female-Custom.pcsav");
+            var defaultCareer = Path.Combine(Path.GetDirectoryName(le2Fixture)!, "LE2-Default.pcsav");
+            if (!File.Exists(defaultCareer)) return;
+            scene = null;
+            await shell.OpenDroppedFileAsync(defaultCareer);
+            TestAssert.True(scene is not null && shell.CanPreviewAlignmentScars && !shell.HasError,
+                shell.ErrorMessage ?? "The LE2 default career preview did not open.");
+            TestAssert.Equal(50, shell.PreviewRenegadePercent);
         }
         finally { Directory.Delete(directory, recursive: true); }
     });

@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+using System.Text.Json;
 using MorphFaceEditor.Core.Domain;
 using MorphFaceEditor.Core.Materials;
 using MorphFaceEditor.Core.Services;
@@ -9,6 +11,9 @@ internal static class PcsavHeadMorphTests
 {
     public static IReadOnlyList<TestCase> All { get; } =
     [
+        new("PCSAV alignment reads native plot formats and applies the game scar thresholds", AlignmentFromPlot),
+        new("PCSAV alignment applies saved passive ranks before choosing scar stages", AlignmentFromPowers),
+        new("PCSAV alignment fixture matrix resolves the expected stages and surgery states", AlignmentFixtureMatrix),
         new("PCSAV rejects corrupt saves and protects externally changed sources", FailedSavesPreserveSources),
         new("PCSAV Save As preserves original and redirects subsequent saves", SaveAsCopies),
         new("PCSAV changing hair clears old maps and preserves explicit replacement diffuse", HairTextureClearing),
@@ -17,6 +22,142 @@ internal static class PcsavHeadMorphTests
         new("PCC Save As preserves original and redirects commits", PackageSaveAsCopies),
         new("Morphs-only RON round-trips features without weakening full head validation", MorphFeaturesRonRoundTrip)
     ];
+
+    private static void AlignmentFromPlot()
+    {
+        void Check(MorphFaceGame game, int paragon, int renegade, int reputation, int expected,
+            int surgeryFlag = -1, bool hidden = false)
+        {
+            var result = PcsavHeadMorphWorkspace.ReadAlignmentPreview(game,
+                AlignmentSuffix(game, paragon, renegade, reputation, surgeryFlag));
+            TestAssert.Equal<PcsavAlignmentPreview?>(new(expected, hidden), result);
+        }
+        Check(MorphFaceGame.LE2, 419, 816, 0, 5);
+        Check(MorphFaceGame.LE2, 419, 408, 0, 4);
+        Check(MorphFaceGame.LE2, 419, 407, 0, 3);
+        Check(MorphFaceGame.LE2, 420, 407, 0, 2);
+        Check(MorphFaceGame.LE2, 840, 407, 0, 1);
+        Check(MorphFaceGame.LE2, 0, 2038, 0, 1, 5978, true);
+        Check(MorphFaceGame.LE2, 0, 2038, 0, 5, 22642);
+        Check(MorphFaceGame.LE3, 100, 900, 0, 5);
+        Check(MorphFaceGame.LE3, 330, 670, 0, 4);
+        Check(MorphFaceGame.LE3, 500, 500, 0, 3);
+        Check(MorphFaceGame.LE3, 600, 400, 0, 2);
+        Check(MorphFaceGame.LE3, 850, 150, 0, 1);
+        Check(MorphFaceGame.LE3, 0, 150, 0, 1);
+        Check(MorphFaceGame.LE3, 0, 150, 500, 5);
+        Check(MorphFaceGame.LE3, 0, 150, 500, 1, 5978, true);
+        Check(MorphFaceGame.LE3, 0, 150, 500, 1, 22642, true);
+        TestAssert.Equal<PcsavAlignmentPreview?>(null,
+            PcsavHeadMorphWorkspace.ReadAlignmentPreview(MorphFaceGame.LE3, [0, 0, 0, 0]));
+        TestAssert.Equal<PcsavAlignmentPreview?>(null,
+            PcsavHeadMorphWorkspace.ReadAlignmentPreview(MorphFaceGame.LE1, []));
+    }
+
+    private static void AlignmentFromPowers()
+    {
+        var le2 = MorphFaceGame.LE2;
+        var le3 = MorphFaceGame.LE3;
+        var le2Passive = new SavedPower("SFXGameContent_Powers.SFXPower_InfiltratorPassive", 0);
+        var le2Evolved = new SavedPower("SFXGameContent_Powers.SFXPower_InfiltratorPassive_Evolved1", 4);
+        var le3Passive = new SavedPower("SFXGameContent.SFXPowerCustomAction_InfiltratorPassive", 4);
+
+        void Check(MorphFaceGame game, int paragon, int renegade, int stage, params SavedPower[] powers)
+        {
+            var result = PcsavHeadMorphWorkspace.ReadAlignmentPreview(game,
+                AlignmentSuffix(game, paragon, renegade, 0, -1, powers));
+            TestAssert.Equal<PcsavAlignmentPreview?>(new(stage, false), result);
+        }
+
+        Check(le2, 1275, 1206, 2, le2Passive);
+        Check(le2, 1275, 1206, 3, le2Passive, le2Evolved);
+        Check(le2, 1000, 910, 3, le2Evolved);
+        Check(le2, 1000, 910, 2, le2Evolved with { Class = "SFXGameContent_Powers.SFXPower_InfiltratorPassive_Evolved2" });
+        Check(le2, 1275, 1206, 2, le2Evolved with { Class = "SFXGameContent_Powers.SFXPower_MirandaPassive_Evolved1" });
+        Check(le3, 0, 450, 3, le3Passive with { Rank = 0 });
+        Check(le3, 0, 450, 4, le3Passive);
+        Check(le3, 0, 450, 4, le3Passive with { Evolutions = [1, 0, 0, 0, 0, 0] });
+        Check(le3, 0, 450, 5, le3Passive with { Evolutions = [0, 1, 0, 0, 0, 0] });
+    }
+
+    private sealed record AlignmentFixtureCase(string File, int Stage, bool HadCosmeticSurgery);
+
+    private static void AlignmentFixtureMatrix()
+    {
+        var root = FindRepositoryDirectory();
+        if (root is null) throw new TestSkippedException("Local PCSAV career fixtures are not present.");
+        var directory = Path.Combine(root, "fixtures", "PCSAV_Test");
+        var manifest = Path.Combine(directory, "alignment-matrix.json");
+        if (!File.Exists(manifest)) throw new TestSkippedException("The local PCSAV alignment matrix is not present.");
+
+        var cases = JsonSerializer.Deserialize<AlignmentFixtureCase[]>(File.ReadAllText(manifest));
+        TestAssert.True(cases is { Length: > 0 }, "The local PCSAV alignment matrix is empty.");
+        foreach (var fixture in cases!)
+        {
+            var save = PcsavHeadMorphWorkspace.Open(Path.Combine(directory, fixture.File));
+            var expected = new PcsavAlignmentPreview(fixture.Stage, fixture.HadCosmeticSurgery);
+            TestAssert.True(save.AlignmentPreview == expected,
+                $"{fixture.File}: expected {expected}, got {save.AlignmentPreview?.ToString() ?? "no alignment data"}.");
+        }
+    }
+
+    private sealed record SavedPower(string Class, float Rank, int[]? Evolutions = null);
+
+    private static byte[] AlignmentSuffix(MorphFaceGame game, int paragon, int renegade, int reputation, int surgeryFlag,
+        params SavedPower[] powers)
+    {
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+        var le3 = game == MorphFaceGame.LE3;
+        if (le3) writer.Write(0); // emissive ID
+        writer.Write(powers.Length);
+        foreach (var power in powers)
+        {
+            writer.Write(0); // empty name
+            writer.Write(power.Rank);
+            if (le3)
+                foreach (var choice in power.Evolutions ?? new int[6]) writer.Write(choice);
+            var className = System.Text.Encoding.ASCII.GetBytes(power.Class);
+            writer.Write(className.Length + 1);
+            writer.Write(className);
+            writer.Write((byte)0);
+            writer.Write(0); // wheel index
+        }
+        // Remaining Player fields and the empty squad.
+        writer.Write(new byte[le3 ? 120 : 104]);
+        var wordCount = surgeryFlag < 0 ? 0 : surgeryFlag / 32 + 1;
+        writer.Write(wordCount);
+        for (var i = 0; i < wordCount; i++)
+            writer.Write(i == wordCount - 1 ? 1u << (surgeryFlag % 32) : 0u);
+        if (le3)
+        {
+            writer.Write(4);
+            writer.Write(3); writer.Write(2000); // imported LE2 score, ignored in LE3
+            writer.Write(10159); writer.Write(paragon);
+            writer.Write(10160); writer.Write(renegade);
+            writer.Write(10380); writer.Write(reputation);
+        }
+        else
+        {
+            writer.Write(4);
+            writer.Write(0); writer.Write(0); writer.Write(paragon); writer.Write(renegade);
+        }
+        return stream.ToArray();
+    }
+
+    internal static byte[] CareerWithAlignment(string fixture, int paragon, int renegade, int reputation, int surgeryFlag)
+    {
+        var save = PcsavHeadMorphWorkspace.Open(fixture);
+        var original = File.ReadAllBytes(fixture);
+        var headEnd = original.Length - 4 - save.UnrelatedSuffix.Length;
+        var suffix = AlignmentSuffix(save.Game, paragon, renegade, reputation, surgeryFlag);
+        var bytes = new byte[headEnd + suffix.Length + 4];
+        original.AsSpan(0, headEnd).CopyTo(bytes);
+        suffix.CopyTo(bytes, headEnd);
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(bytes.Length - 4),
+            PcsavHeadMorphWorkspace.Crc32(bytes.AsSpan(0, bytes.Length - 4)));
+        return bytes;
+    }
 
     internal static string[] Fixtures()
     {

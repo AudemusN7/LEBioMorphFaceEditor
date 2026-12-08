@@ -509,13 +509,16 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
     }
 
-    public bool CanPreviewAlignmentScars => HasPreview && _alignmentScars is not null;
+    private bool HadCosmeticSurgery => CareerWorkspace?.AlignmentPreview?.HadCosmeticSurgery == true;
+
+    public bool CanPreviewAlignmentScars => HasPreview && _alignmentScars is not null && !HadCosmeticSurgery;
 
     public int PreviewRenegadePercent
     {
         get => _previewRenegadePercent;
         set
         {
+            if (HadCosmeticSurgery) value = 0;
             if (SetProperty(ref _previewRenegadePercent, value))
             {
                 OnPropertyChanged(nameof(PreviewAlignmentBalance));

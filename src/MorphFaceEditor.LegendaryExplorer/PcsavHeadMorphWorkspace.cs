@@ -15,10 +15,10 @@ public sealed class PcsavException(PcsavError reason, Exception? inner = null)
 
 /// <summary>
 /// C# implementation of the PC save framing and positional schemas documented by TSE.
-/// Only HeadMorph is decoded for editing. Every other uncompressed byte is retained.
+/// Only HeadMorph is decoded for editing. Alignment reads the plot tables without changing their bytes.
 /// Reference: KarlitosVII/trilogy-save-editor src/unreal and src/save_data.
 /// </summary>
-public sealed class PcsavHeadMorphWorkspace
+public sealed partial class PcsavHeadMorphWorkspace
 {
     private const uint Le1Magic = 0x9E2A83C1;
     private const int MaximumFileSize = 64 * 1024 * 1024;
@@ -92,12 +92,14 @@ public sealed class PcsavHeadMorphWorkspace
         _headStart = reader.Position;
         if (reader.Bool()) _head = UnrealHeadMorphBinaryCodec.Read(ref reader);
         _headEnd = reader.Position;
+        AlignmentPreview = ReadAlignmentPreview(Game, _payload.AsSpan(_headEnd));
     }
 
     public string SourcePath { get; private set; }
     public MorphFaceGame Game { get; }
     public StandalonePlayerSex Sex { get; }
     public string FirstName { get; }
+    public PcsavAlignmentPreview? AlignmentPreview { get; }
     public bool HasHeadMorph => _head is not null;
     public HeadMorphPayload Head => _head ?? throw new PcsavException(PcsavError.MissingHeadMorph);
     internal ReadOnlySpan<byte> UnrelatedPrefix => _payload.AsSpan(0, _headStart);

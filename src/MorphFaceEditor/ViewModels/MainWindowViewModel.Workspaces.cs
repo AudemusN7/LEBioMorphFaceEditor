@@ -193,7 +193,8 @@ public sealed partial class MainWindowViewModel
         SetEditor(editor, result.Loaded);
         _activeRegistryProfile = result.Profile;
         _activeRegistryCatalogProfile = textureCatalogProfile;
-        PreviewRenegadePercent = 50;
+        var scarStage = CareerWorkspace?.AlignmentPreview?.ScarStage ?? 3;
+        PreviewRenegadePercent = (scarStage - 1) * 25;
         _alignmentScars = prepared.AlignmentScars;
         HasPreview = true;
         var cameraFamily = PreviewCameraGrouping.ForProfile(result.Profile);

@@ -2262,6 +2262,8 @@ Matériaux : {2}{3}</system:String>
     <system:String x:Key="loc_View_MainWindow_LOD" xml:space="preserve">LOD</system:String>
     <system:String x:Key="loc_View_MainWindow_LeftDragOrbitMiddleDragPanRightDragWheelZoom" xml:space="preserve">Glisser gauche : orbiter   ·   Glisser milieu : déplacer   ·   Glisser droite / molette : zoomer</system:String>
     <system:String x:Key="loc_View_MainWindow_Lighting" xml:space="preserve">Éclairage</system:String>
+    <system:String x:Key="loc_View_MainWindow_AlignmentBalance" xml:space="preserve">Conciliation {0}% · Pragmatisme {1}%</system:String>
+    <system:String x:Key="loc_View_MainWindow_AlignmentScars" xml:space="preserve">Cicatrices du visage</system:String>
     <system:String x:Key="loc_View_MainWindow_PostProcessing" xml:space="preserve">Post-traitement</system:String>
     <system:String x:Key="loc_View_MainWindow_View" xml:space="preserve">¾ Vue</system:String>
     <system:String x:Key="loc_View_MainWindow_Wireframe" xml:space="preserve">Filaire</system:String>

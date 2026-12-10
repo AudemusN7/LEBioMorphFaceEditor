@@ -2242,6 +2242,8 @@ Materiali: {2}{3}</system:String>
     <system:String x:Key="loc_View_MainWindow_LOD" xml:space="preserve">LOD</system:String>
     <system:String x:Key="loc_View_MainWindow_LeftDragOrbitMiddleDragPanRightDragWheelZoom" xml:space="preserve">Trascina sinistro: orbita   ·   trascina centrale: sposta   ·   trascina destro / rotellina: zoom</system:String>
     <system:String x:Key="loc_View_MainWindow_Lighting" xml:space="preserve">Illuminazione</system:String>
+    <system:String x:Key="loc_View_MainWindow_AlignmentBalance" xml:space="preserve">Eroe {0}% · Rinnegato {1}%</system:String>
+    <system:String x:Key="loc_View_MainWindow_AlignmentScars" xml:space="preserve">Cicatrici del Rinnegato</system:String>
     <system:String x:Key="loc_View_MainWindow_PostProcessing" xml:space="preserve">Post-elaborazione</system:String>
     <system:String x:Key="loc_View_MainWindow_View" xml:space="preserve">¾ Vista</system:String>
     <system:String x:Key="loc_View_MainWindow_Wireframe" xml:space="preserve">Reticolo</system:String>

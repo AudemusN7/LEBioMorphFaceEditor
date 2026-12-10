@@ -3462,6 +3462,8 @@
 <system:String x:Key="loc_View_MainWindow_LeftDragOrbitMiddleDragPanRightDragWheelZoom" xml:space="preserve">ЛКМ: вращение · средняя кнопка: перемещение · ПКМ / колесо: масштаб</system:String>
     <!--localiser: {"Key":"loc_View_MainWindow_Lighting","ReviewedHash":"55E754A5194977B1836FD71B53323BF921D4F57113C76464F581AC75F087A765","DoNotTranslate":false,"Note":"","SourceHash":"07607D609F9A3592484E9A0EACE33D5A5530379335466648E41279517F7D5859"}-->
 <system:String x:Key="loc_View_MainWindow_Lighting" xml:space="preserve">Освещение</system:String>
+    <system:String x:Key="loc_View_MainWindow_AlignmentBalance" xml:space="preserve">Герой {0}% · Отступник {1}%</system:String>
+    <system:String x:Key="loc_View_MainWindow_AlignmentScars" xml:space="preserve">Шрамы Отступника</system:String>
     <!--localiser: {"Key":"loc_View_MainWindow_PostProcessing","ReviewedHash":"B48611765D178A0BE21BB44E486806DE8F0F544F3EA7345A59C3986857F32898","DoNotTranslate":false,"Note":"","SourceHash":"62919D0173B3FE78EA9F0EF70245B064045C43377173F7B41BE124BB330E016E"}-->
 <system:String x:Key="loc_View_MainWindow_PostProcessing" xml:space="preserve">Постобработка</system:String>
     <!--localiser: {"Key":"loc_View_MainWindow_View","ReviewedHash":"22CB129EB7E8672392B5C9D02777A1E22FD5008BB98590A1D511BAB4123ABA02","DoNotTranslate":false,"Note":"","SourceHash":"79F66CA782A45F26178C34C65BD47E0D3704DD37DEFDC571A8376625D4498B3B"}-->

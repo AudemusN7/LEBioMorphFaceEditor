@@ -2464,6 +2464,8 @@ Materiały: {2}{3}</system:String>
     <system:String x:Key="loc_View_MainWindow_LOD" xml:space="preserve">LOD</system:String>
     <system:String x:Key="loc_View_MainWindow_LeftDragOrbitMiddleDragPanRightDragWheelZoom" xml:space="preserve">Przeciąganie lewym przyciskiem: obrót   ·   przeciąganie środkowym: przesuwanie   ·   przeciąganie prawym przyciskiem / kółko: powiększanie</system:String>
     <system:String x:Key="loc_View_MainWindow_Lighting" xml:space="preserve">Oświetlenie</system:String>
+    <system:String x:Key="loc_View_MainWindow_AlignmentBalance" xml:space="preserve">Prawość {0}% · Egoizm {1}%</system:String>
+    <system:String x:Key="loc_View_MainWindow_AlignmentScars" xml:space="preserve">Blizny na twarzy</system:String>
     <system:String x:Key="loc_View_MainWindow_PostProcessing" xml:space="preserve">Postprocessing</system:String>
     <system:String x:Key="loc_View_MainWindow_View" xml:space="preserve">¾ Widok</system:String>
     <system:String x:Key="loc_View_MainWindow_Wireframe" xml:space="preserve">Siatka krawędzi</system:String>

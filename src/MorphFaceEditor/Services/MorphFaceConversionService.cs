@@ -161,10 +161,10 @@ public sealed class MorphFaceConversionService(
             };
             AppLog.Verbose($"PLAYER:SOURCE-INTERPRETED {sourceProfile.Key} BASELINE:{baseline?.Baseline.Id ?? (transferBakedShape ? "baked" : "native")} RECOVERED:{interpreted.RecoveredWeights} RANK:{interpreted.BasisRank}");
         }
-        var sourceSession = CreateSession(source, sourceProfile);
+        var sourceSession = CreateSession(reader, source, sourceProfile);
         // Earlier TUF corpora inherited male Turian bakes. Projecting their
         // sliders would silently replace that unverified authored geometry.
-        if (sourceProfile.Archetype == "female-turian" && !sourceSession.CanEditMorphFeatures)
+        if (sourceProfile.AllowsInstalledModDonor && !sourceSession.CanEditMorphFeatures)
             throw Loc.Error(new InvalidOperationException(Loc.Text("loc_Editor_GeometryVerificationUnavailable")));
         var sourceCatalog = ReadTextureCatalog(source.Game);
         var targetCatalog = ReadTextureCatalog(request.TargetGame);
@@ -199,7 +199,7 @@ public sealed class MorphFaceConversionService(
                     throw UserFacingMessage.CreateError("loc_PlayerConversion_MissingBaselineCounterpart",
                         $"No compatible local Player reference for {sourceBaseline.Baseline.Id} and {targetProfile.Key}.");
                 source = source with { Document = bakedShapePrior, BaseHead = canonicalSourceHead };
-                sourceSession = CreateSession(source, sourceProfile);
+                sourceSession = CreateSession(reader, source, sourceProfile);
                 transferBakedShape = true;
             }
             else
@@ -209,7 +209,7 @@ public sealed class MorphFaceConversionService(
         }
         var transfer = sourceSession.CaptureSemanticTransferData();
         if (targetBaseline is not null) transfer = sourceBaseline!.CaptureEdits(transfer);
-        var targetSession = CreateSession(template, targetProfile);
+        var targetSession = CreateSession(reader, template, targetProfile);
         var resetSplitSide = targetProfile.Game == MorphFaceGame.LE3 && targetProfile.Archetype == "human-female";
         if (!targetProfile.IgnoresAuthoredGeometry)
         {
@@ -366,7 +366,7 @@ public sealed class MorphFaceConversionService(
         IReadOnlyList<MorphFaceTemplateCandidate> candidates)
     {
         var match = candidates.FirstOrDefault(candidate =>
-            (candidate.Origin != TextureCatalogOrigin.Mod || profile.Archetype == "female-turian") &&
+            (candidate.Origin != TextureCatalogOrigin.Mod || profile.AllowsInstalledModDonor) &&
             profiles.Find(profile.Game, candidate.FacePath, candidate.BaseHeadPath)?.Key == profile.Key &&
             (profile.IgnoresAuthoredGeometry || profile.GeometryEditBlockReason(candidate.BaseHeadPath) is null) &&
             File.Exists(candidate.PackagePath));
@@ -467,7 +467,7 @@ public sealed class MorphFaceConversionService(
             {
                 var loaded = reader.Load(templatePath, reference.FaceUIndex.ToString(
                     System.Globalization.CultureInfo.InvariantCulture), decodeTextures: false);
-                var session = CreateSession(loaded, profile);
+                var session = CreateSession(reader, loaded, profile);
                 if (session.CanEditMorphFeatures || profile.IgnoresAuthoredGeometry)
                 {
                     return (reference, loaded, references);
@@ -484,17 +484,16 @@ public sealed class MorphFaceConversionService(
     }
 
     private MorphFaceEditingSession CreateSession(
+        MorphFacePackageReader reader,
         LoadedMorphFace loaded,
-        MorphFaceProfile profile) => new(
-        loaded.Document,
-        loaded.BaseHead,
-        profile.IgnoresAuthoredGeometry ? [] : targets.Load(profile),
-        profile.MetadataOnlyFeatures,
-        profile.GetDisplayName(),
-        profile.FeatureAliases,
-        profile.RecognizesBaseVariant,
-        profile.GeometryEditBlockReason(loaded.BaseHead.Source.InstancedPath),
-        ignoreAuthoredGeometry: profile.IgnoresAuthoredGeometry);
+        MorphFaceProfile profile)
+    {
+        var reason = reader.GetGeometryEditBlockReason(profile, loaded.BaseHead);
+        var ignore = profile.IgnoresAuthoredGeometry || profile.RequiredBaseMeshFingerprint is not null && reason is not null;
+        return new MorphFaceEditingSession(loaded.Document, loaded.BaseHead, ignore ? [] : targets.Load(profile),
+            profile.MetadataOnlyFeatures, profile.GetDisplayName(), profile.FeatureAliases,
+            profile.RecognizesBaseVariant, reason, ignoreAuthoredGeometry: ignore);
+    }
 
     private static MaterialSupport GetBaseMaterialSupport(LoadedMorphFace loaded)
     {

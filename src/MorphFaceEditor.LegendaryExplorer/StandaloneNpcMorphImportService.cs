@@ -65,7 +65,7 @@ public sealed class StandaloneNpcMorphImportService
     private static readonly IReadOnlySet<string> SupportedArchetypes =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "ALN", "ASA", "BAT", "HMM", "HMF", "KRO", "SAL", "TUR", "TUF"
+            "ALN", "ASA", "BAF", "BAT", "HMM", "HMF", "KRO", "SAL", "TUR", "TUF"
         };
 
     public StandaloneNpcMorphImportResult ImportNpcHead(
@@ -76,7 +76,7 @@ public sealed class StandaloneNpcMorphImportService
         ValidateRequest(request);
 
         var donorPackagePath = Path.GetFullPath(request.DonorPackagePath);
-        ValidateDonor(donorPackagePath, request.TargetGame, request.DonorFacePath);
+        ValidateDonor(donorPackagePath, request.TargetGame, request.DonorFacePath, request.Archetype);
         request.CancellationToken.ThrowIfCancellationRequested();
         var ron = request.Head;
         var donorMorph = new MorphFacePackageContextService().CaptureMorphData(
@@ -173,7 +173,8 @@ public sealed class StandaloneNpcMorphImportService
     private static void ValidateDonor(
         string donorPackagePath,
         MorphFaceGame targetGame,
-        string donorFacePath)
+        string donorFacePath,
+        string archetype)
     {
         if (!File.Exists(donorPackagePath))
         {
@@ -199,6 +200,17 @@ public sealed class StandaloneNpcMorphImportService
         {
             throw new InvalidDataException(
                 $"Native NPC donor face '{donorFacePath}' was not found in '{donorPackagePath}'.");
+        }
+
+        if (archetype.Equals("BAF", StringComparison.OrdinalIgnoreCase))
+        {
+            using var reader = new MorphFacePackageReader();
+            var loaded = reader.Load(donorPackagePath, donorFacePath, decodeTextures: false);
+            var profile = MorphFaceProfileRegistry.CreateDefault().Find(targetGame, donorFacePath,
+                loaded.BaseHead.Source.InstancedPath);
+            if (profile is not { Archetype: "female-batarian", IgnoresAuthoredGeometry: false } ||
+                reader.GetGeometryEditBlockReason(profile, loaded.BaseHead) is not null)
+                throw new InvalidDataException("The NPC donor does not use the verified Female Batarian morph head.");
         }
     }
 

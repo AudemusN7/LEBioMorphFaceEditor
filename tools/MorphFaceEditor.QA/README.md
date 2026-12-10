@@ -27,7 +27,7 @@ dotnet run --project tools/MorphFaceEditor.QA -c Release -- --case benchmark
 ```
 `--case` accepts a group, an exact case ID, an archetype such as `BAF`, or a comma-separated selection. Include `pcc-audit` when you want to audit outputs from a filtered run. Benchmark cases must be selected explicitly; an archetype filter won't enable them.
 
-Each run chooses a random seed and may sample a Global Morphs donor. Pass the recorded `--seed <integer>` to reproduce those choices. `--exhaustive` adds load, export and reopen checks for every eligible donor, but edit combinations are still sampled. BAF donor selection requires the female Batarian mesh profile.
+Each run chooses a random seed and may sample a Global Morphs donor. Pass the recorded `--seed <integer>` to reproduce those choices. `--exhaustive` adds load, export and reopen checks for every eligible donor, but edit combinations are still sampled. BAF RON cases require the approved fixtures built on `BAF_HED_PROMorph_MDL`. The LE1/LE2 cross-game cases also need a verified installed BAF destination donor in the target game's asset database. Those cases preserve the source's differently sized LOD2 as authored data.
 
 Other options:
 ```powershell

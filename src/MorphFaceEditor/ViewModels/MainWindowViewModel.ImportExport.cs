@@ -107,7 +107,7 @@ public sealed partial class MainWindowViewModel
             ? Loc.Text("loc_Shell_Error_RonProfileUnsupported") : null;
 
     private static bool HasSupportedRonArchetype(string archetype) =>
-        archetype is "ALN" or "ASA" or "BAT" or "HMM" or "HMF" or "KRO" or "SAL" or "TUR" or "TUF";
+        archetype is "ALN" or "ASA" or "BAF" or "BAT" or "HMM" or "HMF" or "KRO" or "SAL" or "TUR" or "TUF";
 
     internal static RonExportProvenance CreateRonExportProvenance(
         string workspacePath, BioMorphFaceListItem selected, bool isPlayerWorkspace)
@@ -118,7 +118,9 @@ public sealed partial class MainWindowViewModel
         var profiles = MorphFaceProfileRegistry.CreateDefault();
         var profile = profiles.Find(reference.Game, reference.FacePath, reference.BaseHeadPath) ??
                       profiles.Find(reference.Game, reference.FacePath, null);
-        if (!HasSupportedRonArchetype(archetype) || !RonNpcDonorResolver.SupportsMorphRonExport(profile, reference.BaseHeadPath))
+        using var reader = new MorphFacePackageReader();
+        if (!HasSupportedRonArchetype(archetype) || !RonNpcDonorResolver.SupportsMorphRonExport(profile,
+                reference.BaseHeadPath, workspacePath, reference.FacePath, reader))
         {
             throw Loc.Error(new InvalidOperationException(Loc.Text("loc_Shell_Error_RonProfileUnsupported")));
         }

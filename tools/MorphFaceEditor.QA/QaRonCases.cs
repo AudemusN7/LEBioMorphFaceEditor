@@ -56,8 +56,11 @@ internal static partial class QaCases
         await SelectFileFace(c, vm, copy, source.FacePath);
         var export = morphOnly ? vm.ExportMorphFeaturesRonCommand : vm.ExportMorphRonCommand;
         var profile = c.Profiles.Find(source.Game, source.FacePath, source.BaseHeadPath);
-        var expectedBlocked = c.Face.Family == "BAF" || morphOnly && c.Face.Family == "ALN" ||
-            !RonNpcDonorResolver.SupportsMorphRonExport(profile, source.BaseHeadPath);
+        var expectedBlocked = morphOnly && c.Face.Family == "ALN" ||
+            !RonNpcDonorResolver.SupportsMorphRonExport(profile, source.BaseHeadPath, copy, source.FacePath, reader);
+        if (c.Face.Family == "BAF")
+            QaContext.Require(!expectedBlocked && vm.Editor!.CanEditMorphFeatures && vm.Editor.CanEditBones,
+                "The BAF RON fixture must use the verified, editable BAF morph head.");
         if (expectedBlocked)
         {
             QaContext.Require(!export.CanExecute(null), "Unsupported RON export was enabled.");
@@ -208,9 +211,19 @@ internal static partial class QaCases
         var source = c.Source();
         var targetCatalog = await c.Textures.ReadAsync(target);
         if (!targetCatalog.IsAvailable) throw new QaPrerequisiteException("Cross-game RON requires a Ready target asset database.");
-        var nativeDonor = !c.Face.IsPlayer && (c.Face.Family is "ASA" or "HMF" or "HMM")
-            ? new RonNpcDonorResolver(c.Profiles).Resolve(target, c.Face.Family,
-                targetCatalog.MorphFaceTemplates, targetCatalog.OfficialPackagePaths) : null;
+        MorphFaceTemplateCandidate? nativeDonor = null;
+        if (!c.Face.IsPlayer && c.Face.Family is "ASA" or "HMF" or "HMM" or "BAF")
+        {
+            try
+            {
+                nativeDonor = new RonNpcDonorResolver(c.Profiles).Resolve(target, c.Face.Family,
+                    targetCatalog.MorphFaceTemplates, targetCatalog.OfficialPackagePaths);
+            }
+            catch (InvalidDataException) when (c.Face.Family == "BAF")
+            {
+                throw new QaPrerequisiteException("BAF cross-game RON requires an installed, fingerprint-matching destination donor.");
+            }
+        }
         if (nativeDonor is not null) c.TrackInput(nativeDonor.PackagePath);
         var ron = c.Artifact("cross-game.ron");
         await c.Measure("Export cross-game full RON", () => Task.Run(() =>
@@ -247,6 +260,14 @@ internal static partial class QaCases
         }
         var reopened = await c.Load(saved.PackagePath, saved.FaceInstancedPath, MorphFaceGeometryMode.RelativeBake);
         QaContext.Require(reopened.Loaded.Game == target, "Cross-game RON opened in the source game.");
+        if (c.Face.Family == "BAF")
+        {
+            QaContext.Require(reopened.EditingSession.CanEditMorphFeatures && reopened.EditingSession.CanEditBones,
+                "BAF cross-game RON lost editing on its compatible geometry.");
+            QaContext.Require(raw.MorphData.BakedLods[2].Length != reopened.Loaded.BaseHead.FindLod(2)!.Positions.Length,
+                "Expected to exercise preservation of the source BAF LOD2 across different native layouts.");
+            c.Current.Evidence["preservedForeignLod2"] = raw.MorphData.BakedLods[2].Length;
+        }
         AssertGeometry(imported, reopened.Loaded.Document);
         AssertMaterials(imported, reopened.Loaded.Document);
         AssertAttachments(imported, reopened.Loaded.Document);

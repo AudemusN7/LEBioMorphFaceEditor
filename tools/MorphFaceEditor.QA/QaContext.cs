@@ -224,6 +224,9 @@ internal sealed class QaContext : IDisposable
             Require(result.EditingSession.CanEditMorphFeatures && result.EditingSession.CanEditBones,
                 "TUF did not expose its native morph and bone editing capabilities.");
         }
+        if (Face.Family == "BAF")
+            Require(Targets.Load(result.Profile).Count == 43 && result.EditingSession.CanEditMorphFeatures &&
+                result.EditingSession.CanEditBones, "BAF did not load its approved target set and editable rig.");
         Require(result.Loaded.TopologyDiagnostics.Issues.All(issue =>
             issue.Severity != MorphFaceEditor.Core.Diagnostics.DiagnosticSeverity.Error ||
             result.Profile.IgnoresAuthoredGeometry && issue.Code == "FACE_VERTEX_COUNT"),
@@ -256,7 +259,8 @@ internal sealed class QaContext : IDisposable
         var candidates = QaCoverageSelection.ExcludePaths((Face.IsPlayer
             ? references.Where(value => value.FacePath.Equals(Face.Selector, StringComparison.OrdinalIgnoreCase))
             : references.Where(value => Face.Family == "BAF"
-                ? Profiles.Find(value.Game, value.FacePath, value.BaseHeadPath)?.Key == $"{Face.Game.ToString().ToLowerInvariant()}-{Face.ProfileSuffix}"
+                ? Profiles.Find(value.Game, value.FacePath, value.BaseHeadPath) is
+                    { Archetype: "female-batarian", IgnoresAuthoredGeometry: false }
                 : Face.Family == "TUF" ||
                 value.FacePath.StartsWith(Face.Family + ".", StringComparison.OrdinalIgnoreCase)))
             .OrderBy(value => value.FacePath, StringComparer.OrdinalIgnoreCase),

@@ -11,6 +11,7 @@ using MorphFaceEditor.Infrastructure;
 using LegendaryExplorerCore.Packages;
 using LegendaryExplorerCore.Unreal;
 using LegendaryExplorerCore.Unreal.BinaryConverters;
+using MorphFaceEditor.LegendaryExplorer.TextureRegistry;
 
 using static MorphFaceEditor.Tests.UiTestFixtures;
 
@@ -21,6 +22,8 @@ internal static class UiProfileTests
     internal static IReadOnlyList<TestCase> All { get; } =
     [
         new("unsupported profiles keep unsafe geometry controls unavailable", UnsupportedProfilesKeepGeometryClosed),
+        new("Female Batarian preview and RON use the resolved head fingerprint", FemaleBatarianUsesVerifiedHead),
+        new("Female Batarian cross-game RON uses the destination morph head", FemaleBatarianCrossGameRon),
         new("TUF face with mismatched bake remains a material preview", LegacyTufPlaceholderRemainsMaterialPreview),
         new("native Turian and Krogan loads preserve unknown authored rows without controls", UnknownAuthoredRowsRemainLoadable),
         new("ALN loads preserve authored bakes without a target set, including static faces", TargetlessAlnPreservesAuthoredGeometry),
@@ -140,25 +143,160 @@ internal static class UiProfileTests
     private static void UnsupportedProfilesKeepGeometryClosed()
     {
         using var reader = new MorphFacePackageReader();
-        var profiles = MorphFaceProfileRegistry.CreateDefault().Profiles;
-        foreach (var (key, bones) in new[]
-                 { ("le2-vorcha", true), ("le2-female-batarian", false) })
-        {
-            var profile = profiles.Single(value => value.Key == key);
-            using var editor = CreateEditor(reader, profile.GetUiProfile(), key, ignoresAuthoredGeometry: !bones);
-            TestAssert.Equal(0, editor.Features.Count);
-            TestAssert.True(bones ? editor.Bones.Count > 0 : editor.Bones.Count == 0,
-                $"{key} exposed unsupported bones or hid its valid rig.");
-            TestAssert.True(!editor.AllowsMorphRandomisation && !editor.RandomiseMorphs,
-                $"{key} exposed unsafe morph randomisation.");
-            editor.RandomiseMorphs = true;
-            TestAssert.True(!editor.RandomiseMorphs, $"{key} accepted unsafe morph randomisation.");
-            TestAssert.True(editor.AllowsMaterialRandomisation, $"{key} lost material editing.");
-            if (!bones)
-                TestAssert.True(!editor.CanEditMorphFeatures && !editor.CanEditAttachments,
-                    $"{key} exposed authored geometry or attachment edits.");
-        }
+        const string key = "le2-vorcha";
+        var profile = MorphFaceProfileRegistry.CreateDefault().Profiles.Single(value => value.Key == key);
+        using var editor = CreateEditor(reader, profile.GetUiProfile(), key);
+        TestAssert.Equal(0, editor.Features.Count);
+        TestAssert.True(editor.Bones.Count > 0, "Vorcha lost its valid rig.");
+        TestAssert.True(!editor.AllowsMorphRandomisation && !editor.RandomiseMorphs,
+            "Vorcha exposed unsafe morph randomisation.");
+        editor.RandomiseMorphs = true;
+        TestAssert.True(!editor.RandomiseMorphs, "Vorcha accepted unsafe morph randomisation.");
+        TestAssert.True(editor.AllowsMaterialRandomisation, "Vorcha lost material editing.");
     }
+
+    private static void FemaleBatarianUsesVerifiedHead() => WpfTestDispatcher.Invoke(() => RunWithDispatcher(async () =>
+    {
+        const MorphFaceGame game = MorphFaceGame.LE2;
+        var source = PackageTestFixtures.FixturePath(Path.Combine("BAF", "BAF LE2.pcc"));
+        if (!File.Exists(source)) throw new TestSkippedException($"Missing approved BAF fixture: {source}");
+        var directory = Directory.CreateTempSubdirectory("MFE-BAF-UI-").FullName;
+        try
+        {
+            var valid = Path.Combine(directory, "Verified.pcc");
+            var wrong = Path.Combine(directory, "DifferentMesh.pcc");
+            var legacy = Path.Combine(directory, "Legacy.pcc");
+            foreach (var path in new[] { valid, wrong, legacy }) File.Copy(source, path);
+            var facePath = MorphFaceReferenceInspector.Inspect(valid).Single(f =>
+                f.FacePath.EndsWith(".BAF_Authored_Neutral", StringComparison.OrdinalIgnoreCase)).FacePath;
+            using (var package = MEPackageHandler.OpenMEPackage(wrong, forceLoadFromDisk: true))
+            {
+                var mesh = package.Exports.Single(e => e.ClassName == "SkeletalMesh" && e.ObjectName.Name == "BAF_HED_PROMorph_MDL");
+                var binary = mesh.GetBinaryData<SkeletalMesh>();
+                binary.LODModels[0].VertexBufferGPUSkin.VertexData[0].Position.X += 0.125f;
+                mesh.WriteBinary(binary);
+                package.Save(compress: false);
+            }
+            using (var package = MEPackageHandler.OpenMEPackage(legacy, forceLoadFromDisk: true))
+            {
+                var head = package.Exports.Single(e => e.ClassName == "SkeletalMesh" && e.ObjectName.Name == "BAF_HED_PROBase_MDL");
+                package.FindExport(facePath, "BioMorphFace")!.WriteProperty(new ObjectProperty(head.UIndex, "m_oBaseHead"));
+                package.Save(compress: false);
+            }
+
+            foreach (var (path, editable) in new[] { (valid, true), (legacy, false), (wrong, false) })
+            {
+                using var reader = new MorphFacePackageReader();
+                using var shell = CreateMainWindowViewModel(reader);
+                await shell.OpenDroppedFileAsync(path);
+                shell.SelectedFace = shell.Faces.Single(f => f.InstancedPath == facePath);
+                TestAssert.Equal(editable, shell.SelectedFace.SupportsMorphRonExport);
+                await ((AsyncRelayCommand)shell.LoadSelectedFaceCommand).ExecuteAsync();
+                var editor = shell.Editor ?? throw new Exception(shell.ErrorMessage ?? "BAF failed to load.");
+                TestAssert.True(shell.HasPreview && !shell.HasError && editor.AllowsMaterialRandomisation,
+                    $"{Path.GetFileName(path)} lost the material preview.");
+                TestAssert.Equal(editable, editor.CanEditMorphFeatures);
+                TestAssert.Equal(editable, editor.CanEditBones);
+                TestAssert.Equal(editable, editor.Features.Any(f => f.Name == "eyes_Back"));
+                TestAssert.Equal(editable, editor.Bones.Count > 0);
+                TestAssert.Equal(editable, shell.ExportMorphRonCommand.CanExecute(null));
+                TestAssert.Equal(editable, shell.ExportMorphFeaturesRonCommand.CanExecute(null));
+            }
+
+            var store = new TextureRegistryStore(new TextureRegistryPaths(Path.Combine(directory, "registry")));
+            var snapshot = new TextureRegistrySnapshot(TextureRegistrySnapshot.CurrentSchemaVersion, game,
+                DateTimeOffset.UtcNow, 1, []);
+            store.WriteAtomic(snapshot);
+            MorphFaceTemplateCandidate Candidate(string path, int priority)
+            {
+                var reference = MorphFaceReferenceInspector.Inspect(path).Single(f => f.FacePath == facePath);
+                return new(path, reference.FaceUIndex, facePath, reference.BaseHeadPath, priority, TextureCatalogOrigin.Mod);
+            }
+            var candidates = new[] { Candidate(wrong, 20), Candidate(legacy, 19), Candidate(valid, 10) };
+            var resolver = new RonNpcDonorResolver(MorphFaceProfileRegistry.CreateDefault());
+            TestAssert.Equal(valid, resolver.Resolve(game, "BAF", candidates, []).PackagePath);
+            var catalog = new TextureCatalogService(store);
+            async Task CheckChooser(bool includeVerified)
+            {
+                var choices = includeVerified ? candidates : candidates[..2];
+                store.WriteModsAtomic(snapshot with { MorphFaceTemplates = choices, MountedPackagePaths = choices.Select(c => c.PackagePath).ToArray() });
+                var window = new MorphFaceEditor.Views.StandaloneImportGameWindow(newNpcMode: true, textureCatalog: new TextureCatalogService(store));
+                try
+                {
+                    ((MorphFaceEditor.Controls.GameSelector)window.FindName("TargetGameSelector")).SelectedItem = game;
+                    await (Task)typeof(MorphFaceEditor.Views.StandaloneImportGameWindow)
+                        .GetMethod("RefreshArchetypesAsync", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+                        .Invoke(window, null)!;
+                    var box = (System.Windows.Controls.ComboBox)window.FindName("ArchetypeBox");
+                    TestAssert.Equal(includeVerified, box.Items.Cast<RonNpcArchetypeOption>().Any(o => o.Key == "BAF"));
+                }
+                finally { window.Close(); }
+            }
+            await CheckChooser(false);
+            await CheckChooser(true);
+            using var npcReader = new MorphFacePackageReader();
+            var dialogs = new StubEditorDialogs { NewNpcMorphChoiceResult = new(game, "BAF"), StandaloneNameChoiceResult = "BAF_New" };
+            using var npc = CreateMainWindowViewModel(npcReader, dialogs, catalog);
+            await ((AsyncRelayCommand)npc.NewNpcMorphCommand).ExecuteAsync();
+            TestAssert.True(!npc.HasError && npc.Editor is { CanEditMorphFeatures: true, CanEditBones: true },
+                npc.ErrorMessage ?? "BAF New NPC did not open an editable face.");
+        }
+        finally { Directory.Delete(directory, recursive: true); }
+    }), TimeSpan.FromMinutes(2));
+
+    private static void FemaleBatarianCrossGameRon() => WpfTestDispatcher.Invoke(() => RunWithDispatcher(async () =>
+    {
+        var directory = Directory.CreateTempSubdirectory("MFE-BAF-RON-").FullName;
+        try
+        {
+            var store = new TextureRegistryStore(new TextureRegistryPaths(Path.Combine(directory, "registry")));
+            var sources = new Dictionary<MorphFaceGame, MorphFaceMeshReferences>();
+            foreach (var game in new[] { MorphFaceGame.LE1, MorphFaceGame.LE2 })
+            {
+                var path = PackageTestFixtures.FixturePath(Path.Combine("BAF", $"BAF {game}.pcc"));
+                if (!File.Exists(path)) throw new TestSkippedException($"Missing approved BAF fixture: {path}");
+                var donor = MorphFaceReferenceInspector.Inspect(path).Single(face =>
+                    face.FacePath.EndsWith(".BAF_Authored_Neutral", StringComparison.OrdinalIgnoreCase));
+                sources.Add(game, donor);
+                var snapshot = new TextureRegistrySnapshot(TextureRegistrySnapshot.CurrentSchemaVersion, game,
+                    DateTimeOffset.UtcNow, 1, []);
+                store.WriteAtomic(snapshot);
+                store.WriteModsAtomic(snapshot with { MountedPackagePaths = [path], MorphFaceTemplates =
+                    [new(path, donor.FaceUIndex, donor.FacePath, donor.BaseHeadPath, 100, TextureCatalogOrigin.Mod)] });
+            }
+            var catalog = new TextureCatalogService(store);
+            foreach (var (sourceGame, targetGame) in new[]
+                     { (MorphFaceGame.LE1, MorphFaceGame.LE2), (MorphFaceGame.LE2, MorphFaceGame.LE1) })
+            {
+                var source = sources[sourceGame];
+                var path = Path.Combine(directory, $"{sourceGame}.ron");
+                var context = new MorphFacePackageContextService();
+                context.ExportRon(source.PackagePath, source.FacePath, path,
+                    new RonExportProvenance(RonExportProducer.MFE, sourceGame, "BAF", false));
+                var original = TseHeadMorphRon.Read(path).MorphData;
+                var dialogs = new StubEditorDialogs { StandaloneGameChoiceResult = targetGame,
+                    StandaloneNameChoiceResult = "BAF_CrossGame", MorphImportPath = path };
+                using var reader = new MorphFacePackageReader();
+                using var shell = CreateMainWindowViewModel(reader, dialogs, catalog);
+                await ((AsyncRelayCommand)shell.ImportMorphCommand).ExecuteAsync();
+                TestAssert.True(!shell.HasError && shell.Editor is { CanEditMorphFeatures: true, CanEditBones: true },
+                    shell.ErrorMessage ?? "Cross-game BAF RON did not open an editable head.");
+                var draft = shell.Editor!.CreateDraft();
+                var reopened = reader.Load(draft.Source.PackagePath, draft.Source.InstancedPath, decodeTextures: false);
+                TestAssert.Equal(targetGame, reopened.Game);
+                var profile = MorphFaceProfileRegistry.CreateDefault().Require(targetGame, draft.Source.InstancedPath,
+                    reopened.BaseHead.Source.InstancedPath);
+                TestAssert.Equal("female-batarian", profile.Archetype);
+                TestAssert.True(reader.GetGeometryEditBlockReason(profile, reopened.BaseHead) is null,
+                    "Cross-game RON did not bind to the approved destination head.");
+                PackageTestFixtures.AssertMorphEqual(original, new MorphFaceMorphData(reopened.Document.MorphFeatures,
+                    reopened.Document.FinalSkeleton, reopened.Document.BakedLods));
+                TestAssert.True(original.BakedLods[2].Length != reopened.BaseHead.FindLod(2)!.Positions.Length,
+                    "Expected a preserved cross-game LOD2 with a different native destination layout.");
+            }
+        }
+        finally { Directory.Delete(directory, recursive: true); }
+    }), TimeSpan.FromMinutes(2));
 
     private static void TargetlessAlnPreservesAuthoredGeometry()
     {

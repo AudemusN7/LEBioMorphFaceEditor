@@ -36,10 +36,11 @@ public sealed class RonNpcDonorResolver(MorphFaceProfileRegistry profiles)
             IsNativeNpcProfile(value)) ?? throw new InvalidDataException(
             $"The selected {game} game has no supported native NPC '{archetype}' archetype.");
 
+        using var reader = new MorphFacePackageReader();
         return candidates
-            .Where(candidate => IsNativeNpc(candidate, profile.Archetype == "female-turian") &&
+            .Where(candidate => IsNativeNpc(candidate, profile.AllowsInstalledModDonor) &&
                                 (eligiblePackages is null || eligiblePackages.Contains(Path.GetFullPath(candidate.PackagePath)) ||
-                                 profile.Archetype == "female-turian" && candidate.Origin == TextureCatalogOrigin.Mod) &&
+                                 profile.AllowsInstalledModDonor && candidate.Origin == TextureCatalogOrigin.Mod) &&
                                 _profiles.Find(game, candidate.FacePath, candidate.BaseHeadPath)?.Key == profile.Key &&
                                 profile.GeometryEditBlockReason(candidate.BaseHeadPath) is null &&
                                 File.Exists(candidate.PackagePath))
@@ -47,7 +48,8 @@ public sealed class RonNpcDonorResolver(MorphFaceProfileRegistry profiles)
             .ThenBy(candidate => candidate.Origin)
             .ThenBy(candidate => candidate.PackagePath, StringComparer.OrdinalIgnoreCase)
             .ThenBy(candidate => candidate.FacePath, StringComparer.OrdinalIgnoreCase)
-            .FirstOrDefault() ?? throw Loc.Error(new InvalidDataException(
+            .FirstOrDefault(candidate => SupportsMorphRonExport(profile, candidate.BaseHeadPath,
+                candidate.PackagePath, candidate.FacePath, reader)) ?? throw Loc.Error(new InvalidDataException(
                 Loc.Format("loc_Services_RonNpcDonorResolver_NoInstalledNativeNpcFace", game, archetype)));
     }
 
@@ -56,8 +58,22 @@ public sealed class RonNpcDonorResolver(MorphFaceProfileRegistry profiles)
     // authored morph controls. Keep geometry-ignored profiles
     // out of the donor list because their native payload is intentionally not
     // safe to use as an NPC morph base.
-    internal static bool SupportsMorphRonExport(MorphFaceProfile? profile, string? baseHeadPath) =>
-        profile is not null && IsNativeNpcProfile(profile) && profile.GeometryEditBlockReason(baseHeadPath) is null;
+    internal static bool SupportsMorphRonExport(MorphFaceProfile? profile, string? baseHeadPath,
+        string packagePath, string facePath, MorphFacePackageReader reader)
+    {
+        if (profile is null || !IsNativeNpcProfile(profile) || profile.GeometryEditBlockReason(baseHeadPath) is not null)
+            return false;
+        if (profile.RequiredBaseMeshFingerprint is not { } expected) return true;
+        try
+        {
+            return reader.MatchesMorphFaceBaseFingerprint(packagePath, facePath, expected);
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or NotSupportedException or ArgumentException)
+        {
+            // Missing or unreadable geometry must not hide the face from material workflows.
+            return false;
+        }
+    }
 
     internal MorphFaceTemplateCandidate? ResolveMaterialDefault(
         MorphFaceGame game, string profileKey, IReadOnlyList<MorphFaceTemplateCandidate> candidates,
@@ -65,9 +81,9 @@ public sealed class RonNpcDonorResolver(MorphFaceProfileRegistry profiles)
     {
         var profile = _profiles.Profiles.SingleOrDefault(p => p.Game == game && p.Key == profileKey);
         var eligible = eligibleOfficialPackagePaths.Select(Path.GetFullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return candidates.Where(candidate => IsNativeNpc(candidate, profile?.Archetype == "female-turian") &&
+        return candidates.Where(candidate => IsNativeNpc(candidate, profile?.AllowsInstalledModDonor == true) &&
                 (eligible.Contains(Path.GetFullPath(candidate.PackagePath)) ||
-                 profile?.Archetype == "female-turian" && candidate.Origin == TextureCatalogOrigin.Mod) && File.Exists(candidate.PackagePath) &&
+                 profile?.AllowsInstalledModDonor == true && candidate.Origin == TextureCatalogOrigin.Mod) && File.Exists(candidate.PackagePath) &&
                 (_profiles.Find(game, candidate.FacePath, candidate.BaseHeadPath) ??
                  _profiles.Find(game, candidate.FacePath, null))?.Key == profileKey)
             .OrderByDescending(candidate => candidate.MountPriority)

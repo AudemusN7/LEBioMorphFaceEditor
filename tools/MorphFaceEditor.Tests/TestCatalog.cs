@@ -7,7 +7,7 @@ internal static class TestCatalog
     internal static IReadOnlyDictionary<string, IReadOnlyList<TestCase>> Suites { get; } =
         new Dictionary<string, IReadOnlyList<TestCase>>(StringComparer.OrdinalIgnoreCase)
         {
-            ["core"] = [.. DeformationTests.All, .. EditingTests.All, .. FemaleTurianTests.All, .. DetachedMeshPreviewTests.All,
+            ["core"] = [.. DeformationTests.All, .. EditingTests.All, .. FemaleTurianTests.All, .. FemaleBatarianTests.All, .. DetachedMeshPreviewTests.All,
                 .. CustomMaterialWorkspaceTests.All, .. RandomisationTests.Runtime,
                 .. PlayerFacialDetailTexturePolicyTests.All, .. PlayerHairStyleCatalogTests.All,
                 .. PlayerFaceScarTexturePolicyTests.All, .. Player2DaRandomisationPolicyTests.All],

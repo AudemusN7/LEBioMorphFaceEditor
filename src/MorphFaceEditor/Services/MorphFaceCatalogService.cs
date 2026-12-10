@@ -79,6 +79,7 @@ public sealed class MorphFaceCatalogService
     private MorphFaceCatalog CreateCatalog(string fullPath, MorphFaceGame game,
         IReadOnlyList<MorphFaceMeshReferences> references, MorphFaceCatalogProjection projection)
     {
+        using var reader = new MorphFacePackageReader();
         var faces = references
             .Where(reference => !IsHiddenForProjection(reference, projection))
             .Select(reference => (Reference: reference, Profile:
@@ -92,7 +93,8 @@ public sealed class MorphFaceCatalogService
                 item.Profile?.GetExportTagColor() ?? "#66717D",
                 item.Profile?.Key ?? "custom")
             {
-                SupportsMorphRonExport = RonNpcDonorResolver.SupportsMorphRonExport(item.Profile, item.Reference.BaseHeadPath)
+                SupportsMorphRonExport = RonNpcDonorResolver.SupportsMorphRonExport(item.Profile,
+                    item.Reference.BaseHeadPath, fullPath, item.Reference.FacePath, reader)
             })
             .OrderBy(face => face.DisplayName, ExplorerNaturalStringComparer.Instance)
             .ThenBy(face => face.InstancedPath, ExplorerNaturalStringComparer.Instance)

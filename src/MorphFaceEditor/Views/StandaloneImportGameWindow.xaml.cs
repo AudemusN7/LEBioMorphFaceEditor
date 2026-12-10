@@ -59,11 +59,9 @@ public partial class StandaloneImportGameWindow : Window
         var previous = SelectedNpcArchetype;
         var game = TargetGameSelector.SelectedGame;
         var resolver = new RonNpcDonorResolver(MorphFaceProfileRegistry.CreateDefault());
-        var options = game is { } selectedGame ? resolver.Archetypes(selectedGame)
-            .Where(option => option.Key is not "BAF").ToArray() : [];
-        // TUF has no vanilla donor. Offer it only when the installed catalogue
-        // can supply the same native face used by the ordinary workspace builder.
-        ArchetypeBox.ItemsSource = options.Where(option => option.Key != "TUF").ToArray();
+        var options = game is { } selectedGame ? resolver.Archetypes(selectedGame) : [];
+        // The authored female heads require an installed native donor.
+        ArchetypeBox.ItemsSource = options.Where(option => option.Key is not ("TUF" or "BAF")).ToArray();
         ArchetypeBox.SelectedValue = previous;
         if (ArchetypeBox.SelectedIndex < 0) ArchetypeBox.SelectedIndex = 0;
         if (game is { } targetGame && _textureCatalog is not null)
@@ -72,12 +70,19 @@ public partial class StandaloneImportGameWindow : Window
             if (TargetGameSelector.SelectedGame != game) return;
             if (catalog.IsAvailable)
             {
-                try
+                bool IsAvailable(RonNpcArchetypeOption option)
                 {
-                    resolver.Resolve(targetGame, "TUF", catalog.MorphFaceTemplates, catalog.OfficialPackagePaths);
-                    ArchetypeBox.ItemsSource = options;
+                    if (option.Key is not ("TUF" or "BAF")) return true;
+                    try
+                    {
+                        resolver.Resolve(targetGame, option.Key, catalog.MorphFaceTemplates, catalog.OfficialPackagePaths);
+                        return true;
+                    }
+                    catch (InvalidDataException) { return false; }
                 }
-                catch (InvalidDataException) { /* The normal missing-donor case. */ }
+                var available = await Task.Run(() => options.Where(IsAvailable).ToArray());
+                if (TargetGameSelector.SelectedGame != game) return;
+                ArchetypeBox.ItemsSource = available;
             }
         }
         ArchetypeBox.SelectedValue = previous;

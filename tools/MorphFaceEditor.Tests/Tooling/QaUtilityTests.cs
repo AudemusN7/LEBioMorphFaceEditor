@@ -19,6 +19,7 @@ internal static class QaUtilityTests
         new("QA roll batches retain early and final failures", () => BatchResults().GetAwaiter().GetResult()),
         new("QA coverage streams reproduce filtered cases and vary donors", Selection),
         new("QA TUF matrix matches Turian workflow coverage", TufMatrixParity),
+        new("QA BAF matrix covers native and cross-game RON", BafRonMatrix),
         new("QA Player conversion matrix includes native and baked mixed-edit stress", PlayerConversionMatrix),
         new("QA Player conversion selects productive seeded donors", PlayerConversionDonors),
         new("QA native save values compare separately from preserved source ordering", NativeSaveOrdering),
@@ -132,6 +133,16 @@ internal static class QaUtilityTests
         foreach (var game in new[] { "le1", "le2" })
             TestAssert.True(ids.Contains($"ron-cross-game/{game}-tur") && ids.Contains($"ron-cross-game/{game}-tuf"),
                 $"Missing TUR or TUF cross-game RON coverage for {game}.");
+    }
+
+    private static void BafRonMatrix()
+    {
+        var ids = QaCases.All.Select(value => value.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var game in new[] { "le1", "le2", "le3" })
+            foreach (var group in new[] { "ron-full", "ron-morph" })
+                TestAssert.True(ids.Contains($"{group}/{game}-baf"), $"Missing BAF {group} for {game}.");
+        foreach (var game in new[] { "le1", "le2" })
+            TestAssert.True(ids.Contains($"ron-cross-game/{game}-baf"), $"Missing BAF cross-game RON for {game}.");
     }
 
     private static void ClipboardRefusal() => WpfTestDispatcher.Invoke(() =>

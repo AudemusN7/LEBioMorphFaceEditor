@@ -41,6 +41,24 @@ The source packages used to produce the embedded data aren't included in this re
 
 `material-metadata` uses the accepted JSON as its manifest, reading its exact GUID/name identities from effective official packages and compiled shaders. Manifest membership, source paths and optional `compiledDefaults` are reviewed inputs.
 
+### Regenerate the BAF bundles
+
+Use the approved local fixtures `fixtures/Global Morphs/BAF/BAF LE1.pcc`, `BAF LE2.pcc` and `BAF LE3.pcc`. Each contains `BIOG_BAT_HED_PROMorph_R.PROBase.BAF_BaseMorphSet` with **43 targets**, bound to `BAF_HED_PROMorph_MDL`. Use the package for the corresponding game. LOD0 and LOD1 each have 3,667 vertices. LOD2 has 3,666 in LE1 and 564 in LE2 and LE3.
+
+```powershell
+$output = 'artifacts/BAF-bundle-rebuild'
+New-Item -ItemType Directory -Force $output | Out-Null
+foreach ($game in 'LE1', 'LE2', 'LE3') {
+    dotnet run --project tools/MorphFaceEditor.DataCompiler -c Release -- compile `
+        "fixtures/Global Morphs/BAF/BAF $game.pcc" `
+        'BIOG_BAT_HED_PROMorph_R.PROBase.BAF_BaseMorphSet' `
+        "$output/$game.BAF_BaseMorphSet.mft.br"
+    if ($LASTEXITCODE -ne 0) { throw "BAF bundle compilation failed for $game" }
+}
+```
+
+Confirm the compiler reports 43 targets for each game and compare the regenerated files with the embedded bundles in `src/MorphFaceEditor.Core/Assets/MorphTargets`. Keep the approved PCCs as local fixtures. The editor ships the derived `.mft.br` files.
+
 ## Corpus layout
 
 The corpus commands require a separately supplied collection of packages. `corpus-audit` expects nine top-level PCCs whose names contain `GlobalMorphs`, plus `TUF/LE1 TUF.pcc`, `TUF/LE2 TUF.pcc` and `TUF/LE3 TUF.pcc`. Reconciliation and conversion use the named native packages `LE1 GlobalMorphs.pcc`, `LE2 GlobalMorphs.pcc` and `LE3 GlobalMorphs.pcc`, and directional packages such as `LE1 to LE2 GlobalMorphs.pcc`. Reconciliation also requires the installed official LE1, LE2 and LE3 iconic human head packages: it derives texture identity mappings from corresponding local exports and uniquely matching parameters on their used LOD0 materials. The material oracle uses the three native packages and three TUF packages.

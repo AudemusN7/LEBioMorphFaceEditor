@@ -271,10 +271,10 @@ public static class MorphFaceProfileFeatures
             "salarian" => !SalarianHiddenFeatures.Contains(name),
             "turian" => !TurianMetadataOnlyFeatures.Contains(name),
             "female-turian" => FemaleTurianTargetNames.Contains(name),
-            "batarian" => !BatarianMetadataOnlyFeatures.Contains(name) &&
+            "batarian" or "female-batarian" => !BatarianMetadataOnlyFeatures.Contains(name) &&
                           !name.Equals("teeth_correction", StringComparison.OrdinalIgnoreCase),
             "krogan" => !KroganMetadataOnlyFeatures.Contains(name),
-            "female-batarian" or "vorcha" or "detached-mesh" => false,
+            "vorcha" or "detached-mesh" => false,
             _ => true
         };
 

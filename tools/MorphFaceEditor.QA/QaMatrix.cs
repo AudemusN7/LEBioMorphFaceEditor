@@ -105,7 +105,7 @@ internal static partial class QaCases
             Add("ron-morph", "Morph-only RON export/import/save/reopen, or explicit unsupported capability", face, c => RonRoundTrip(c, true));
             if (!face.IsPlayer)
                 Add("donor-sweep", "Every eligible corpus donor: load/export/reopen/value preservation", face, DonorSweep);
-            if (face.Game is MorphFaceGame.LE1 or MorphFaceGame.LE2 && face.Family is not "ALN" and not "BAF")
+            if (face.Game is MorphFaceGame.LE1 or MorphFaceGame.LE2 && face.Family != "ALN")
             {
                 var target = face.Game == MorphFaceGame.LE1 ? MorphFaceGame.LE2 : MorphFaceGame.LE1;
                 Add("ron-cross-game", "Full RON between compatible LE1/LE2 games", face, c => CrossGameRon(c, target));

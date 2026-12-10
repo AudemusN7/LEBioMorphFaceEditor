@@ -16,6 +16,8 @@ public sealed record MorphFaceProfile(
     public string Archetype => HeadProfileIdentity.SuffixFromProfileKey(Key)!;
     public string? TargetSetName { get; init; }
     public bool IgnoresAuthoredGeometry { get; init; }
+    public string? RequiredBaseMeshFingerprint { get; init; }
+    public bool AllowsInstalledModDonor => Archetype is "female-turian" or "female-batarian";
     public Func<string?, string?> GeometryEditBlockReason { get; init; } = _ => null;
 }
 
@@ -43,9 +45,16 @@ public sealed class MorphFaceProfileRegistry
 
     public IReadOnlyList<MorphFaceProfile> Profiles => _profiles;
 
-    public MorphFaceProfile? Find(MorphFaceGame game, string facePath, string? baseHeadPath) =>
-        _profiles.FirstOrDefault(profile =>
+    public MorphFaceProfile? Find(MorphFaceGame game, string facePath, string? baseHeadPath)
+    {
+        var matched = _profiles.FirstOrDefault(profile =>
             profile.Game == game && profile.Matches(facePath, baseHeadPath));
+        // Legacy BAF meshes carry inherited BAT feature rows, bakes and bones.
+        return matched is { Archetype: "female-batarian" } &&
+               matched.GeometryEditBlockReason(baseHeadPath) is not null
+            ? matched with { IgnoresAuthoredGeometry = true }
+            : matched;
+    }
 
     public MorphFaceProfileResolution? Resolve(
         MorphFaceGame game,
@@ -295,9 +304,16 @@ public sealed class MorphFaceProfileRegistry
             Key = $"{game.ToString().ToLowerInvariant()}-female-batarian",
             ExportTag = "[BAF]",
             Matches = MatchesFemaleBatarian,
-            IgnoresAuthoredGeometry = true,
-            GeometryEditBlockReason = _ =>
-                "Female Batarian morph, bone, and baked LOD data contains inherited male Batarian payloads and is intentionally ignored. Material editing remains available."
+            TargetSetName = "BAF_BaseMorphSet",
+            RequiredBaseMeshFingerprint = game switch
+            {
+                MorphFaceGame.LE1 => "8E7015647D4A480917BCA75BF95CF79338A1363AA8F5C2ED2FFBC2A024A5B7C2",
+                MorphFaceGame.LE2 => "4EAD7D7268C55925E0587AE73FCC33CD0CC2D0275B31EFC58CF32007EA4AA916",
+                MorphFaceGame.LE3 => "D13524BC92194EAD04F2F30F4A5DD105BF203866C9E5347275CB4AAFF8682B21",
+                _ => throw new ArgumentOutOfRangeException(nameof(game))
+            },
+            GeometryEditBlockReason = path => IsMeshLeaf(path, "BAF_HED_PROMorph_MDL") ? null :
+                "This Female Batarian uses the legacy head with inherited male Batarian geometry. Material editing remains available."
         };
 
     private static bool MatchesFemaleBatarian(string facePath, string? baseHeadPath)
@@ -305,11 +321,15 @@ public sealed class MorphFaceProfileRegistry
         if (!string.IsNullOrWhiteSpace(baseHeadPath))
         {
             return HeadProfileIdentity.InferSuffix(baseHeadPath) == "female-batarian" &&
-                   baseHeadPath.Contains("BAF_HED_PROBase_MDL", StringComparison.OrdinalIgnoreCase);
+                   (baseHeadPath.Contains("BAF_HED_PROBase_MDL", StringComparison.OrdinalIgnoreCase) ||
+                    IsMeshLeaf(baseHeadPath, "BAF_HED_PROMorph_MDL"));
         }
         return facePath.StartsWith("BAF.", StringComparison.OrdinalIgnoreCase) ||
                facePath.StartsWith("Female Batarian.", StringComparison.OrdinalIgnoreCase);
     }
+
+    private static bool IsMeshLeaf(string? path, string leaf) => path is not null &&
+        path.AsSpan(path.LastIndexOf('.') + 1).Equals(leaf, StringComparison.OrdinalIgnoreCase);
 
     private static bool MatchesBatarian(string facePath, string? baseHeadPath)
     {

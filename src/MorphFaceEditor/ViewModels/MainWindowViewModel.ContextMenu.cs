@@ -287,7 +287,8 @@ public sealed partial class MainWindowViewModel
         Status = Loc.Format("loc_Shell_Status_CopyingMorphDataFrom", source.DisplayName);
         try
         {
-            if (source.ProfileKey.EndsWith("-female-turian", StringComparison.OrdinalIgnoreCase))
+            if (source.ProfileKey.EndsWith("-female-turian", StringComparison.OrdinalIgnoreCase) ||
+                source.ProfileKey.EndsWith("-female-batarian", StringComparison.OrdinalIgnoreCase))
             {
                 var editable = IsLoaded(source) && Editor is not null
                     ? Editor.CanEditMorphFeatures

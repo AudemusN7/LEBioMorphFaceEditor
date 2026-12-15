@@ -179,7 +179,7 @@ public sealed class MorphFaceConversionService(
             ? StandalonePlayerMorphImportService.ResolveInstalledSeed(request.TargetGame)
             : request.CreateNewPackage
             ? string.IsNullOrWhiteSpace(request.TemplatePackagePath)
-                ? FindAutomaticTemplatePath(targetProfile, targetCatalog.MorphFaceTemplates)
+                ? FindAutomaticTemplatePath(reader, targetProfile, targetCatalog.MorphFaceTemplates)
                 : RequirePackage(request.TemplatePackagePath, "template")
             : RequirePackage(destinationPath, "destination");
 
@@ -362,6 +362,7 @@ public sealed class MorphFaceConversionService(
     }
 
     private string FindAutomaticTemplatePath(
+        MorphFacePackageReader reader,
         MorphFaceProfile profile,
         IReadOnlyList<MorphFaceTemplateCandidate> candidates)
     {
@@ -369,7 +370,9 @@ public sealed class MorphFaceConversionService(
             (candidate.Origin != TextureCatalogOrigin.Mod || profile.AllowsInstalledModDonor) &&
             profiles.Find(profile.Game, candidate.FacePath, candidate.BaseHeadPath)?.Key == profile.Key &&
             (profile.IgnoresAuthoredGeometry || profile.GeometryEditBlockReason(candidate.BaseHeadPath) is null) &&
-            File.Exists(candidate.PackagePath));
+            File.Exists(candidate.PackagePath) &&
+            (profile.RequiredBaseMeshFingerprint is null || RonNpcDonorResolver.SupportsMorphRonExport(
+                profile, candidate.BaseHeadPath, candidate.PackagePath, candidate.FacePath, reader)));
         if (match is null)
         {
             throw Loc.Error(new InvalidOperationException(

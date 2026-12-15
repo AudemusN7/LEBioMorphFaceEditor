@@ -68,9 +68,10 @@ public sealed class RonNpcDonorResolver(MorphFaceProfileRegistry profiles)
         {
             return reader.MatchesMorphFaceBaseFingerprint(packagePath, facePath, expected);
         }
-        catch (Exception exception) when (exception is IOException or InvalidDataException or NotSupportedException or ArgumentException)
+        catch (Exception exception) when (exception is IOException or InvalidDataException or NotSupportedException
+                                          or ArgumentException or KeyNotFoundException)
         {
-            // Missing or unreadable geometry must not hide the face from material workflows.
+            // A mod update can remove an indexed face. Skip that donor and keep looking.
             return false;
         }
     }

@@ -212,13 +212,17 @@ internal static class UiProfileTests
                 var reference = MorphFaceReferenceInspector.Inspect(path).Single(f => f.FacePath == facePath);
                 return new(path, reference.FaceUIndex, facePath, reference.BaseHeadPath, priority, TextureCatalogOrigin.Mod);
             }
-            var candidates = new[] { Candidate(wrong, 20), Candidate(legacy, 19), Candidate(valid, 10) };
-            var resolver = new RonNpcDonorResolver(MorphFaceProfileRegistry.CreateDefault());
+            var changed = Candidate(wrong, 20);
+            var stale = changed with { FacePath = "BAF.RemovedByUpdate", ExportUIndex = 1 };
+            var candidates = new[] { stale, changed, Candidate(legacy, 19), Candidate(valid, 10) };
+            var profiles = MorphFaceProfileRegistry.CreateDefault();
+            var resolver = new RonNpcDonorResolver(profiles);
             TestAssert.Equal(valid, resolver.Resolve(game, "BAF", candidates, []).PackagePath);
+            TestAssert.Equal(wrong, resolver.ResolveMaterialDefault(game, "le2-female-batarian", [changed], [])!.PackagePath);
             var catalog = new TextureCatalogService(store);
             async Task CheckChooser(bool includeVerified)
             {
-                var choices = includeVerified ? candidates : candidates[..2];
+                var choices = includeVerified ? candidates : candidates[..^1];
                 store.WriteModsAtomic(snapshot with { MorphFaceTemplates = choices, MountedPackagePaths = choices.Select(c => c.PackagePath).ToArray() });
                 var window = new MorphFaceEditor.Views.StandaloneImportGameWindow(newNpcMode: true, textureCatalog: new TextureCatalogService(store));
                 try
@@ -229,6 +233,8 @@ internal static class UiProfileTests
                         .Invoke(window, null)!;
                     var box = (System.Windows.Controls.ComboBox)window.FindName("ArchetypeBox");
                     TestAssert.Equal(includeVerified, box.Items.Cast<RonNpcArchetypeOption>().Any(o => o.Key == "BAF"));
+                    TestAssert.True(box.Items.Cast<RonNpcArchetypeOption>().Any(o => o.Key == "HMM"),
+                        "A stale BAF entry hid unrelated archetypes.");
                 }
                 finally { window.Close(); }
             }
@@ -240,6 +246,28 @@ internal static class UiProfileTests
             await ((AsyncRelayCommand)npc.NewNpcMorphCommand).ExecuteAsync();
             TestAssert.True(!npc.HasError && npc.Editor is { CanEditMorphFeatures: true, CanEditBones: true },
                 npc.ErrorMessage ?? "BAF New NPC did not open an editable face.");
+
+            var ron = Path.Combine(directory, "Features.ron");
+            dialogs.RonExportPath = ron;
+            npc.Editor!.Features.Single(f => f.Name == "eyes_Back").Value = 0.5f;
+            await ((AsyncRelayCommand)npc.ExportMorphFeaturesRonCommand).ExecuteAsync();
+            TestAssert.True(!npc.HasError && File.Exists(ron), npc.ErrorMessage ?? "BAF features export failed.");
+            using var importReader = new MorphFacePackageReader();
+            using var imported = CreateMainWindowViewModel(importReader, new StubEditorDialogs { StandaloneGameChoiceResult = game }, catalog);
+            await imported.OpenDroppedFileAsync(ron);
+            TestAssert.True(!imported.HasError && imported.Editor is { CanEditMorphFeatures: true },
+                imported.ErrorMessage ?? "Features-only RON did not use the verified donor.");
+            TestAssert.Equal(0.5f, imported.Editor!.CreateDraft().GetFeatureOffset("eyes_Back"));
+
+            var le1 = PackageTestFixtures.FixturePath(Path.Combine("BAF", "BAF LE1.pcc"));
+            if (!File.Exists(le1)) throw new TestPartialException("Missing LE1 BAF source for automatic conversion.");
+            store.WriteAtomic(snapshot with { Game = MorphFaceGame.LE1 });
+            var conversion = new MorphFaceConversionService(profiles, new MorphTargetCatalog(), new MorphFacePackageContextService(), catalog);
+            var converted = conversion.Convert(new(le1, facePath, game, Path.Combine(directory, "Converted.pcc"), true, null));
+            using var convertedReader = new MorphFacePackageReader();
+            var reopened = convertedReader.Load(converted.SaveResult.PackagePath, converted.SaveResult.FaceInstancedPath, decodeTextures: false);
+            TestAssert.True(convertedReader.GetGeometryEditBlockReason(profiles.Require(game, facePath, reopened.BaseHead.Source.InstancedPath),
+                reopened.BaseHead) is null, "Automatic conversion did not use the verified donor.");
         }
         finally { Directory.Delete(directory, recursive: true); }
     }), TimeSpan.FromMinutes(2));

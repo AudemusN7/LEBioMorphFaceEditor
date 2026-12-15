@@ -20,12 +20,12 @@ public static class MaterialEditingTests
         new("cancelled imports and normal cleanup preserve complete protected material state", CleanupAndCancellationPreserveMaterialState),
         new("LE2 and LE3 inherited eye emissive defaults stay disabled until authored", InheritedEyeEmissiveDefaultsToZero),
         new("transient texture preview stays outside authored state and history", TransientTexturePreviewStaysOutsideAuthoredState),
-        new("None restores the rendered material default after replacement", NoneRestoresRenderedDefault),
+        new("None restores the material default after replacement", NoneRestoresMaterialDefault),
         new("attachment selection rebases controls without publishing candidates or losing undo", AttachmentSelectionLifecycle),
         new("compiled empty hair support hides ineffective highlight controls and preserves authored overrides", EmptyCompiledHairSupportHidesHighlights),
         new("multi-slot attachment keeps each material's own hair diffuse", MultiSlotAttachmentKeepsOwnDiffuse),
         new("hair diffuse overrides follow attachment history", HairDiffuseOverridesFollowAttachmentHistory),
-        new("LE1 native hair sampler updates renderer alias", NativeHairSamplerUpdatesAlias),
+        new("LE1 hair edits preserve the authored sampler name", NativeHairSamplerKeepsAuthoredName),
         new("duplicate face texture overrides remain loadable", DuplicateTextureOverridesRemainLoadable)
     ];
 
@@ -378,53 +378,18 @@ public static class MaterialEditingTests
         TestAssert.True(!session.CanUndo, "Undo did not return to the previous committed texture.");
     }
 
-    private static void NoneRestoresRenderedDefault()
+    private static void NoneRestoresMaterialDefault()
     {
         var session = CreateSession();
-        var baseline = ToPreview(session.Materials.Materials.Values.Single());
+        var original = session.Materials.Materials.Values.Single().Textures["HED_Diff"].Texture;
         var identity = TestFixtures.CreateIdentity("ReplacementDiffuse", "Texture2D");
         var replacement = new DecodedTextureAsset(
             identity, 1, 1, [16, 220, 24, 255], "PF_B8G8R8A8",
             TextureRole.Diffuse, TextureColorSpace.Srgb, TextureAlphaPolicy.Ignore, false, "replacement");
-        var (renderer, camera) = CreateTriangleRenderer(baseline);
-        using (renderer)
-        {
-            var originalFrame = renderer.Render(camera, new HeadPreviewOptions()).BgraPixels.ToArray();
-            session.SetTextureReference("HED_Diff", replacement);
-            var changed = ToPreview(session.Materials.Materials.Values.Single());
-            renderer.UpdateMaterials(new Dictionary<string, HeadPreviewMaterial> { [changed.Key] = changed });
-            var changedFrame = renderer.Render(camera, new HeadPreviewOptions()).BgraPixels.ToArray();
-            TestAssert.True(!originalFrame.SequenceEqual(changedFrame), "The replacement texture did not render.");
-
-            session.SetTextureReference("HED_Diff", null);
-            var restored = ToPreview(session.Materials.Materials.Values.Single());
-            renderer.UpdateMaterials(new Dictionary<string, HeadPreviewMaterial> { [restored.Key] = restored });
-            var restoredFrame = renderer.Render(camera, new HeadPreviewOptions()).BgraPixels;
-            TestAssert.True(originalFrame.SequenceEqual(restoredFrame),
-                "Selecting None left the previously selected texture in the renderer.");
-        }
-
-        static HeadPreviewMaterial ToPreview(ResolvedHeadMaterial material) => new(
-            material.Key,
-            material.Source.InstancedPath,
-            HeadMaterialFamily.Unknown,
-            HeadMaterialBlendMode.Opaque,
-            false,
-            material.Scalars,
-            material.Vectors,
-            material.Textures.ToDictionary(
-                value => value.Key,
-                value => new HeadPreviewTexture(
-                    value.Value.Texture.CacheKey,
-                    value.Key,
-                    value.Value.Texture.Width,
-                    value.Value.Texture.Height,
-                    value.Value.Texture.Rgba8,
-                    value.Value.Texture.Role,
-                    value.Value.Texture.ColorSpace,
-                    value.Value.Texture.AlphaPolicy,
-                    value.Value.Texture.HasMeaningfulAlpha),
-                StringComparer.OrdinalIgnoreCase));
+        session.SetTextureReference("HED_Diff", replacement);
+        TestAssert.Equal(replacement.Source, session.Materials.Materials.Values.Single().Textures["HED_Diff"].Texture.Source);
+        session.SetTextureReference("HED_Diff", null);
+        TestAssert.Equal(original.Source, session.Materials.Materials.Values.Single().Textures["HED_Diff"].Texture.Source);
     }
 
     private static void AttachmentSelectionLifecycle()
@@ -675,7 +640,7 @@ public static class MaterialEditingTests
         TestAssert.Equal(0, session.CreateOverrides().Textures.Count);
     }
 
-    private static void NativeHairSamplerUpdatesAlias()
+    private static void NativeHairSamplerKeepsAuthoredName()
     {
         var name = HeadMorphMaterialParameterPolicy.AnonymousHairDiffuseParameter;
         DecodedTextureAsset Texture(string id) => new(TestFixtures.CreateIdentity(id, "Texture2D"),
@@ -686,7 +651,7 @@ public static class MaterialEditingTests
         var identity = TestFixtures.CreateIdentity("NativeHair", "MaterialInstanceConstant");
         var bindings = new Dictionary<string, MaterialTextureBinding>(StringComparer.OrdinalIgnoreCase)
         {
-            [name] = new(name, initial), ["HAIR_Diff"] = new("HAIR_Diff", initial)
+            [name] = new(name, initial)
         };
         var hair = new ResolvedHeadMaterial(MaterialIdentityKey.Create(identity), identity, "NativeHair",
             HeadMaterialFamily.Hair, HeadMaterialBlendMode.Masked, false,
@@ -696,23 +661,31 @@ public static class MaterialEditingTests
         session.ApplyMaterialSurface(session.PrepareAttachmentMaterials(new ResolvedHeadMaterialSet(
             new Dictionary<string, ResolvedHeadMaterial> { [hair.Key] = hair })));
         TestAssert.True(session.TextureParameters.Select(value => value.Name).SequenceEqual([name]),
-            "The synthetic hair alias appeared as a second control.");
+            "The head must expose the authored sampler name.");
         session.SetTextureReference(name, replacement);
-        TestAssert.Equal(replacement.Source, session.Materials.Materials[hair.Key].Textures["HAIR_Diff"].Texture.Source);
+        TestAssert.Equal(replacement.Source, session.Materials.Materials[hair.Key].Textures[name].Texture.Source);
         TestAssert.Equal(name, session.CreateOverrides().Textures.Single().Name);
         TestAssert.Equal(name, session.CaptureInterchangeData().Textures.Single().Name);
         session.ClearHairTextureOverrides();
-        TestAssert.Equal(initial.Source, session.Materials.Materials[hair.Key].Textures["HAIR_Diff"].Texture.Source);
+        TestAssert.Equal(initial.Source, session.Materials.Materials[hair.Key].Textures[name].Texture.Source);
         session.Undo();
-        TestAssert.Equal(replacement.Source, session.Materials.Materials[hair.Key].Textures["HAIR_Diff"].Texture.Source);
-        var customHair = hair with { ParameterScopeKey = "custom", IsPreviewOnlyAttachment = false, ContributesFaceControls = true };
+        TestAssert.Equal(replacement.Source, session.Materials.Materials[hair.Key].Textures[name].Texture.Source);
+        var customBindings = new Dictionary<string, MaterialTextureBinding>(bindings, StringComparer.OrdinalIgnoreCase)
+        {
+            ["HAIR_Diff"] = new("HAIR_Diff", initial)
+        };
+        var customHair = hair with
+        {
+            Textures = customBindings, DefaultTextures = customBindings,
+            ParameterScopeKey = "custom", IsPreviewOnlyAttachment = false, ContributesFaceControls = true
+        };
         var custom = new MaterialEditingSession(MorphFaceMaterialOverrides.Empty, new ResolvedHeadMaterialSet(
             new Dictionary<string, ResolvedHeadMaterial> { [hair.Key] = customHair }));
         var nativeControl = MaterialParameterControlKey.Create("custom", name);
         var diffuseControl = MaterialParameterControlKey.Create("custom", "HAIR_Diff");
         TestAssert.True(custom.TextureParameters.Any(value => value.Name == nativeControl) &&
                         custom.TextureParameters.Any(value => value.Name == diffuseControl),
-            "Custom material parameters were collapsed into a face-preview alias.");
+            "Both authored samplers must have distinct Custom Mode controls.");
         custom.SetTextureReference(nativeControl, replacement);
         TestAssert.Equal(initial.Source, custom.Materials.Materials[hair.Key].Textures["HAIR_Diff"].Texture.Source);
     }

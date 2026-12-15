@@ -24,7 +24,10 @@ public enum MorphMeshFormat
 public sealed record MorphMeshExportResult(
     MorphMeshFormat Format,
     IReadOnlyList<string> ProducedFiles,
-    string ToolOutput);
+    string ToolOutput)
+{
+    public IReadOnlyList<string> IncompleteMaterials { get; init; } = [];
+}
 
 /// <summary>
 /// Owns external mesh interchange: LEC/UModel export and position-only parsing
@@ -59,8 +62,23 @@ public sealed class MorphFaceInterchangeService
             var head = await ExportHeadMeshAsync(packagePath, facePath, stagingDirectory, format, cancellationToken);
             var files = head.ProducedFiles.ToList();
             var textureCache = new Dictionary<string, string>(StringComparer.Ordinal);
-            if (includeTextures)
-                AddMaterials(facePath.Split('.').Last(), loaded.BaseHead, head.ProducedFiles, loaded, format, files, textureCache);
+            var incompleteMaterials = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            void AddMaterials(string meshName, SkeletalMeshAsset mesh, IReadOnlyList<string> meshFiles)
+            {
+                if (!includeTextures) return;
+                try
+                {
+                    files.AddRange(MorphMeshMaterialExporter.Write(meshName, mesh, loaded.Materials, meshFiles,
+                        format, textureCache, loaded.Game, incompleteMaterials));
+                }
+                catch (Exception exception) when (UserFacingMessage.FromException(exception) is null)
+                {
+                    throw UserFacingMessage.CreateError("loc_MeshExport_MaterialsFailed", exception.ToString());
+                }
+            }
+
+            AddMaterials(facePath.Split('.').Last(), loaded.BaseHead, head.ProducedFiles);
 
             var attachments = new List<(string Role, SkeletalMeshAsset Mesh)>();
             if (loaded.HairMesh is { } hair) attachments.Add(("Hair", hair));
@@ -73,30 +91,16 @@ public sealed class MorphFaceInterchangeService
                 var pose = loaded.UsesNativeAttachmentBindPose ? [] : loaded.Document.FinalSkeleton;
                 var attachment = await ExportAttachmentAsync(mesh, pose, directory, meshName, format, cancellationToken);
                 files.AddRange(attachment);
-                if (includeTextures) AddMaterials(meshName, mesh, attachment, loaded, format, files, textureCache);
+                AddMaterials(meshName, mesh, attachment);
             }
             cancellationToken.ThrowIfCancellationRequested();
             return new MorphMeshExportResult(format,
-                PublishMeshFiles(files, stagingDirectory, outputDirectory, cancellationToken), head.ToolOutput);
+                PublishMeshFiles(files, stagingDirectory, outputDirectory, cancellationToken), head.ToolOutput)
+            { IncompleteMaterials = incompleteMaterials.ToArray() };
         }
         finally
         {
             if (Directory.Exists(stagingDirectory)) Directory.Delete(stagingDirectory, recursive: true);
-        }
-    }
-
-    private static void AddMaterials(string meshName, SkeletalMeshAsset mesh, IReadOnlyList<string> meshFiles,
-        LoadedMorphFace loaded, MorphMeshFormat format, ICollection<string> files, Dictionary<string, string> textureCache)
-    {
-        try
-        {
-            foreach (var file in MorphMeshMaterialExporter.Write(meshName,
-                         mesh, loaded.Materials, meshFiles, format, textureCache, loaded.Game))
-                files.Add(file);
-        }
-        catch (Exception exception) when (UserFacingMessage.FromException(exception) is null)
-        {
-            throw UserFacingMessage.CreateError("loc_MeshExport_MaterialsFailed", exception.ToString());
         }
     }
 

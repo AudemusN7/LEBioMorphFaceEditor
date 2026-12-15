@@ -33,6 +33,10 @@ internal static class UiWorkspaceTests
         new("PCC Save As retains staged faces on failure and adopts the successful copy", PccSaveAsAdoptsSuccessfulCopy),
         new("additional Player imports and face switches retain both edited drafts", AdditionalPlayerImportsRetainStagedEdits),
         new("cancelled or failed career deletion retains source and pending edits", CareerDeletionPreservesStateOnFailure),
+        new("career alignment initializes the viewport and cosmetic surgery hides the bar", CareerAlignmentPreview),
+        new("LE2 career opens and retains None accessory slots through Save As", CareerEmptyAccessorySlots),
+        new("imported legacy Ashley hair survives career Save and Save As (LE1)", () => CareerImportedAshleyHair(MorphFaceGame.LE1)),
+        new("imported legacy Ashley hair survives career Save and Save As (LE2)", () => CareerImportedAshleyHair(MorphFaceGame.LE2)),
         new("career saves preserve Unicode first names through the UI (LE1)", () => CareerUnicodeNameSave(MorphFaceGame.LE1)),
         new("career saves preserve Unicode first names through the UI (LE2)", () => CareerUnicodeNameSave(MorphFaceGame.LE2)),
         new("career saves preserve Unicode first names through the UI (LE3)", () => CareerUnicodeNameSave(MorphFaceGame.LE3))
@@ -155,9 +159,9 @@ internal static class UiWorkspaceTests
         var unused = oldPixels.Where(pair => !currentPixels.ContainsKey(pair.Key)).Select(pair => pair.Value).ToArray();
         TestAssert.True(unused.Length > 0, "The fixture must also exercise textures no longer used by the new face.");
         await Task.Run(static () => GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true));
-        TestAssert.True(!retiredEditor.IsAlive && retired.Packages.All(reference => !reference.IsAlive) &&
-                        unused.All(reference => !reference.IsAlive),
-            "The retired archetype still owns an editor, donor PCCs or unused texture pixels.");
+        TestAssert.True(!retiredEditor.IsAlive, "The retired archetype still owns an editor.");
+        TestAssert.True(retired.Packages.All(reference => !reference.IsAlive), "The retired archetype still owns donor PCCs.");
+        TestAssert.True(unused.All(reference => !reference.IsAlive), "The retired archetype still owns unused texture pixels.");
         shell.Editor!.Material.Scalars.First().Value += 0.125f;
         TestAssert.True(shell.Editor.IsDirty && shell.Editor.UndoCommand.CanExecute(null),
             "The new editor lost material editing or Undo after cache cleanup.");
@@ -542,13 +546,30 @@ internal static class UiWorkspaceTests
                 var dialogs = new StubEditorDialogs { StandaloneGameChoiceResult = game,
                     StandaloneNameChoiceResult = "MFE_RonSource", RonExportPath = exported };
                 using var shell = CreateMainWindowViewModel(reader, dialogs);
+                MorphFaceEditor.Rendering.HeadPreviewScene? preview = null;
+                MorphFaceEditor.Rendering.HeadPreviewMaterialUpdate? materialUpdate = null;
+                shell.PreviewSceneReady += (scene, _) => preview = scene;
+                shell.PreviewMaterialReady += update => materialUpdate = update;
                 await shell.OpenDroppedFileAsync(source);
                 TestAssert.True(!shell.HasError && shell.Editor is not null, shell.ErrorMessage ?? "Player source did not open.");
+                TestAssert.True(shell.CanPreviewAlignmentScars, "The LE2 Player head did not expose alignment preview.");
+                TestAssert.Equal(50, shell.PreviewRenegadePercent);
+                var initialEye = preview!.Meshes.First().Sections.First(section => section.Material.Family == HeadMaterialFamily.Eyes).Material;
+                var oldTexture = initialEye.Textures[PlayerAlignmentScarPreview.Eyes].Key;
+                var originalDraft = shell.Editor!.CreateDraft();
+                shell.PreviewRenegadePercent = 75;
+                TestAssert.True(materialUpdate is not null &&
+                    materialUpdate.Materials[initialEye.Key].Textures[PlayerAlignmentScarPreview.Eyes].Key != oldTexture,
+                    "Moving the alignment bar did not publish the new eye texture.");
+                TestAssert.True(!shell.Editor.IsDirty && !shell.Editor.UndoCommand.CanExecute(null) &&
+                    MorphFaceEditorStateComparer.Equals(originalDraft, shell.Editor.CreateDraft()),
+                    "Changing alignment preview edited the Player head or its undo history.");
                 TestAssert.Equal(1, shell.Faces.Count);
                 var sourceFace = shell.LoadedFacePath!;
                 dialogs.StandaloneNameChoiceResult = "MFE_AdditionalPlayer";
                 await shell.OpenDroppedFileAsync(source);
                 TestAssert.True(!shell.HasError && shell.Editor is not null, shell.ErrorMessage ?? "Additional Player import failed.");
+                TestAssert.Equal(50, shell.PreviewRenegadePercent);
                 var addedFace = shell.LoadedFacePath!;
                 TestAssert.True(sourceFace != addedFace && shell.Faces.Count == 2 &&
                     shell.Faces.Any(face => face.InstancedPath == sourceFace),
@@ -583,6 +604,151 @@ internal static class UiWorkspaceTests
             }
         }
         finally { Directory.Delete(directory, recursive: true); }
+    });
+
+    private static void CareerAlignmentPreview() => RunWithDispatcher(async () =>
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"MFE-CareerAlignment-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            using var reader = new MorphFacePackageReader();
+            using var expectedReader = new MorphFacePackageReader();
+            using var shell = CreateMainWindowViewModel(reader);
+            MorphFaceEditor.Rendering.HeadPreviewScene? scene = null;
+            MorphFaceEditor.Rendering.HeadPreviewMaterialUpdate? update = null;
+            shell.PreviewSceneReady += (value, _) => scene = value;
+            shell.PreviewMaterialReady += value => update = value;
+            foreach (var (game, surgery, stage) in new[]
+            {
+                (MorphFaceGame.LE2, -1, 5), (MorphFaceGame.LE2, 5978, 1),
+                (MorphFaceGame.LE3, 22642, 1), (MorphFaceGame.LE3, -1, 5)
+            })
+            {
+                var fixture = PcsavHeadMorphTests.Fixtures().Single(path =>
+                    Path.GetFileName(path).StartsWith(game.ToString(), StringComparison.Ordinal));
+                var source = Path.Combine(directory, $"{game}-{surgery}.pcsav");
+                var bytes = PcsavHeadMorphTests.CareerWithAlignment(fixture, 0, 900, 0, surgery);
+                File.WriteAllBytes(source, bytes);
+                scene = null;
+                await shell.OpenDroppedFileAsync(source);
+                TestAssert.True(scene is not null && shell.Editor is not null && !shell.HasError,
+                    shell.ErrorMessage ?? "The career preview did not open.");
+                TestAssert.Equal(surgery < 0, shell.CanPreviewAlignmentScars);
+                TestAssert.Equal((stage - 1) * 25, shell.PreviewRenegadePercent);
+
+                var eye = scene!.Meshes.First().Sections.First(section => section.Material.Family == HeadMaterialFamily.Eyes).Material;
+                var female = PcsavHeadMorphWorkspace.Open(fixture).Sex == StandalonePlayerSex.Female;
+                var family = female ? "HMF" : "HMM";
+                var packageName = $"BIOG_{family}_HED_Alignment";
+                var donor = InstalledGameAssetResolver.ResolvePackage(game, packageName + ".pcc");
+                var expected = expectedReader.LoadTexture(
+                        donor, $"{packageName}.Eye.{(female ? "HMF_" : "")}Eye_EmisScars_{stage:00}",
+                        new(PlayerAlignmentScarPreview.Eyes, "", "", MaterialParameterKind.Texture, HeadMaterialFamily.Eyes));
+                TestAssert.Equal(expected.CacheKey, eye.Textures[PlayerAlignmentScarPreview.Eyes].Key);
+
+                void AssertAuthoredExport()
+                {
+                    var export = shell.CaptureMeshExportSource(shell.SelectedFace!)!;
+                    foreach (var (key, authored) in shell.Editor!.Material.Materials.Materials)
+                    {
+                        var exported = export.Materials.Materials[key];
+                        foreach (var name in new[] { PlayerAlignmentScarPreview.Eyes, PlayerAlignmentScarPreview.Emissive,
+                                     PlayerAlignmentScarPreview.Normal })
+                            TestAssert.Equal(authored.Textures.GetValueOrDefault(name)?.Texture.CacheKey,
+                                exported.Textures.GetValueOrDefault(name)?.Texture.CacheKey);
+                        TestAssert.Equal(authored.Scalars.GetValueOrDefault(PlayerAlignmentScarPreview.EmissiveScalar),
+                            exported.Scalars.GetValueOrDefault(PlayerAlignmentScarPreview.EmissiveScalar));
+                    }
+                }
+                AssertAuthoredExport();
+                update = null;
+                shell.PreviewRenegadePercent = 50;
+                TestAssert.Equal(surgery < 0 ? 50 : 0, shell.PreviewRenegadePercent);
+                TestAssert.Equal(surgery < 0, update is not null);
+                AssertAuthoredExport();
+                TestAssert.True(bytes.SequenceEqual(File.ReadAllBytes(source)), "Alignment preview changed the career save.");
+                TestAssert.True(!shell.Editor!.IsDirty && !shell.Editor.UndoCommand.CanExecute(null),
+                    "Opening or adjusting alignment preview edited the career head.");
+            }
+
+            var le2Fixture = PcsavHeadMorphTests.Fixtures().Single(path => Path.GetFileName(path) == "LE2-Female-Custom.pcsav");
+            var defaultCareer = Path.Combine(Path.GetDirectoryName(le2Fixture)!, "LE2-Default.pcsav");
+            if (!File.Exists(defaultCareer)) return;
+            scene = null;
+            await shell.OpenDroppedFileAsync(defaultCareer);
+            TestAssert.True(scene is not null && shell.CanPreviewAlignmentScars && !shell.HasError,
+                shell.ErrorMessage ?? "The LE2 default career preview did not open.");
+            TestAssert.Equal(50, shell.PreviewRenegadePercent);
+        }
+        finally { Directory.Delete(directory, recursive: true); }
+    });
+
+    private static void CareerEmptyAccessorySlots() => RunWithDispatcher(async () =>
+    {
+        const string beret = "BIOG_HMF_HIR_PRO.Beret.HMF_HAT_Brt_MDL";
+        var fixture = PcsavHeadMorphWorkspace.Open(PcsavHeadMorphTests.Fixtures()
+            .Single(path => Path.GetFileName(path) == "LE2-Female-Custom.pcsav"));
+        var directory = Directory.CreateTempSubdirectory("MFE-EmptyAccessory-");
+        try
+        {
+            string[][] cases = [["None"], ["None", beret, "nOnE"]];
+            foreach (var slots in cases)
+            {
+                var source = Path.Combine(directory.FullName, $"Source-{slots.Length}.pcsav");
+                var copy = Path.Combine(directory.FullName, $"Copy-{slots.Length}.pcsav");
+                var bytes = fixture.ReplaceHead(fixture.Head with { AccessoryMeshes = slots });
+                File.WriteAllBytes(source, bytes);
+                using var reader = new MorphFacePackageReader();
+                var dialogs = new StubEditorDialogs { SaveAsPath = copy };
+                using var shell = CreateMainWindowViewModel(reader, dialogs);
+                await shell.OpenDroppedFileAsync(source);
+                var editor = shell.Editor ?? throw new Exception(shell.ErrorMessage ?? "Career did not open.");
+                TestAssert.True(editor.CreateDraft().OtherMeshReferences.OfType<AssetIdentity>()
+                        .Select(mesh => mesh.InstancedPath).SequenceEqual(slots.Where(path => path == beret)),
+                    "The staged PCC should retain just the real accessory.");
+                var scalar = editor.Material.Scalars.First();
+                scalar.Value += 0.125f;
+                await ((AsyncRelayCommand)shell.SaveAsCommand).ExecuteAsync();
+                TestAssert.True(!shell.HasError && !shell.IsDirty, shell.ErrorMessage ?? "Save As failed.");
+                TestAssert.True(bytes.SequenceEqual(File.ReadAllBytes(source)), "Save As changed the original career.");
+                var saved = PcsavHeadMorphWorkspace.Open(copy).Head;
+                TestAssert.True(saved.AccessoryMeshes.SequenceEqual(slots), "Native accessory slots changed on a scalar edit.");
+                TestAssert.Near(scalar.Value, saved.MaterialData.Scalars.Single(row => row.Name == scalar.Name).Value, 0.00001f);
+            }
+        }
+        finally { directory.Delete(recursive: true); }
+    });
+
+    private static void CareerImportedAshleyHair(MorphFaceGame game) => RunWithDispatcher(async () =>
+    {
+        var fixture = Path.Combine("fixtures", "PCSAV_Test", $"{game}-Female-Custom.pcsav");
+        var ron = Path.GetFullPath(Path.Combine("fixtures", "RON_Test", "LE1-2_Default_Jane_ashleyhair.ron"));
+        if (!File.Exists(fixture) || !File.Exists(ron)) throw new TestSkippedException("Missing Ashley RON or female career fixture.");
+        var directory = Directory.CreateTempSubdirectory("MFE-CareerAshley-");
+        try
+        {
+            var source = Path.Combine(directory.FullName, "Source.pcsav");
+            var copy = Path.Combine(directory.FullName, "Copy.pcsav");
+            File.Copy(fixture, source);
+            using var reader = new MorphFacePackageReader();
+            using var shell = CreateMainWindowViewModel(reader, new StubEditorDialogs { MorphImportPath = ron, SaveAsPath = copy });
+            await shell.OpenDroppedFileAsync(source);
+            await ((AsyncRelayCommand)shell.ImportMorphFaceRonCommand).ExecuteAsync();
+            TestAssert.True(!shell.HasError && shell.IsDirty, shell.ErrorMessage ?? "Ashley RON import failed.");
+            await ((AsyncRelayCommand)shell.SaveCommand).ExecuteAsync();
+            TestAssert.True(!shell.HasError && !shell.IsDirty, shell.ErrorMessage ?? "Career save failed.");
+            await ((AsyncRelayCommand)shell.SaveAsCommand).ExecuteAsync();
+            TestAssert.True(!shell.HasError, shell.ErrorMessage ?? "Career Save As failed.");
+            foreach (var path in new[] { source, copy })
+            {
+                var head = PcsavHeadMorphWorkspace.Open(path).Head;
+                TestAssert.Equal(CanonicalAttachmentMaterialPolicy.AshleyMeshPath, head.HairMesh);
+                TestAssert.Equal(CanonicalAttachmentMaterialPolicy.AshleyTexturePath, head.MaterialData.Textures
+                    .Single(t => t.Name.Equals("HAIR_Diff", StringComparison.OrdinalIgnoreCase)).TextureReference?.InstancedPath);
+            }
+        }
+        finally { directory.Delete(recursive: true); }
     });
 
     private static void CareerUnicodeNameSave(MorphFaceGame game) => RunWithDispatcher(async () =>

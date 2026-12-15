@@ -8,7 +8,7 @@ There are two parts to an NPC's appearance: the BioMorphFace being used, and the
 
 1. The PCC containing the face is opened through **File → Open File** (Ctrl+O), or dragged onto the window.
 2. The face can be found in the **Face Browser** on the left. The search box can be used to filter by name, path or archetype tag, such as `[HMM]`.
-3. The face is opened with **Load Selected Face**, or by double-clicking it / pretting Enter.
+3. Double-click the face, press **Enter** or click **Load Selected Face**.
 4. Shape, material, texture and hair changes can then be made using the controls on the right.
 
 If the actor already uses this BioMorphFace, its morph assignment can be left as it is. Material and hair changes need to be applied through **Assign Materials to Actor**, covered below, before the PCC is saved.
@@ -39,7 +39,9 @@ The deletion isn't written to the PCC until you choose **File → Save File**.
 
 The game's **Mesh/Texture Database** should be built first. The available archetypes depend on suitable assets being installed; setup is covered in [Getting Started](GETTING-STARTED.md).
 
-**Female Turian [TUF]** appears in the chooser when a compatible face donor is installed for that game and its database has been built. Compatible female Turian faces support morph editing. Some older faces have incompatible baked geometry: MFE preserves that data and offers material editing only.
+**Female Turian [TUF]** and **Female Batarian [BAF]** appear in **New NPC Morph** when the game's database contains a suitable donor (likely from Diversification Project). MFE uses an existing BioMorphFace and its associated head mesh and materials as the starting point. You can edit the shape and bones on compatible heads. Some older mod versions will not have compatible heads/morphs so make sure you're up to date.
+
+If you've just installed or updated a mod that adds one, use **Mesh/Texture Databases → Rescan Mods** for that game.
 
 ## Exporting the face to PCC
 
@@ -86,7 +88,9 @@ Targets marked **NOT ELIGIBLE** can't be assigned through that operation. The de
 
 ### Materials and attachments
 
-Material assignment updates the actor's existing setup. Compatible hair and accessory components can be updated, but new hair or accessory mesh components aren't added. An existing attachment may also be cleared if the source face has no corresponding hair or accessory. The proposed changes and any unresolved targets can be checked in the chooser, with a report shown after material assignment.
+**Assign Materials to Actor** updates the actor's own MaterialInstanceConstants (MICs). Shared, inherited and imported MICs are left alone. If two NPCs share a material, check the target details before assuming your edits will show up on either of them.
+
+MFE can reuse an existing hair or accessory component, but it won't create one. If the source face has no hair or accessory in the corresponding slot, the assignment can clear the mesh from that component. Check the proposed changes and any unresolved targets in the chooser, then read the report after assigning.
 
 For body materials, only **SkinTone** and **SkinLightScattering** values are applied where available. Other body material settings are kept.
 
@@ -100,8 +104,10 @@ The saved PCC can then be used in your mod and checked in game. If the wrong app
 
 ## Use an exported NPC headmorph
 
-A NPC RON previously exported by MFE can be opened through **File → Open File** (Ctrl+O) or dragged into MFE and edited on its own. It can then be exported to the actor's PCC using the steps above.
+An NPC RON previously exported by MFE can be opened through **File → Open File** (Ctrl+O) or dragged into MFE and edited on its own. It can then be exported to the actor's PCC using the steps above.
 
-An existing face in an open PCC can also be replaced with **Import Morph Face / Morphs / Materials** in its right-click menu. A NPC RON exported by MFE for the same game and archetype is needed. The imported face can then be assigned as required and the PCC saved.
+To replace a face in an open PCC, right-click it and choose **Import Morph Face**. Use an NPC RON exported by MFE for the matching game and archetype. If you're only after the slider values, **Import Morphs** leaves the current materials and attachments alone. **Import Materials** lets you keep the face shape and apply an appearance preset instead.
+
+Check the result, apply any material and attachment changes to the actor with **Assign Materials to Actor**, then save the PCC.
 
 [Back to the documentation](../README.md#documentation)

@@ -11,9 +11,11 @@ For the normal editing and camera controls, see [Editing Faces](EDITING-FACES.md
 1. The **Mesh/Texture Database** for the game you'll be using should be built first. Setup is covered in [Getting Started](GETTING-STARTED.md).
 2. Import your mesh through **File → Open File** (Ctrl+O), or drag it onto the window. **PSK**, **PSKX**, **glTF** and **GLB** files are supported.
 3. Select your target LE game when prompted, then enter a name for your imported mesh.
-4. Your mesh will be opened in a **Custom Mesh Workspace**, ready for its materials to be assigned.
+4. Your mesh will open in a **Custom Mesh Workspace**. It'll look fairly lifeless at this point. That's normal. The material slots all start out as **Unassigned**.
 
-A recognised player mesh may be opened through the [Player Faces](PLAYER-FACES.md) workflow instead if MFE detects it is valid. If it was previously exported by MFE, its accompanying `.mfe.json` file should be kept beside the mesh with its matching filename when it's brought back in.
+If your `.gltf` came with a `.bin` file, keep them together. The `.bin` contains the actual mesh data. If you exported the head from MFE, keep the matching `.mfe.json` file alongside it too.
+
+If MFE recognises a [Player head](PLAYER-FACES.md), it may open it as a Player morph instead.
 
 The game supports up to four bone influences per vertex. If an imported PSK has more, MFE warns you and keeps and normalises the four strongest weights for those vertices. The resting shape stays the same, but the mesh may deform differently when the face animates. Recognised Player heads use the game's original rig and weights instead. In either case, the original PSK isn't changed.
 
@@ -25,11 +27,11 @@ Without a database, only a limited selection of Human material assets will be av
 
 Under **Features**, the **CUSTOM MESH MATERIAL ASSIGNMENTS** section contains a selector for each used material slot. The slot number and the material name from the imported mesh are shown beside it.
 
-1. A material family is selected from each slot's dropdown. Slots start as **Unassigned**.
-2. The choice should match the part of the mesh using that slot: a face material for the head, an eye material for the eyes etc. Available choices depend on the game and installed assets.
-3. Once materials have been assigned, their controls will appear in the Features categories below.
+1. Choose a material from the first dropdown and see which part of the mesh changes in the preview.
+2. Choose the material that matches that part of the mesh. If the slots have wonderfully informative names like `dummy_material_0` and `dummy_material_1`, the preview is your best friend here.
+3. Repeat for the remaining slots. The relevant controls appear in the **Features** categories below as you go.
 
-Related dropdown variants are grouped together here:
+The choices depend on the game and what's installed. I've grouped the variations together here.
 
 | Materials | Games |
 | --- | --- |
@@ -63,7 +65,9 @@ Still, bone adjustments in this workspace are for preview only. The PCC export u
 
 Hair and accessory selectors are also preview only. Those meshes aren't added to the imported mesh or included in its PCC export. References to them can be saved in a material RON and restored for preview, but the attachment meshes themselves aren't embedded in that file. Custom Mesh workspaces are ultimately intended for live material editing.
 
-![Custom Salarian mesh with Salarian skin, Human eyes and material controls](images/custom-mesh-materials.png)
+In the example below I've assigned **Salarian Skin** to Slot 0 and **Human Male - Eyes** to Slot 1. If you want to violate the laws of nature and put googly human eyes on a Salarian, who am I to stand in your way?
+
+![Custom Salarian head with Salarian Skin and Human Male - Eyes assigned, showing the Eyes controls](images/custom-mesh-materials.png)
 
 ## Export the result
 
@@ -104,11 +108,11 @@ Unrigged meshes can also be exported, but only a minimal root skeleton is added.
 ## Reuse material settings
 
 1. Open your custom mesh and assign the material slots.
-2. **Import Materials** is selected from the mesh's right-click menu (or drag a compatible RON onto the editor)
+2. Right-click the mesh and choose **Import Materials**, or drag a compatible RON onto the editor.
 3. Any matching material settings will then be applied to the current setup. The RON must be for the same game.
 
 Importing a preset keeps the current slot assignments. Only settings supported by those assigned materials are applied; unmatched settings are ignored. The materials should therefore be set up before the preset is imported, rather than expecting it to choose them for you.
 
-For a TSE material preset, **Import TSE RON** is used instead, with a Human material assigned first. This applies matching material settings to the current assignments; it doesn't import a head mesh or change the assigned material slots. **Export TSE RON** is available when at least one material has been assigned and all assigned materials are Human. A MFE material RON can be used for mixed Human and alien material setups. If you want to violate the laws of nature and put googly human eyes on a Salarian, who am I to stand in your way?
+For a TSE material preset, **Import TSE RON** is used instead, with a Human material assigned first. **Export TSE RON** is available when at least one material has been assigned and all assigned materials are Human. An MFE material RON can be used for mixed Human and alien material setups.
 
 [Back to the documentation](../README.md#documentation)

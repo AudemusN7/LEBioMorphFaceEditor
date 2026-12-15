@@ -139,7 +139,7 @@ internal static class UiRandomisationTests
         public MaterialEditingSession Material { get; } = material;
         public PlayerHairStyleOption Style { get; } = style;
         public MorphFacePackageReader Reader { get; } = reader;
-        public void Dispose() { Editor.Dispose(); reader.Dispose(); sourceFile.Dispose(); }
+        public void Dispose() { Editor.Dispose(); Reader.Dispose(); sourceFile.Dispose(); }
     }
 
     private static void NormalRollClearsCursedState()

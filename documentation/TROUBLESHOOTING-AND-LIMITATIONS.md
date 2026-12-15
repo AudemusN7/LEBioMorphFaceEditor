@@ -1,11 +1,11 @@
 # Troubleshooting and Limitations
 
-Start with the error message MFE gives you, then check the relevant section below. If you still can't sort it out, [export a diagnostic ZIP](#report-a-problem) and include the steps that caused it in a report either here as an Issue on Github or on the Bugs tab of the mod page.
+Start with the error message MFE gives you, then check the relevant section below. If you're still stuck, [export a diagnostic ZIP](#report-a-problem) and include it with your report on [GitHub](https://github.com/AudemusN7/LEBioMorphFaceEditor/issues) or the [Bugs tab on Nexus](https://www.nexusmods.com/masseffectlegendaryedition/mods/3477?tab=bugs).
 
 ## MFE won't start
 
 1. Extract the complete download into a folder. Keep the executable and its accompanying files together, and run **MorphFaceEditor.exe** from that folder.
-2. If Windows reports a missing .NET runtime, install the Windows **.NET 10 Desktop Runtime** from [Microsoft's download page](https://dotnet.microsoft.com/en-us/download/dotnet/10.0), then try again. Choose the Desktop Runtime for a Windows desktop app.
+2. If Windows reports a missing .NET runtime, install the **Windows x64** version of the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0), then try again.
 3. If MFE closes before you can reach Settings, look for the latest log in `%LocalAppData%\LE BioMorphFace Editor\Logs` and include it with your report.
 
 ## A game or database is unavailable
@@ -16,15 +16,15 @@ Open **Mesh/Texture Databases** and click **Rebuild** beside the game you need. 
 
 After installing or removing mods, use **Rescan Mods** to refresh an existing database. Build the main database first if you haven't done that yet. Retry the import or reopen the face after the scan. For custom meshes, reimport the mesh to refresh its material choices.
 
-If the game still doesn't show up, include that detail in your report rather than repeatedly rebuilding the other games' databases.
+If MFE can't find `EntryMenu.pcc` in LE1 or `BioP_Char.pcc` in LE2 or LE3, double-check **Game Paths** even if the database says **Ready**. MFE looks in the selected game installation for these files. If the problem persists, include the game and the folder you've selected in your report.
 
 ## Hair, accessories or textures are missing
 
-1. Check that any mods required by the headmorph are installed for the game you're editing. A RON is only a list of of asset references, not the actual hair meshes and textures themselves.
+1. Check that any mods required by the headmorph are installed for the game you're editing. A RON tells the game which hairstyle and textures to use. You'll still need the mods that supply them.
 2. Refresh that game's database and retry the import.
 3. If a mod asset still doesn't appear, add its PCC asset through **Mesh/Texture Databases → Add Custom Asset**. Follow [Materials, Textures and Attachments](MATERIALS-TEXTURES-AND-ATTACHMENTS.md#adding-a-missing-texture-or-mesh) for the steps.
 
-Player workspaces offer a narrower selection than NPC workspaces because Shepard needs assets the game can always persistently load seekfree. Adding something to the database doesn't automatically make it usable on a Player face - though pretty much all hair mods are already set up to work correctly on the player.
+Shepard needs hair and textures the game can load in every area. Adding an NPC's hairstyle to the database won't necessarily make it available to Shepard.
 
 Read the import warnings carefully, as missing assets don't all behave the same way:
 
@@ -41,15 +41,15 @@ If you're editing a default Shepard, the PCSAV may not contain a custom headmorp
 
 For missing morph controls, check **LOD** above the preview and try **LOD0**. Some features don't affect every LOD. For a Custom Mesh Workspace with no material controls, assign its material slots first.
 
-For Female Turian faces, morph editing needs compatible geometry. Older faces with incompatible saved shapes remain available for material editing. If **Female Turian [TUF]** is missing from **New NPC Morph**, install a compatible Female Turian face and refresh the game's database. See [Create a new NPC face](NPC-FACES.md#create-a-new-npc-face) for the requirements.
+If **Female Turian [TUF]** or **Female Batarian [BAF]** is missing from **New NPC Morph**, check that you have a compatible face installed for that game and use **Rescan Mods**. Some older heads only support material editing. See [Create a new NPC face](NPC-FACES.md#create-a-new-npc-face).
 
 Some unavailable controls are intentional; check [Known limits](#known-limits) below.
 
 ## The preview looks wrong
 
 - Choose **Material → Shaded** for the normal appearance. Diagnostic colours and Unlit mode are inspection views.
-- Choose **Lighting → Studio** to judge colours under neutral lighting. Check **Post Processing** if the overall presentation looks different from what you expected.
-- Click **Front** or **¾ View** to restore a useful camera angle.
+- Choose **Studio** from the lighting presets on the left of the preview. Check **Post Processing** if the overall appearance looks different from what you expected.
+- Click **Front**, **¾ View** or **Side** to reset the camera.
 - Tick **Hair / Accessory** if the selected attachment is hidden in the preview.
 - Check the texture, mask and strength settings for the affected part of the face. A colour change won't reveal a marking if its mask excludes that region or its strength is zero.
 
@@ -57,7 +57,17 @@ For scalp seams or a painted hairline beneath the wrong hairstyle, check the hai
 
 If MFE reports **Preview unavailable** or a preview failure, save your work if possible, restart the editor and try again. If it keeps happening, export logs and include the exact error.
 
-The preview closely approximates the game, but lighting, animation and game-controlled effects can still differ. Check the saved result in game before treating a preview difference as a broken export.
+### Part of the face is blank
+
+If you're working with a custom mesh, check that you've [assigned a material](CUSTOM-MESHES.md#assign-the-materials) to each part of the head. A newly imported mesh starts out white.
+
+If the status bar says **Game shaders unavailable**, MFE couldn't show one or more of the materials as they'd appear in game. You can still edit the face. Check the result in game before replacing a texture that might be perfectly fine.
+
+### Shepard's scars look different in game
+
+The [Paragon/Renegade bar](PLAYER-FACES.md#preview-renegade-scars) lets you try out all five stages. Moving it won't change your save. Open the actual career save to preview the stage for that Shepard. The bar is hidden if you've had the scars surgically removed, and there's no scar system in LE1.
+
+If the whole eye is glowing red, check whether you've used an [NPC eye texture](MATERIALS-TEXTURES-AND-ATTACHMENTS.md#human-male-and-female) on Shepard.
 
 ### The face shape looks broken
 
@@ -65,13 +75,14 @@ If **Fix Morph** appears below **Load Selected Face**, MFE has found a mismatch 
 
 ## A RON won't import
 
-Check which kind of RON you have (if it is a MFE RON, it will say so at the top of the file in a text editor) and then use the matching action:
+Check which kind of RON you have. If MFE exported it, you can see this at the top of the file by opening it in a text editor. Right-click the face in MFE and choose the matching option.
 
 | File | Action on an open face |
 | --- | --- |
 | Full headmorph | **Import Morph Face** |
 | Morph slider preset | **Import Morphs** |
 | MFE material preset | **Import Materials** |
+| TSE material preset for a custom mesh | Assign compatible Human materials first, then choose **Import TSE RON**. |
 
 Use a compatible game and archetype. If you need to move a full head between games, follow [Saving, Exporting and Conversion](SAVING-EXPORTING-AND-CONVERSION.md#convert-a-face-to-another-game).
 
@@ -107,14 +118,14 @@ Check that your mod uses the edited PCC and that another installed package isn't
 
 Build databases for both games. If you're converting into an existing PCC, choose one from the target game containing an editable face of the same archetype. If it has no suitable face, create a new conversion PCC first, then export the converted face into your intended package.
 
-Read the conversion report for unsupported sliders and asset warnings. The games don't all have the same controls, so some differences are expected. In particular, **Split Side** resets when converting a female head to LE3. A missing or incompatible texture or hairstyle can also change the result; some stock overrides deliberately use the target material default. See [Convert a face to another game](SAVING-EXPORTING-AND-CONVERSION.md#convert-a-face-to-another-game).
+Read the conversion report for unsupported sliders and missing hair or textures. **Split Side** resets when converting a female head to LE3. Hair uses the target game's textures, so you'll need to reapply any custom hair texture to the converted face. See [Convert a face to another game](SAVING-EXPORTING-AND-CONVERSION.md#convert-a-face-to-another-game).
 
 ## Known limits
 
 | Workflow | What to expect |
 | --- | --- |
 | Career saves | Open Legendary Edition **PC** PCSAV files. Import legacy ME2/ME3 headmorphs through the separate Gibbed route. |
-| Vorcha [ALN[  | Use material editing. Morph sliders, Fix Morph and morph conversion aren't available. |
+| Vorcha [ALN] | You can edit materials and, on compatible heads, bones. Morph sliders, Fix Morph and morph conversion aren't available. |
 | Unrecognised or unverified geometry | MFE may preserve the authored shape without offering morph sliders. Bone editing needs a verified rig. |
 | Custom meshes | Use up to eight distinct used material slots. Bone adjustments and attachments are preview only; check [Custom Meshes](CUSTOM-MESHES.md) before exporting. |
 | Actor assignment | Update existing hair/accessory components. Use Legendary Explorer for structural changes such as adding missing mesh components. |
@@ -126,7 +137,7 @@ Read the conversion report for unsupported sliders and asset warnings. The games
 3. Under **Generate Troubleshooting Logs**, click **Export Logs** and choose where to save the ZIP.
 4. Include the ZIP with your report when you send it to me.
 
-The ZIP includes recent logs, the open workspace with current edits, and the mesh/texture databases. Exporting diagnostics doesn't save those edits back into the source file.
+The ZIP can include recent logs, the open workspace with your current edits and the mesh/texture databases. Exporting it won't save those edits back to the original file. If you're posting the ZIP publicly, check you're happy to share what's inside first.
 
 Include the MFE version from the title bar, the game and face type, the file format, the exact error, and the steps needed to reproduce it. Mention relevant mods or custom assets. If the file won't open at all, include the input file or a link to its download where possible.
 

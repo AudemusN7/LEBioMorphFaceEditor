@@ -66,7 +66,7 @@ To transfer shape data without creating a preset file:
 2. Open the destination PCC if needed, then right-click its face and choose **Paste Morph Data**.
 3. Check the result and choose **File → Save File** to keep it in the PCC.
 
-The source and destination must match in game and archetype, and the destination must be an editable package face. This transfers morph sliders, final bone positions and baked face geometry, while leaving materials and attachments alone. Unlike **Export Morphs**, it isn't limited to slider values. Morph copy and paste aren't available for Vorcha; copying also requires compatible female Turian geometry.
+The source and destination must match in game and archetype, and the destination must be an editable package face. **Export Morphs** only gives you the slider values. **Copy Morph Data** also transfers the final bone positions and baked face geometry, leaving materials and attachments alone. Vorcha don't support morph copy and paste. For female Turians and Batarians you'll need a [compatible head](NPC-FACES.md#create-a-new-npc-face).
 
 ## Export a face to PCC
 
@@ -97,7 +97,9 @@ The sidecar holds head information that the mesh file alone can't preserve. Its 
 
 The textured options also write `.materials.json` information and texture images. PSK exports include `.mat` files and TGA textures; glTF uses PNG for supported diffuse and normal bindings, with other maps in TGA. These material files approximate the game materials for modelling tools. Packed maps and some effects may need manual setup in your modelling tool.
 
-Mesh export requires UModel. If MFE reports that it's missing, export a mesh through Legendary Explorer once to let it install the supported UModel build, then try again. I haven't set up MFE to install UModel independantly since any PCC exports require you to use LEX anyway.
+The [Paragon/Renegade slider](PLAYER-FACES.md#preview-renegade-scars) only changes the preview. Textured exports keep the face's own eye and scar settings. If MFE can't read a game shader, textures used directly by that shader can be missing from the export even when the named texture parameters have exported correctly. The export summary lists the materials to check in your modelling tool.
+
+Mesh export requires UModel. If MFE reports that it's missing, export a mesh through Legendary Explorer once to let it install the supported UModel build, then try again in MFE.
 
 Use a full headmorph RON or PCC as well if you want to keep the complete face setup. An external mesh export isn't a replacement for the head's material and attachment data. Custom Mesh workspaces offer PCC and material RON output instead of this **Export Morph as Mesh** menu.
 
@@ -105,7 +107,7 @@ Use a full headmorph RON or PCC as well if you want to keep the complete face se
 
 **Convert Morph** transfers a supported face between LE1, LE2 and LE3. It keeps the archetype, so a Salarian stays a Salarian. Vorcha don't support morph conversion.
 
-This is particularly useful for converting a LE1/LE2 face to LE3 and vice-versa, since LE3 uses a morph system that is incompatible with the earlier games. Note that for humans there's a small handful of morph sliders that do not exist in previous games. For example the human male "Jacob" slider does not exist in LE1, so it will not be used when converting a face into LE1.
+This is particularly useful when moving a face between LE1 or LE2 and LE3, as LE3 uses a different morph system. A few sliders only exist in certain games. For example, the human male **Jacob** slider doesn't exist in LE1, so it won't carry across if you're converting a face to LE1.
 
 For Shepard in a Player workspace, you can convert straight to a new Player RON. See [Convert Shepard to another game](PLAYER-FACES.md#convert-shepard-to-another-game). For a PCC conversion, start from an open package and follow the steps below.
 
@@ -125,7 +127,9 @@ Conversion writes the output PCC directly. It adds a converted face to an existi
 
 ### Check the result
 
-As I mentioned above, while they're actually relatively consistent, the games don't all use the exact same sliders, materials or assets - particularly for human morphs. Check the export report for unsupported sliders, texture or attachment warnings, and any note about source geometry that couldn't fully transfer. Unsupported non-zero sliders reset to neutral in the converted face. For female heads converted to LE3, **Split Side** is reset because its LE3 morph has no LOD0 deformation. Some stock texture overrides intentionally use the target material default; a selected hair diffuse can transfer when the target hairstyle supports it and the target texture is available.
+The games use slightly different sliders, materials and assets, particularly for human morphs. Check the export report for unsupported sliders, texture or attachment warnings, and any source geometry that couldn't fully transfer. Unsupported non-zero sliders reset to neutral in the converted face. For female heads converted to LE3, **Split Side** resets because its LE3 morph has no LOD0 deformation.
+
+Converted hair uses the target game's hairstyle textures. If you need a custom hair diffuse, reapply it to the converted face.
 
 Inspect the converted face under a few lighting presets and check it in game. For an NPC, assign the converted face and materials to the target actor. For Shepard, export the converted Human head as a full RON, then import it into a matching career save through [Player Faces](PLAYER-FACES.md).
 

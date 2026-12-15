@@ -401,7 +401,7 @@ Choisissez Non pour conserver les textures actuelles.</system:String>
     <system:String x:Key="loc_Services_Taxonomy_addition_63d99162" xml:space="preserve">AJOUT</system:String>
     <system:String x:Key="loc_Services_Taxonomy_additions_966ff941" xml:space="preserve">Ajouts</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_HairDescription","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"3DA00DAAC79EC4A160C17300D312953EB1FE3976DA862CB99189E232DAA1449B"}-->
-    <system:String x:Key="loc_Services_Taxonomy_HairDescription" xml:space="preserve">Couleur des cheveux, mèches et textures.</system:String>
+    <system:String x:Key="loc_Services_Taxonomy_HairDescription" xml:space="preserve">Morphs de coiffure, couleur des cheveux, mèches et textures.</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_HairTab","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"ABABED4823AB79D226BA3901F6B947C2C7319327DA2BA37068ECBA87672B6EEE"}-->
     <system:String x:Key="loc_Services_Taxonomy_HairTab" xml:space="preserve">Cheveux</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_FemaleAdditionsDescription","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"32EE735DE3198FA28D2E1EEB847DDA86C7F2A7D0F00F5CBD31A53CB246AA1747"}-->
@@ -416,7 +416,7 @@ Choisissez Non pour conserver les textures actuelles.</system:String>
     <system:String x:Key="loc_Services_Taxonomy_brows_eye_position_proportions_character_shapes_8c6daf9a" xml:space="preserve">Sourcils, position des yeux, proportions, formes du personnage et paupières.</system:String>
     <system:String x:Key="loc_Services_Taxonomy_brows_sockets_eyes_eyelids_lashes_pupils_iris_co_76faa4fc" xml:space="preserve">Sourcils, orbites, yeux, paupières, cils, pupilles, couleur de l’iris et textures des yeux.</system:String>
     <system:String x:Key="loc_Services_Taxonomy_character_19cd78f5" xml:space="preserve">PERSONNAGE</system:String>
-    <system:String x:Key="loc_Services_Taxonomy_character_likeness_race_and_geometry_based_hairs_50ee7c21" xml:space="preserve">Ressemblance du personnage, espèce et coiffures basées sur la géométrie.</system:String>
+    <system:String x:Key="loc_Services_Taxonomy_character_likeness_race_and_geometry_based_hairs_50ee7c21" xml:space="preserve">Préréglages de personnage et d’espèce.</system:String>
     <system:String x:Key="loc_Services_Taxonomy_character_shapes_0fab481f" xml:space="preserve">FORMES DU PERSONNAGE</system:String>
     <system:String x:Key="loc_Services_Taxonomy_cheek_neck_skin_colour_tint_and_surface_controls_d0203b6d" xml:space="preserve">Commandes des joues, du cou, de la couleur de peau, de la teinte et de la surface.</system:String>
     <system:String x:Key="loc_Services_Taxonomy_cheek_shape_skin_colour_secondary_colour_surface_1656a493" xml:space="preserve">Forme des joues, couleur de peau, couleur secondaire, surface et éclairage.</system:String>
@@ -1011,6 +1011,8 @@ Les fichiers de maillage seuls ne permettent pas de récupérer les commandes st
     <system:String x:Key="loc_MeshExport_UnverifiedRoundTrip" xml:space="preserve">Impossible de vérifier que ce mesh peut être réimporté sans modifier la forme de la tête. Aucun fichier d'exportation n'a été modifié.</system:String>
     <!--localiser: {"Key":"loc_MeshExport_MaterialsFailed","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"4F0F94CC44CFAB699A6189E54C7499A994217A6813E7AB29685D4BD68E133B01"}-->
     <system:String x:Key="loc_MeshExport_MaterialsFailed" xml:space="preserve">Les matériaux et textures du mesh n'ont pas pu être exportés. Aucun fichier d'exportation n'a été modifié.</system:String>
+    <!--localiser: {"Key":"loc_MeshExport_IncompleteTextures","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"0794444F385F1A82D46E4F6EE64EACBD26C70527E48A4776D7199E12C2F9CB48"}-->
+    <system:String x:Key="loc_MeshExport_IncompleteTextures" xml:space="preserve">MFE n’a pas pu lire les shaders du jeu pour les matériaux suivants. Certaines textures risquent de manquer dans les fichiers exportés.</system:String>
     <!--localiser: {"Key":"loc_MeshExport_AttachmentFailed","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"0DE78A8BBB0C96A27C191DAD4D1F37334192A12B560E80D0A6FC461170AB7AD3"}-->
     <system:String x:Key="loc_MeshExport_AttachmentFailed" xml:space="preserve">Le mesh de l'accessoire {0} n'a pas pu être exporté. Aucun fichier d'exportation n'a été modifié.</system:String>
     <!--localiser: {"Key":"loc_MeshImport_BoneWeightsReduced","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"A4081A2767468B7E58C40F58C45636754023F3CB829E56EF443A8496346DA5C0"}-->
@@ -2262,6 +2264,8 @@ Matériaux : {2}{3}</system:String>
     <system:String x:Key="loc_View_MainWindow_LOD" xml:space="preserve">LOD</system:String>
     <system:String x:Key="loc_View_MainWindow_LeftDragOrbitMiddleDragPanRightDragWheelZoom" xml:space="preserve">Glisser gauche : orbiter   ·   Glisser milieu : déplacer   ·   Glisser droite / molette : zoomer</system:String>
     <system:String x:Key="loc_View_MainWindow_Lighting" xml:space="preserve">Éclairage</system:String>
+    <system:String x:Key="loc_View_MainWindow_AlignmentBalance" xml:space="preserve">Conciliation {0}% · Pragmatisme {1}%</system:String>
+    <system:String x:Key="loc_View_MainWindow_AlignmentScars" xml:space="preserve">Cicatrices du visage</system:String>
     <system:String x:Key="loc_View_MainWindow_PostProcessing" xml:space="preserve">Post-traitement</system:String>
     <system:String x:Key="loc_View_MainWindow_View" xml:space="preserve">¾ Vue</system:String>
     <system:String x:Key="loc_View_MainWindow_Wireframe" xml:space="preserve">Filaire</system:String>
@@ -2310,4 +2314,5 @@ Matériaux : {2}{3}</system:String>
     <system:String x:Key="loc_PlayerConversion_FailedStatus" xml:space="preserve">Échec de la conversion du morph de joueur ; l'original n'a pas été modifié.</system:String>
     <!--localiser: {"Key":"loc_PlayerConversion_UnsupportedBones","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"EC6C9F52FB54FECCBD470A834F6B6CF54CF5768F4643B26B6EFD1A3AD610B89F"}-->
     <system:String x:Key="loc_PlayerConversion_UnsupportedBones" xml:space="preserve">Le morph contient des données osseuses invalides ou non reconnues et ne peut pas être converti de manière sûre. L'original reste inchangé.</system:String>
+    <system:String x:Key="loc_Shell_Status_PreviewMaterialsUnavailable" xml:space="preserve">Shaders du jeu indisponibles pour {0} emplacement(s) de matériau · {1:F1} ms</system:String>
 </ResourceDictionary>

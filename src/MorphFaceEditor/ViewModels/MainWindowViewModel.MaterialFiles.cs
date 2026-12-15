@@ -69,10 +69,10 @@ public sealed partial class MainWindowViewModel
     private async Task<bool> OpenDefaultMaterialFaceAsync(string gameName, MaterialFaceTarget target, string sourcePath,
         RonImportFile source, WorkspaceFileFormat format, MorphFaceMorphData? features = null)
     {
+        var profiles = MorphFaceProfileRegistry.CreateDefault();
         if (!Enum.TryParse<MorphFaceGame>(gameName, out var game) ||
             game is not (MorphFaceGame.LE1 or MorphFaceGame.LE2 or MorphFaceGame.LE3) ||
-            !MorphFaceProfileRegistry.CreateDefault().Profiles.Any(profile =>
-                profile.Game == game && profile.Key == target.ProfileKey))
+            profiles.Profiles.FirstOrDefault(p => p.Game == game && p.Key == target.ProfileKey) is not { } profile)
         {
             ErrorMessage = Loc.Format("loc_Shell_Error_MaterialDefaultFaceUnavailable", target.ProfileKey, gameName);
             return false;
@@ -99,8 +99,11 @@ public sealed partial class MainWindowViewModel
                 ErrorMessage = Loc.Format("loc_Shell_Error_NpcTargetDatabaseUnavailable", game);
                 return false;
             }
-            var donor = new RonNpcDonorResolver(MorphFaceProfileRegistry.CreateDefault()).ResolveMaterialDefault(
-                game, target.ProfileKey, catalogue.MorphFaceTemplates, catalogue.OfficialPackagePaths);
+            var resolver = new RonNpcDonorResolver(profiles);
+            var donor = features is not null && profile.RequiredBaseMeshFingerprint is not null
+                ? await Task.Run(() => resolver.Resolve(game, profile.ExportTag.Trim('[', ']'),
+                    catalogue.MorphFaceTemplates, catalogue.OfficialPackagePaths))
+                : resolver.ResolveMaterialDefault(game, target.ProfileKey, catalogue.MorphFaceTemplates, catalogue.OfficialPackagePaths);
             if (donor is null)
             {
                 ErrorMessage = Loc.Format("loc_Shell_Error_MaterialDefaultFaceUnavailable", target.ProfileKey, gameName);

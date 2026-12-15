@@ -37,6 +37,29 @@ public sealed class MorphFacePackageReader : IDisposable
     public PccCacheStatistics PackageCacheStatistics => _packageCache.Statistics;
     internal int MeshContentFingerprintReadCount { get; private set; }
 
+    public string? GetGeometryEditBlockReason(MorphFaceProfile profile, SkeletalMeshAsset baseHead)
+    {
+        var reason = profile.GeometryEditBlockReason(baseHead.Source.InstancedPath);
+        if (reason is not null || profile.RequiredBaseMeshFingerprint is not { } expected)
+            return reason;
+        return ReadSkeletalMeshContentFingerprint(baseHead.Source) == expected ? null :
+            "This base head does not match the authored morph mesh. Material editing remains available.";
+    }
+
+    /// <summary>Proves the face's resolved base mesh without loading materials or textures.</summary>
+    public bool MatchesMorphFaceBaseFingerprint(string packagePath, string faceSelector, string expected)
+    {
+        ThrowIfDisposed();
+        using var operation = _packageCache.BeginOperation();
+        LegendaryExplorerCoreRuntime.Initialize();
+        var fullPath = RequireFile(packagePath);
+        var package = PackageSourceCache.GetPackage(_packageCache, fullPath)
+            ?? throw new InvalidDataException($"Legendary Explorer Core could not open '{fullPath}'.");
+        var face = ExportSelector.Find(package, faceSelector, "BioMorphFace");
+        var mesh = ToIdentity(ResolveObjectReference(face, "m_oBaseHead"));
+        return mesh is not null && ReadSkeletalMeshContentFingerprint(mesh) == expected;
+    }
+
     /// <summary>Reads geometry and rig only; material references and pixels are never resolved.</summary>
     public string? ReadSkeletalMeshContentFingerprint(AssetIdentity identity)
     {
@@ -118,6 +141,7 @@ public sealed class MorphFacePackageReader : IDisposable
         var fullPath = RequireFile(packagePath);
         var package = PackageSourceCache.GetPackage(_packageCache, fullPath)
             ?? throw new InvalidDataException($"Legendary Explorer Core could not open '{fullPath}'.");
+        if (includeMaterials && decodeTextures) _ = PreviewShaderIndexWarmup.Start(package.Game);
         var packageOpenTime = Mark(ref checkpoint);
         var export = ExportSelector.Find(package, exportSelector, "BioMorphFace");
         var document = ReadDocument(export);
@@ -541,7 +565,7 @@ public sealed class MorphFacePackageReader : IDisposable
             source = new AssetIdentity(seedPath, path, 0, "MaterialInstanceConstant");
         }
         var material = LoadMaterialEvidence(source);
-        if (material.PreviewModel != HumanMaterialPreviewModel.CcScalp)
+        if (material.Variant != HeadMaterialVariant.CcScalp)
             throw new InvalidDataException($"The official scalp donor '{path}' does not use the CC scalp graph.");
         return material;
     }

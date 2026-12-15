@@ -36,9 +36,10 @@ public sealed record HeadPreviewTexture(
     byte[] Rgba8,
     TextureRole Role,
     TextureColorSpace ColorSpace,
-    TextureAlphaPolicy AlphaPolicy,
-    bool HasMeaningfulAlpha,
-    IReadOnlyList<DecodedTextureMip>? Mips = null);
+    IReadOnlyList<DecodedTextureMip>? Mips = null)
+{
+    public TextureColorSpace? AuthoredColorSpace { get; init; }
+}
 
 public sealed record HeadPreviewCubeTexture(
     string Key,
@@ -57,25 +58,8 @@ public sealed record HeadPreviewMaterial(
     IReadOnlyDictionary<string, Vector4> Vectors,
     IReadOnlyDictionary<string, HeadPreviewTexture> Textures)
 {
-    public IReadOnlySet<string> SupportedScalars { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-    public IReadOnlySet<string> SupportedVectors { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-    public IReadOnlySet<string> SupportedTextures { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-    public bool IsLe2 { get; init; }
-    public bool IsLe3 { get; init; }
-    public HumanMaterialPreviewModel PreviewModel { get; init; }
-    public HumanFaceMaterialKind HumanFace { get; init; }
-    public bool LayeredHairHighlights { get; init; }
-    public bool HasCompiledParameterSupport { get; init; }
-    public HeadPreviewCubeTexture? FixedCubeTexture { get; init; }
-    public HeadPreviewCubeTexture? SecondaryFixedCubeTexture { get; init; }
-
-    public bool Supports(string name, MaterialParameterKind kind) => kind switch
-    {
-        MaterialParameterKind.Scalar => !HasCompiledParameterSupport && SupportedScalars.Count == 0 ? Scalars.ContainsKey(name) : SupportedScalars.Contains(name),
-        MaterialParameterKind.Vector => !HasCompiledParameterSupport && SupportedVectors.Count == 0 ? Vectors.ContainsKey(name) : SupportedVectors.Contains(name),
-        MaterialParameterKind.Texture => !HasCompiledParameterSupport && SupportedTextures.Count == 0 ? Textures.ContainsKey(name) : SupportedTextures.Contains(name),
-        _ => false
-    };
+    public CompiledHeadMaterial? CompiledPreview { get; init; }
+    public string? CompiledPreviewFailure { get; init; }
 
     public HeadPreviewMaterial(string name, HeadMaterialFamily family)
         : this(
@@ -149,6 +133,15 @@ public record HeadPreviewFrameInfo(
 {
     /// <summary>Depth-only caster draws performed before the camera-view passes.</summary>
     public int ShadowDrawCalls { get; init; }
+    public IReadOnlyList<HeadPreviewMaterialDraw> NativeMaterialDraws { get; init; } = [];
+}
+
+public sealed record HeadPreviewMaterialDraw(string Mesh, int Slot, string Material,
+    Guid? VertexShader, Guid? PixelShader, string? FallbackReason)
+{
+    public string MaterialKey { get; init; } = "";
+    public string? UnboundTextures { get; init; }
+    public string? OptionalTextureSource { get; init; }
 }
 
 public sealed record HeadPreviewFrame(

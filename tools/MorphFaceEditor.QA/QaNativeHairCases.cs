@@ -14,8 +14,7 @@ internal static partial class QaCases
         string SourceKey,
         string SexFamily,
         string MeshPath,
-        string MasterMaterialName,
-        HumanMaterialPreviewModel PreviewModel);
+        string MasterMaterialName);
 
     /// <summary>
     /// Exercises the native face workflow with the exact official hair mesh and MIC
@@ -56,15 +55,14 @@ internal static partial class QaCases
             $"Exact native hair mesh '{hair.MeshPath}' has no resolved material slots.");
         var nativeHairMatches = nativeAttachment.Materials.Materials.Values
             .Where(material => material.Family == HeadMaterialFamily.Hair &&
-                material.MasterMaterialName.Equals(hair.MasterMaterialName, StringComparison.OrdinalIgnoreCase) &&
-                material.PreviewModel == hair.PreviewModel)
+                material.MasterMaterialName.Equals(hair.MasterMaterialName, StringComparison.OrdinalIgnoreCase))
             .OrderBy(material => material.Source.InstancedPath, StringComparer.OrdinalIgnoreCase)
             .ToArray();
         QaContext.Require(nativeHairMatches.Length == 1,
             $"Exact native hair mesh '{hair.MeshPath}' must resolve one {hair.MasterMaterialName} " +
-            $"graph with preview model {hair.PreviewModel}; found {nativeHairMatches.Length}. " +
+            $"graph; found {nativeHairMatches.Length}. " +
             "Resolved slots: " + string.Join(" | ", nativeAttachment.Materials.Materials.Values.Select(value =>
-                $"{value.Source.InstancedPath} -> {value.MasterMaterialName} ({value.PreviewModel})")));
+                $"{value.Source.InstancedPath} -> {value.MasterMaterialName}")));
         var sourceHairMaterial = nativeHairMatches[0];
         QaContext.Require(nativeRenderData!.MaterialSlots.Any(slot => slot is not null &&
                 slot.InstancedPath.Equals(sourceHairMaterial.Source.InstancedPath, StringComparison.OrdinalIgnoreCase)),
@@ -87,10 +85,8 @@ internal static partial class QaCases
             FixtureFace = seedFace.FacePath,
             Mesh = meshIdentity,
             ExpectedMasterMaterial = hair.MasterMaterialName,
-            ExpectedPreviewModel = hair.PreviewModel,
             NativeMaterial = sourceHairMaterial.Source,
             sourceHairMaterial.MasterMaterialName,
-            sourceHairMaterial.PreviewModel,
             sourceHairMaterial.Scalars,
             sourceHairMaterial.Vectors,
             TextureIdentities = sourceHairMaterial.Textures.Values.Select(value => value.Texture.Source).ToArray()
@@ -325,19 +321,19 @@ internal static partial class QaCases
         {
             (MorphFaceGame.LE1 or MorphFaceGame.LE2, "human-hair") => new(sourceKey, "HMM",
                 "BIOG_HMM_HIR_PRO_R.Short02.HMM_HIR_PROShort02_MDL",
-                "HMN_HED_PRO_MASTER_HAIR_MAT", HumanMaterialPreviewModel.Default),
+                "HMN_HED_PRO_MASTER_HAIR_MAT"),
             (MorphFaceGame.LE3, "human-hair") => new(sourceKey, "HMM",
                 "BIOG_HMM_HIR_PRO_R.Hair_Short02.HMM_HIR_PROShort02_MDL_CC",
-                "HMN_HED_PRO_MASTER_HAIR_MAT_CC", HumanMaterialPreviewModel.CcHair),
+                "HMN_HED_PRO_MASTER_HAIR_MAT_CC"),
             (MorphFaceGame.LE3, "human-advanced-hair") => new(sourceKey, "HMM",
                 "BIOG_HMM_HIR_PRO_R.Hair_Short02.HMM_HIR_PROShort02_MDL",
-                "HMN_HED_PRO_MASTER_HAIR_MAT", HumanMaterialPreviewModel.Default),
+                "HMN_HED_PRO_MASTER_HAIR_MAT"),
             (MorphFaceGame.LE1 or MorphFaceGame.LE2, "human-iconic-femshep-hair") => new(sourceKey, "HMF",
                 "BIOG_HMF_HIR_PRO.Hair_PROShepard.HMF_HIR_PROShepard_MDL",
-                "HMN_HED_PRO_ME3_MASTER_Hair_MAT", HumanMaterialPreviewModel.Default),
+                "HMN_HED_PRO_ME3_MASTER_Hair_MAT"),
             (MorphFaceGame.LE3, "human-james-hair") => new(sourceKey, "HMM",
                 "BIOG_HMM_HIR_PRO_R.Hair_James.HMM_HIR_PROJames_MDL",
-                "Human_Hair_MASTER", HumanMaterialPreviewModel.HumanHair),
+                "Human_Hair_MASTER"),
             _ => throw new ArgumentOutOfRangeException(nameof(sourceKey),
                 $"Native hair source '{sourceKey}' is not defined for {game}.")
         };
@@ -345,10 +341,9 @@ internal static partial class QaCases
     private static void AssertNativeHairGraph(ResolvedHeadMaterial material, NativeHairSource expected, string stage)
     {
         QaContext.Require(material.Family == HeadMaterialFamily.Hair &&
-                material.MasterMaterialName.Equals(expected.MasterMaterialName, StringComparison.OrdinalIgnoreCase) &&
-                material.PreviewModel == expected.PreviewModel,
-            $"Native hair graph changed at {stage}: expected {expected.MasterMaterialName} / {expected.PreviewModel}; " +
-            $"got {material.MasterMaterialName} / {material.PreviewModel}.");
+                material.MasterMaterialName.Equals(expected.MasterMaterialName, StringComparison.OrdinalIgnoreCase),
+            $"Native hair graph changed at {stage}: expected {expected.MasterMaterialName}; " +
+            $"got {material.MasterMaterialName}.");
     }
 
     private static Dictionary<string, T> FindNativeHairControls<T>(

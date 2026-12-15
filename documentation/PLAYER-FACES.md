@@ -1,16 +1,16 @@
 # Player Faces
 
-Your Shepard's appearance can be edited and saved back to your Legendary Edition save (`.pcsav`) file, with the result previewed as you work. A headmorph you've exported yourself or downloaded can also be imported, or a new blank player morph can be created for standalone export.
+If you want to change how Shepard looks partway through a playthrough, all you need is your save. You can edit the face you already have, import a headmorph you've downloaded or start from scratch. There's no need to go via Trilogy Save Editor.
 
 For setup and a tour of the editor, see [Getting Started](GETTING-STARTED.md).
 
 ## Edit Shepard in a career save
 
-1. In Morph Face Editor, the destination `.pcsav` is opened through **File → Open File** (or by dragging it onto the window)
-2. Your custom Shepard's headmorph will be loaded into the face list and preview. If the save has no custom headmorph because you're playing as default Sheploo or FemShep, you'll be offered a new default one to edit. It won't be added to the savegame until your changes are saved.
-3. Changes can be made using the controls on the right, with the result shown in the preview as you work.
-4. The edited headmorph is written into the career save with **File → Save File** (Ctrl+S). A separate copy can be written with **File → Save As** (Ctrl+Shift+S) and a new destination.
-5. The saved career can then be loaded in the game to check the result. In-game lighting and animation can look different from the editor preview, but it is a very close approximation.
+1. Open the `.pcsav` you want to edit through **File → Open File**, or drag it onto the window. [Here's where to find your saves](GETTING-STARTED.md#wheres-my-shepard).
+2. If you've made a custom Shepard, their face will load automatically. If you're playing as default Sheploo or FemShep, MFE will offer to create a new custom face for you. This starts you off with the character creator's defaults. Your save stays as it is until you choose to save your changes.
+3. Pick a category under **Features** on the right and adjust the sliders, colours or textures. You can rotate the head by dragging with the left mouse button.
+4. Choose **File → Save File** (Ctrl+S) to update the save you opened, or **File → Save As** (Ctrl+Shift+S) to keep a separate copy.
+5. Load that save in game to check the result. Other saves in the same career will still have your old face.
 
 ![Shepard career save with the face, Features controls and hair selectors visible](images/player-workspace.png)
 
@@ -18,9 +18,23 @@ For setup and a tour of the editor, see [Getting Started](GETTING-STARTED.md).
 
 The **Features** tab groups the controls for the face. Morph sliders can be used to adjust its shape, while material sliders, colours and textures can be changed in the relevant categories. The available controls depend on the face being edited.
 
-Hair and accessories can be selected using the mesh controls above the tabs. The **Hair / Accessory** checkbox above the preview shows or hides them in the preview; it doesn't remove them from the face. If a saved hair or accessory mesh can't be previewed, you'll get an error message but the reference will still be saved to the headmorph on export unless you change it.
+Choose your hair and accessories above the tabs. Untick **Hair / Accessory** above the preview if you want to see what you're doing behind that fringe. Tick it again to bring the hair back.
+
+If MFE can't find a hairstyle or accessory from your save, it'll let you know. You can still edit the rest of the face. Leave the missing hair or accessory alone and MFE will keep your original choice in the save.
 
 A few small adjustments are a good starting point, and anything you're unhappy with can be taken back with **Undo** (Ctrl+Z). The **Bones** tab is for more advanced editing and isn't needed for the steps in this guide. The everyday controls and preview settings are covered in [Editing Faces](EDITING-FACES.md).
+
+### Preview Renegade scars
+
+Ever wondered what your Paragon Shepard would look like if you'd punched a few more people? In LE2 and LE3, drag the slider on the right of the preview **up** to fill the red part of the bar. The scars get progressively worse and the eyes start to glow. Drag it back down to heal them.
+
+![Shepard's scars deepen and his eyes glow as the red part of the Paragon/Renegade bar fills](images/alignment-scars.gif)
+
+When you open a career save, MFE uses the information in that save to work out which of the five stages to show. If you open a headmorph on its own, the slider starts in the middle.
+
+**This is just a preview.** The percentages show the position of the slider. Moving it won't change your Paragon or Renegade points or give Shepard permanent scars. In game, the scars depend on the scores in your save.
+
+If you've already healed the scars with the cosmetic surgery research upgrade, MFE shows the healed face and hides the slider. LE1 doesn't have this system at all.
 
 ### Restore the default Shepard head
 
@@ -36,10 +50,10 @@ An exported headmorph can be used as a starting point, whether it came from your
 
 The headmorph should be for the same game and Shepard gender as the destination savegame.
 
-1. The destination `.pcsav` is opened as described above. If it has no headmorph, a new one can be created when offered.
-2. **Import Morph Face** is selected from the right-click menu on Shepard's face in the list, then the full headmorph `.ron` file is chosen.
-3. The result can be checked in the preview and any further changes made.
-4. The change is written into the career save with **File → Save File** (Ctrl+S), or into a separate save with **Save As** (Ctrl+Shift+S). That save can then be loaded in game to check it.
+1. Open the `.pcsav` you want to use. If MFE offers to create a new headmorph, accept.
+2. Right-click Shepard in the **Face Browser**, choose **Import Morph Face** and pick the full headmorph `.ron` file.
+3. Check the face in the preview and make any further changes you fancy.
+4. **Save File** (Ctrl+S) writes the new face into your career save. Use **Save As** (Ctrl+Shift+S) if you'd like a separate copy.
 
 ![Shepard's right-click menu with Import Morph Face and Export Morph Face](images/player-face-menu.png)
 
@@ -55,17 +69,23 @@ An opened full RON can be saved back to its source with **Save File**, or writte
 
 ## Convert Shepard to another game
 
-Build the mesh/texture databases for both games. Open the head as a Player morph, right-click Shepard in the face list and choose **Convert Morph**. Select the target game and save the new RON. You can then open it in MFE or apply it to a career save for that game.
+Build the mesh/texture databases for both games. Open your Shepard, right-click their name in the **Face Browser** and choose **Convert Morph**. Select the game you're moving to and save the new RON.
 
-MFE checks whether the source game's sliders can reproduce the highest-detail head (LOD0) and transfers the sliders and manual bone edits. If the head was built on a custom baked reference, MFE can also use matching starting heads that you supply for the two games. An unrecognised shape or incompatible rig can prevent a safe conversion; the original remains unchanged.
+For example, if you're taking your LE2 Shepard into LE3, open your **LE3 save** and [import the converted RON](#apply-a-ron-to-a-career-save). This only brings the face across. Your class and story progress stay as they were in the LE3 save.
 
-Some LE3 female hairstyle morphs do not affect LOD0. When converting a female head to LE3, **Split Side** is reset so its lower-LOD deformation does not carry across on its own. Check the hairstyle and scalp in the converted result.
+### What carries across?
 
-A hair diffuse override can transfer when the target hairstyle supports it and the target texture can be resolved. Some stock overrides deliberately use the target hairstyle's default instead; missing or incompatible assets can also change the result. Check the conversion report and the exported head.
+MFE checks whether the original game's sliders can reproduce the highest-detail version of your head (LOD0), then transfers those sliders and any manual bone edits. A sculpt can have the same slider values as a vanilla head and still look completely different. If MFE can't reproduce the shape or the skeletons are incompatible, it may stop the conversion to preserve your original work. If you've sculpted the head yourself, see [Using your own starting heads](#using-your-own-starting-heads-advanced) below.
 
-For a female Shepard going from LE1 to LE3, **Approximate baked shape** can carry a sculpt using just the edited Player head and the installed game meshes. MFE first tries its usual conversion. If that cannot reproduce the head, it transfers the visible LOD0 shape, accounting for the final bone pose in each game. Check the eyes and mouth in the exported RON. Lower LODs use the target game's sliders.
+Some female hairstyles work a little differently in LE3. The **Split Side** slider only affects the versions of the head you see from further away, so MFE resets it when converting to LE3. Check the hair and scalp on the converted face.
 
-For example, for a female head built on your own LE1 and LE3 sculpts, place copies of the two original, unedited full Player RONs here:
+Cross-game conversion transfers the hairstyle and uses the textures from its material in the target game. If a modded hairstyle needs a texture override, apply it explicitly to the converted head.
+
+If you're converting a sculpted female Shepard from LE1 to LE3, you can tick **Approximate baked shape**. MFE will try the usual conversion first. If that fails, it'll use the shape of the face you see up close (LOD0), taking bone edits into account. Have a good look at the eyes and mouth afterwards. The less detailed versions of the head still use LE3's sliders.
+
+### Using your own starting heads (advanced)
+
+If you made your own versions of the same head for two games, MFE can use those as starting points. For example, for a female head built on your own LE1 and LE3 sculpts, place copies of the two original, unedited full Player RONs here.
 
 ```text
 %APPDATA%\LE BioMorphFace Editor\PlayerBaselines\MyShepard\human-female\LE1.ron
@@ -78,6 +98,6 @@ Choose your own folder name in place of `MyShepard`. Use `human-male` for a male
 
 A new face is started through **File → New Player Morph**. Once the game and gender have been selected and a name entered, a face based on the game's player defaults will be opened for editing.
 
-When it's ready, a RON can be created with **Export Morph Face** in the face's right-click menu. It can then be applied to a career save using the steps above, or imported into a save with TSE. You do not need to use TSE anymore for headmorphs, however so this is more of a legacy option.
+When you're happy with the face, right-click it and choose **Export Morph Face**. You can then [apply the RON to a career save](#apply-a-ron-to-a-career-save) in MFE. You can also use Trilogy Save Editor if you prefer.
 
 [Back to the documentation](../README.md#documentation)

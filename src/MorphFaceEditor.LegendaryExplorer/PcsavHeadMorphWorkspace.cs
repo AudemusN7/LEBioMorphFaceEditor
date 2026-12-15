@@ -3,6 +3,7 @@ using System.IO.Compression;
 using MorphFaceEditor.Core.Domain;
 using MorphFaceEditor.Core.Editing;
 using MorphFaceEditor.Core.Materials;
+using MorphFaceEditor.LegendaryExplorer.TextureRegistry;
 
 namespace MorphFaceEditor.LegendaryExplorer;
 
@@ -15,10 +16,10 @@ public sealed class PcsavException(PcsavError reason, Exception? inner = null)
 
 /// <summary>
 /// C# implementation of the PC save framing and positional schemas documented by TSE.
-/// Only HeadMorph is decoded for editing. Every other uncompressed byte is retained.
+/// Only HeadMorph is decoded for editing. Alignment reads the plot tables without changing their bytes.
 /// Reference: KarlitosVII/trilogy-save-editor src/unreal and src/save_data.
 /// </summary>
-public sealed class PcsavHeadMorphWorkspace
+public sealed partial class PcsavHeadMorphWorkspace
 {
     private const uint Le1Magic = 0x9E2A83C1;
     private const int MaximumFileSize = 64 * 1024 * 1024;
@@ -92,12 +93,14 @@ public sealed class PcsavHeadMorphWorkspace
         _headStart = reader.Position;
         if (reader.Bool()) _head = UnrealHeadMorphBinaryCodec.Read(ref reader);
         _headEnd = reader.Position;
+        AlignmentPreview = ReadAlignmentPreview(Game, _payload.AsSpan(_headEnd));
     }
 
     public string SourcePath { get; private set; }
     public MorphFaceGame Game { get; }
     public StandalonePlayerSex Sex { get; }
     public string FirstName { get; }
+    public PcsavAlignmentPreview? AlignmentPreview { get; }
     public bool HasHeadMorph => _head is not null;
     public HeadMorphPayload Head => _head ?? throw new PcsavException(PcsavError.MissingHeadMorph);
     internal ReadOnlySpan<byte> UnrelatedPrefix => _payload.AsSpan(0, _headStart);
@@ -152,10 +155,20 @@ public sealed class PcsavHeadMorphWorkspace
     public void SetImportedHead(HeadMorphPayload head, MorphFaceDocument draft, bool recordHistory = false)
     {
         var before = new ImportState(_importedHead, _editingBaseline);
+        var textures = head.MaterialData.Textures;
         if (!string.Equals(head.HairMesh, (_importedHead ?? _head)?.HairMesh, StringComparison.OrdinalIgnoreCase))
-            head = head with { MaterialData = head.MaterialData with { Textures = head.MaterialData.Textures
-                .Where(v => !HeadMorphMaterialParameterPolicy.IsExcludedHeadTexture(v.Name)).ToArray() } };
-        _importedHead = head;
+            textures = textures.Where(v => !HeadMorphMaterialParameterPolicy.IsExcludedHeadTexture(v.Name)).ToArray();
+
+        // Unchanged rows come from the imported head on save. Retain the Ashley alias only
+        // when the staged override actually used it, leaving exact modded matches alone.
+        var game = LecTextureRegistryPackageScanner.ToMeGame(Game);
+        var legacy = textures.FirstOrDefault(v => v.TextureReference is { } source &&
+            CanonicalAttachmentMaterialPolicy.IsLegacyAshleyTexture(game, head.HairMesh, v.Name, source.InstancedPath));
+        if (legacy is not null && draft.MaterialOverrides.Textures.FirstOrDefault(v =>
+                v.Name.Equals(legacy.Name, StringComparison.OrdinalIgnoreCase))?.TextureReference is { } resolved &&
+            resolved.InstancedPath.Equals(CanonicalAttachmentMaterialPolicy.AshleyTexturePath, StringComparison.OrdinalIgnoreCase))
+            textures = textures.Select(v => v == legacy ? v with { TextureReference = resolved } : v).ToArray();
+        _importedHead = head with { MaterialData = head.MaterialData with { Textures = textures } };
         SetEditingBaseline(draft);
         if (recordHistory)
         {

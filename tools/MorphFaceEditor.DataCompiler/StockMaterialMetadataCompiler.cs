@@ -44,8 +44,6 @@ internal static class StockMaterialMetadataCompiler
                 vectors = shader.Support.Vectors.Order(StringComparer.Ordinal),
                 textures = shader.Support.Textures.Order(StringComparer.Ordinal)
             });
-            row["2Dindices"] = JsonSerializer.SerializeToNode(shader.TextureIndices);
-            row["cubeIndices"] = JsonSerializer.SerializeToNode(shader.CubeIndices);
             if (row.ContainsKey("compiledDefaults"))
                 row["compiledDefaults"] = JsonSerializer.SerializeToNode(new
                 {

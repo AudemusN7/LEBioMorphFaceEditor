@@ -22,17 +22,6 @@
         "EYE_Mask"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      3,
-      6
-    ],
-    "cubeIndices": [
-      4,
-      5
-    ],
     "masterDefaults": {
       "scalars": {
         "U_Offset": 0.0525,
@@ -110,17 +99,6 @@
         "EYE_Mask"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      3,
-      6
-    ],
-    "cubeIndices": [
-      4,
-      5
-    ],
     "masterDefaults": {
       "scalars": {
         "V_Offset": -0.125,
@@ -191,11 +169,6 @@
         "Cap_Norm"
       ]
     },
-    "2Dindices": [
-      0,
-      1
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "Cap_Opac_Scalar": 1
@@ -240,10 +213,6 @@
         "MaterialExpressionTextureSampleParameter2D_62"
       ]
     },
-    "2Dindices": [
-      0
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "Highlight2Intensity": 1,
@@ -296,15 +265,6 @@
       ],
       "textures": []
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      3
-    ],
-    "cubeIndices": [
-      4
-    ],
     "masterDefaults": {
       "scalars": {},
       "vectors": {},
@@ -328,13 +288,6 @@
       ],
       "textures": []
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      3
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {},
       "vectors": {},
@@ -383,15 +336,6 @@
         "BAT_HED_Tint"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      5
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "BAT_HED_Face_Grad_Scalar": 1,
@@ -541,17 +485,6 @@
         "ASA_HED_Tatt"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      2,
-      2,
-      2,
-      3,
-      4
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "ASA_HED_Lip_Gloss_Scalar": 0.1,
@@ -720,16 +653,6 @@
         "KRO_Eye_Spec"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      0,
-      0,
-      3
-    ],
-    "cubeIndices": [
-      2
-    ],
     "masterDefaults": {
       "scalars": {
         "Krogan_Pupil": 1
@@ -817,16 +740,6 @@
         "HED_Norm_02"
       ]
     },
-    "2Dindices": [
-      0,
-      0,
-      1,
-      2,
-      3,
-      2,
-      4
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "HED_Addn_SPwr_Lips_Scalar": 0,
@@ -990,16 +903,6 @@
         "HED_Scar"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      1,
-      2,
-      3,
-      4,
-      5
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "HED_Blush_Scalar": 0,
@@ -1128,12 +1031,6 @@
         "HMM_VSR_Norm"
       ]
     },
-    "2Dindices": [
-      0
-    ],
-    "cubeIndices": [
-      1
-    ],
     "masterDefaults": {
       "scalars": {
         "VSR_CubeMap_Intensity": 10,
@@ -1207,17 +1104,6 @@
         "HED_Teeth_Diff"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      0,
-      5,
-      4
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "HED_SPwr_Scalar": 5,
@@ -1339,16 +1225,6 @@
         "HED_Scar"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      1,
-      1,
-      2,
-      3,
-      4
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "HED_SPwr_Scalar": 5,
@@ -1474,16 +1350,6 @@
         "HED_Norm_02"
       ]
     },
-    "2Dindices": [
-      0,
-      0,
-      1,
-      2,
-      3,
-      3,
-      4
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "HED_Addn_Multiply_Scalar": 1,
@@ -1624,13 +1490,6 @@
         "HMN_HAT_Norm"
       ]
     },
-    "2Dindices": [
-      0,
-      1
-    ],
-    "cubeIndices": [
-      2
-    ],
     "masterDefaults": {
       "scalars": {
         "CubeMap_Intensity_Scalar": 0
@@ -1694,10 +1553,6 @@
         "HED_Lash_Diff"
       ]
     },
-    "2Dindices": [
-      0
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "HED_Lash_Opac_Scalar": 0,
@@ -1739,10 +1594,6 @@
         "HAIR_Diff"
       ]
     },
-    "2Dindices": [
-      0
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "Highlight1SpecExp_Scalar": 50,
@@ -1808,15 +1659,6 @@
         "KRO_HED_Tnt2"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      2,
-      2,
-      2
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "KRO_HED_Addn_Colour_Scalar": 1,
@@ -1949,15 +1791,6 @@
         "SAL_HED_EYE_Spec"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      1
-    ],
-    "cubeIndices": [
-      2,
-      3
-    ],
     "masterDefaults": {
       "scalars": {
         "SAL_HED_EYE_Emis": 0.1
@@ -2038,16 +1871,6 @@
         "SAL_HED_Tint"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      2,
-      2,
-      2,
-      2
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "SAL_HED_Addn_Spec_Scalar": 0,
@@ -2202,16 +2025,6 @@
         "TUR_Eye_Spec"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      0,
-      0,
-      1
-    ],
-    "cubeIndices": [
-      2
-    ],
     "masterDefaults": {
       "scalars": {
         "TUR_EYE_White_SPwr_Scalar": 60,
@@ -2317,15 +2130,6 @@
         "TUR_HED_Tint"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      3,
-      2,
-      2
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "Mask": 1,
@@ -2486,12 +2290,6 @@
         "HMM_VSR_Norm"
       ]
     },
-    "2Dindices": [
-      0
-    ],
-    "cubeIndices": [
-      1
-    ],
     "masterDefaults": {
       "scalars": {
         "VSR_CubeMap_Intensity": 10,
@@ -2565,17 +2363,6 @@
         "HED_Teeth_Diff"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6,
-      4
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "HED_TMis_Scalar": 0.25,
@@ -2709,16 +2496,6 @@
         "HED_Norm_02"
       ]
     },
-    "2Dindices": [
-      0,
-      0,
-      1,
-      2,
-      3,
-      3,
-      4
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "HED_Addn_Blend_Scalar": 1,
@@ -2875,15 +2652,6 @@
         "BAT_HED_Tint"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      2,
-      2,
-      3
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "BAT_HED_Tmis_Scalar": 0.65,
@@ -3010,16 +2778,6 @@
         "TUR_Eye_Spec"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      0,
-      0,
-      1
-    ],
-    "cubeIndices": [
-      2
-    ],
     "masterDefaults": {
       "scalars": {
         "Eye_Pupil": 1,
@@ -3125,15 +2883,6 @@
         "TUR_HED_Tint"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      3,
-      2,
-      2
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "TUR_HED_Diffuse02_Scalar": 1,
@@ -3292,11 +3041,6 @@
         "Cap_Norm"
       ]
     },
-    "2Dindices": [
-      0,
-      1
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "Cap_Opac_Scalar": 1
@@ -3334,12 +3078,6 @@
         "HMN_HAT_Norm"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {},
       "vectors": {},
@@ -3380,15 +3118,6 @@
         "SAL_HED_EYE_Spec"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      1
-    ],
-    "cubeIndices": [
-      2,
-      3
-    ],
     "masterDefaults": {
       "scalars": {
         "SAL_HED_EYE_Emis": 0.1
@@ -3468,15 +3197,6 @@
         "SAL_HED_Tint"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      2,
-      2,
-      2
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "SAL_HED_Addn_Mask_Scalar": 1,
@@ -3646,17 +3366,6 @@
         "ASA_HED_Tatt"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      2,
-      2,
-      2,
-      3,
-      4
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "ASA_HED_Addn_Mask_Scalar": 1,
@@ -3849,16 +3558,6 @@
         "HED_Norm_02"
       ]
     },
-    "2Dindices": [
-      0,
-      0,
-      1,
-      2,
-      3,
-      2,
-      4
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "HED_Addn_Blend_Scalar": 0,
@@ -3993,10 +3692,6 @@
         "HAIR_Diff"
       ]
     },
-    "2Dindices": [
-      0
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "Highlight2SpecExp_Scalar": 250,
@@ -4045,11 +3740,6 @@
         "Eye_Norm"
       ]
     },
-    "2Dindices": [
-      0,
-      1
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "EYE_Spec": 1,
@@ -4116,13 +3806,6 @@
         "TUR_HED_Diff"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      1,
-      2
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "ALN_HED_Spwr_Muzzle_Scalar": 0.3,
@@ -4230,16 +3913,6 @@
         "KRO_Eye_Spec"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      0,
-      0,
-      1
-    ],
-    "cubeIndices": [
-      2
-    ],
     "masterDefaults": {
       "scalars": {
         "Krogan_Pupil": 1
@@ -4320,15 +3993,6 @@
         "KRO_HED_Tnt2"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      1,
-      1,
-      2,
-      1
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "KRO_HED_Addn_Colour_Scalar": 1,
@@ -4461,13 +4125,6 @@
         "HMN_HAT_Norm"
       ]
     },
-    "2Dindices": [
-      0,
-      2
-    ],
-    "cubeIndices": [
-      1
-    ],
     "masterDefaults": {
       "scalars": {
         "CubeMap_Intensity_Scalar": 0
@@ -4546,18 +4203,6 @@
         "EYE_Mask"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      7
-    ],
-    "cubeIndices": [
-      5,
-      6
-    ],
     "masterDefaults": {
       "scalars": {
         "Emis_Scalar": 0,
@@ -4650,10 +4295,6 @@
         "HAIR_Diff"
       ]
     },
-    "2Dindices": [
-      0
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "Highlight1Colour_Specularity": 50,
@@ -4708,13 +4349,6 @@
       ],
       "textures": []
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      3
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {},
       "vectors": {},
@@ -4738,13 +4372,6 @@
       ],
       "textures": []
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      3
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {},
       "vectors": {},
@@ -4802,17 +4429,6 @@
         "HED_Norm"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      1,
-      2,
-      3,
-      4,
-      2,
-      5
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "HED_Addn_Blend_Scalar": 0,
@@ -4972,17 +4588,6 @@
         "HED_Norm"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      1,
-      1,
-      2,
-      3,
-      4,
-      5
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "HED_Addn_Blend_Scalar": 1,
@@ -5095,10 +4700,6 @@
         "HED_Lash_Diff"
       ]
     },
-    "2Dindices": [
-      0
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "HED_Lash_Opac_Scalar": 0,
@@ -5158,18 +4759,6 @@
         "EYE_Mask"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      7
-    ],
-    "cubeIndices": [
-      5,
-      6
-    ],
     "masterDefaults": {
       "scalars": {
         "Emis_Scalar": 0,
@@ -5271,18 +4860,6 @@
         "EYE_Mask"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      7
-    ],
-    "cubeIndices": [
-      5,
-      6
-    ],
     "masterDefaults": {
       "scalars": {
         "V_Offset": -0.125,
@@ -5376,13 +4953,6 @@
         "HED_Teeth_Diff"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      2
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "HED_TMis_Scalar": 0.25,
@@ -5509,15 +5079,6 @@
         "HED_Norm_02"
       ]
     },
-    "2Dindices": [
-      0,
-      0,
-      1,
-      2,
-      3,
-      3
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "HED_Norm_Blend": 0.3,
@@ -5653,10 +5214,6 @@
         "HED_Lash_Diff"
       ]
     },
-    "2Dindices": [
-      0
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "HED_Lash_Opac_Scalar": 0,
@@ -5703,12 +5260,6 @@
         "Specular_Map"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "Phong_Spwr": 2
@@ -5768,11 +5319,6 @@
         "Cap_Norm"
       ]
     },
-    "2Dindices": [
-      0,
-      1
-    ],
-    "cubeIndices": [],
     "compiledDefaults": {
       "scalars": {
         "Phong_Spwr": 5,
@@ -5875,15 +5421,6 @@
         "ASA_HED_Tatt"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      2,
-      2,
-      2
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "ASA_HED_Addn_Colour_Scalar": 0,
@@ -6050,15 +5587,6 @@
         "SAL_HED_EYE_Spec"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      1
-    ],
-    "cubeIndices": [
-      2,
-      3
-    ],
     "masterDefaults": {
       "scalars": {
         "SAL_HED_EYE_Emis": 0.1
@@ -6138,15 +5666,6 @@
         "SAL_HED_Tint"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      2,
-      2,
-      2
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "SAL_HED_Addn_Blend_Scalar": 0.85,
@@ -6290,14 +5809,6 @@
         "Eye_Norm"
       ]
     },
-    "2Dindices": [
-      0,
-      3
-    ],
-    "cubeIndices": [
-      1,
-      2
-    ],
     "masterDefaults": {
       "scalars": {
         "CubeMap_Intensity": 3,
@@ -6376,15 +5887,6 @@
         "TUR_HED_Tint"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      3,
-      2,
-      2
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "Mask": 1,
@@ -6547,16 +6049,6 @@
         "KRO_Eye_Spec"
       ]
     },
-    "2Dindices": [
-      0,
-      2,
-      2,
-      2,
-      0
-    ],
-    "cubeIndices": [
-      1
-    ],
     "masterDefaults": {
       "scalars": {
         "Krogan_Pupil": 1
@@ -6637,15 +6129,6 @@
         "KRO_HED_Tnt2"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      1,
-      1,
-      2,
-      1
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "KRO_HED_Addn_Colour_Scalar": 1,
@@ -6780,10 +6263,6 @@
         "HAIR_Diff"
       ]
     },
-    "2Dindices": [
-      0
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "Highlight2SpecExp_Scalar": 750,
@@ -6872,15 +6351,6 @@
         "HED_Norm_02"
       ]
     },
-    "2Dindices": [
-      0,
-      0,
-      1,
-      2,
-      3,
-      2
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "HED_Addn_Blowout_Scalar": 0,
@@ -7038,18 +6508,6 @@
         "EYE_Mask"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      7
-    ],
-    "cubeIndices": [
-      5,
-      6
-    ],
     "masterDefaults": {
       "scalars": {
         "U_Offset": 0.0642,
@@ -7143,10 +6601,6 @@
         "Hair_Stack"
       ]
     },
-    "2Dindices": [
-      0
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "Aniso_Highlight_1": 10,
@@ -7207,12 +6661,6 @@
         "Spec"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "HED_Spec_Scalar": 1,
@@ -7274,10 +6722,6 @@
         "HAIR_ADDN_Diff"
       ]
     },
-    "2Dindices": [
-      0
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "Highlight2SpecExp_Scalar": 750,
@@ -7352,15 +6796,6 @@
         "BAT_HED_Tint"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      2,
-      2,
-      3
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "Blowout_Scalar": 3.85,
@@ -7507,16 +6942,6 @@
         "HED_Norm"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      1,
-      2,
-      3,
-      4,
-      2
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "HED_Spec_NoBrow": 0,
@@ -7678,16 +7103,6 @@
         "HED_Teeth_Diff"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      1,
-      3,
-      4,
-      3
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "HED_Scalp_Buzzcut_Alpha_Scalar": 0,
@@ -7785,10 +7200,6 @@
         "HAIR_Diff"
       ]
     },
-    "2Dindices": [
-      0
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {},
       "vectors": {
@@ -7848,16 +7259,6 @@
         "HED_Norm"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      1,
-      1,
-      2,
-      3,
-      4
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "HED_TMis_Scalar": 0.25,
@@ -7972,14 +7373,6 @@
         "Specular_Map"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2
-    ],
-    "cubeIndices": [
-      3
-    ],
     "masterDefaults": {
       "scalars": {
         "CubeMap_Intensity": 2,
@@ -8047,13 +7440,6 @@
         "TUR_HED_Diff"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      1,
-      2
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "ALN_HED_Spwr_Muzzle_Scalar": 0.3,
@@ -8158,11 +7544,6 @@
         "HMN_HAT_Norm"
       ]
     },
-    "2Dindices": [
-      0,
-      1
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {},
       "vectors": {
@@ -8241,16 +7622,6 @@
         "KRO_HED_Tnt2"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      1,
-      1,
-      2,
-      1,
-      3
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "KRO_HED_Addn_Colour_Scalar": 1,
@@ -8406,15 +7777,6 @@
         "TUR_HED_Tint"
       ]
     },
-    "2Dindices": [
-      0,
-      1,
-      2,
-      3,
-      2,
-      2
-    ],
-    "cubeIndices": [],
     "masterDefaults": {
       "scalars": {
         "Mask": 1,

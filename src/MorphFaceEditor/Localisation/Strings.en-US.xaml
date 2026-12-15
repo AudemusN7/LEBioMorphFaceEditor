@@ -571,7 +571,7 @@ Choose No to keep the current scalp textures.</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_character_19cd78f5","ReviewedHash":"19CD78F5EAF2217B56FA720A0CCE3AEBD1C227E03B41360BC9D5A5A91F53A662","DoNotTranslate":false,"Note":"","SourceHash":"19CD78F5EAF2217B56FA720A0CCE3AEBD1C227E03B41360BC9D5A5A91F53A662"}-->
     <system:String x:Key="loc_Services_Taxonomy_character_19cd78f5" xml:space="preserve">CHARACTER</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_character_likeness_race_and_geometry_based_hairs_50ee7c21","ReviewedHash":"50EE7C216ECA811EA98C703B53FCDC081345D82B2A5F1805126EAAABA05234DA","DoNotTranslate":false,"Note":"","SourceHash":"50EE7C216ECA811EA98C703B53FCDC081345D82B2A5F1805126EAAABA05234DA"}-->
-    <system:String x:Key="loc_Services_Taxonomy_character_likeness_race_and_geometry_based_hairs_50ee7c21" xml:space="preserve">Character likeness, race, and geometry-based hairstyles.</system:String>
+    <system:String x:Key="loc_Services_Taxonomy_character_likeness_race_and_geometry_based_hairs_50ee7c21" xml:space="preserve">Character and racial presets.</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_character_shapes_0fab481f","ReviewedHash":"0FAB481FCFDBC6CFDBCCF1068FD0DD98D5E674C2A3698D52B11DAC4CF214FE21","DoNotTranslate":false,"Note":"","SourceHash":"0FAB481FCFDBC6CFDBCCF1068FD0DD98D5E674C2A3698D52B11DAC4CF214FE21"}-->
     <system:String x:Key="loc_Services_Taxonomy_character_shapes_0fab481f" xml:space="preserve">CHARACTER SHAPES</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_cheek_neck_skin_colour_tint_and_surface_controls_d0203b6d","ReviewedHash":"C080AE8DBD3E7D367E580DF4A0D37F824CCA218DD11951D407DD0342682B535B","DoNotTranslate":false,"Note":"","SourceHash":"D0203B6D094A745F8FB6BC79FD2EAEAF41C478F0B1FC0A8A81B76857B638C606"}-->
@@ -3428,6 +3428,8 @@ Materials: {2}{3}</system:String>
     <system:String x:Key="loc_View_MainWindow_LeftDragOrbitMiddleDragPanRightDragWheelZoom" xml:space="preserve">Left drag: orbit   ·   Middle drag: pan   ·   Right drag / wheel: zoom</system:String>
     <!--localiser: {"Key":"loc_View_MainWindow_Lighting","ReviewedHash":"07607D609F9A3592484E9A0EACE33D5A5530379335466648E41279517F7D5859","DoNotTranslate":false,"Note":"","SourceHash":"07607D609F9A3592484E9A0EACE33D5A5530379335466648E41279517F7D5859"}-->
     <system:String x:Key="loc_View_MainWindow_Lighting" xml:space="preserve">Lighting</system:String>
+    <system:String x:Key="loc_View_MainWindow_AlignmentBalance" xml:space="preserve">Paragon {0}% · Renegade {1}%</system:String>
+    <system:String x:Key="loc_View_MainWindow_AlignmentScars" xml:space="preserve">Renegade Scars</system:String>
     <!--localiser: {"Key":"loc_View_MainWindow_PostProcessing","ReviewedHash":"62919D0173B3FE78EA9F0EF70245B064045C43377173F7B41BE124BB330E016E","DoNotTranslate":false,"Note":"","SourceHash":"62919D0173B3FE78EA9F0EF70245B064045C43377173F7B41BE124BB330E016E"}-->
     <system:String x:Key="loc_View_MainWindow_PostProcessing" xml:space="preserve">Post Processing</system:String>
     <!--localiser: {"Key":"loc_View_MainWindow_View","ReviewedHash":"79F66CA782A45F26178C34C65BD47E0D3704DD37DEFDC571A8376625D4498B3B","DoNotTranslate":false,"Note":"","SourceHash":"79F66CA782A45F26178C34C65BD47E0D3704DD37DEFDC571A8376625D4498B3B"}-->
@@ -3509,7 +3511,7 @@ Materials: {2}{3}</system:String>
     <!--localiser: {"Key":"loc_VM_textureRegistry_gameDirectoryChanged","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"F5930EAE49F1D86494478EAEDCF828F2A2AA44FD69ED1B8552EFB8A39AD20430"}-->
     <system:String x:Key="loc_VM_textureRegistry_gameDirectoryChanged" xml:space="preserve">The game directory has changed since this database was built. Rebuild the database to use the selected installation.</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_HairDescription","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"3DA00DAAC79EC4A160C17300D312953EB1FE3976DA862CB99189E232DAA1449B"}-->
-    <system:String x:Key="loc_Services_Taxonomy_HairDescription" xml:space="preserve">Hair color, highlights, and textures.</system:String>
+    <system:String x:Key="loc_Services_Taxonomy_HairDescription" xml:space="preserve">Hairstyle morphs, hair color, highlights, and textures.</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_HairTab","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"ABABED4823AB79D226BA3901F6B947C2C7319327DA2BA37068ECBA87672B6EEE"}-->
     <system:String x:Key="loc_Services_Taxonomy_HairTab" xml:space="preserve">Hair</system:String>
     <!--localiser: {"Key":"loc_Services_Taxonomy_FemaleAdditionsDescription","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"32EE735DE3198FA28D2E1EEB847DDA86C7F2A7D0F00F5CBD31A53CB246AA1747"}-->
@@ -3522,6 +3524,8 @@ Materials: {2}{3}</system:String>
     <system:String x:Key="loc_MeshExport_UnverifiedRoundTrip" xml:space="preserve">Could not verify that this mesh can be reimported without changing the head shape. No export files have been changed.</system:String>
     <!--localiser: {"Key":"loc_MeshExport_MaterialsFailed","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"4F0F94CC44CFAB699A6189E54C7499A994217A6813E7AB29685D4BD68E133B01"}-->
     <system:String x:Key="loc_MeshExport_MaterialsFailed" xml:space="preserve">The mesh materials and textures could not be exported. No export files have been changed.</system:String>
+    <!--localiser: {"Key":"loc_MeshExport_IncompleteTextures","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"0794444F385F1A82D46E4F6EE64EACBD26C70527E48A4776D7199E12C2F9CB48"}-->
+    <system:String x:Key="loc_MeshExport_IncompleteTextures" xml:space="preserve">MFE couldn't read the game shaders for the following materials. Some textures may be missing from the export.</system:String>
     <!--localiser: {"Key":"loc_MeshExport_AttachmentFailed","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"0DE78A8BBB0C96A27C191DAD4D1F37334192A12B560E80D0A6FC461170AB7AD3"}-->
     <system:String x:Key="loc_MeshExport_AttachmentFailed" xml:space="preserve">The attachment mesh {0} could not be exported. No export files have been changed.</system:String>
     <!--localiser: {"Key":"loc_MeshImport_BoneWeightsReduced","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"A4081A2767468B7E58C40F58C45636754023F3CB829E56EF443A8496346DA5C0"}-->
@@ -3573,4 +3577,5 @@ The original PSK file was not changed.</system:String>
     <system:String x:Key="loc_PlayerConversion_FailedStatus" xml:space="preserve">Player morph conversion failed; the original was not modified.</system:String>
     <!--localiser: {"Key":"loc_PlayerConversion_UnsupportedBones","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"EC6C9F52FB54FECCBD470A834F6B6CF54CF5768F4643B26B6EFD1A3AD610B89F"}-->
     <system:String x:Key="loc_PlayerConversion_UnsupportedBones" xml:space="preserve">The morph contains invalid or unrecognized bone data and cannot be converted safely. The original remains unchanged.</system:String>
+    <system:String x:Key="loc_Shell_Status_PreviewMaterialsUnavailable" xml:space="preserve">Game shaders unavailable for {0} material slot(s) · {1:F1} ms</system:String>
 </ResourceDictionary>

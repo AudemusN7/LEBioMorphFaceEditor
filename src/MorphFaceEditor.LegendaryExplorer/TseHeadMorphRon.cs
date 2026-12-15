@@ -125,7 +125,7 @@ public static class TseHeadMorphRon
         if (exporter.Length < 4 || exporter[3] is not (' ' or '\t') || string.IsNullOrWhiteSpace(exporter[4..]) ||
             !Enum.TryParse<MorphFaceGame>(Header("Game"), true, out var game) ||
             game is not (MorphFaceGame.LE1 or MorphFaceGame.LE2 or MorphFaceGame.LE3) ||
-            archetype is not ("ALN" or "ASA" or "BAT" or "HMM" or "HMF" or "KRO" or "SAL" or "TUR" or "TUF") ||
+            archetype is not ("ALN" or "ASA" or "BAF" or "BAT" or "HMM" or "HMF" or "KRO" or "SAL" or "TUR" or "TUF") ||
             player is not ("YES" or "NO")) throw MetadataError();
         return new(RonExportProducer.LEX, game, archetype, player == "YES");
     }

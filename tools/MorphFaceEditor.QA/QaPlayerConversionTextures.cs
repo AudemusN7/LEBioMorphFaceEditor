@@ -1,7 +1,6 @@
 using MorphFaceEditor.Core.Domain;
 using MorphFaceEditor.Core.Materials;
 using MorphFaceEditor.LegendaryExplorer;
-using MorphFaceEditor.Rendering;
 using MorphFaceEditor.Services;
 
 namespace MorphFaceEditor.QA;
@@ -62,12 +61,15 @@ internal static class QaPlayerConversionTextures
             foreach (var section in drawn)
             {
                 var material = preview.Loaded.Materials.Materials[section.Material.Key];
-                var bindings = HeadPreviewMaterialBindings.Create(section.Material);
-                var selected = row.Name.EndsWith("_Norm", StringComparison.Ordinal) ? bindings.Normal : bindings.Diffuse;
                 var label = $"{family} slot {section.MaterialSlot}, {row.Name}";
-                if (selected is null || !selected.ParameterName.Equals(row.Name, StringComparison.OrdinalIgnoreCase) ||
-                    !material.Textures.TryGetValue(row.Name, out var resolved))
-                    throw new InvalidDataException($"{label}: renderer selected '{selected?.ParameterName ?? "<missing>"}'.");
+                var compiled = section.Material.CompiledPreview;
+                QaContext.Require(compiled is not null, $"{label}: no cooked material shader is available.");
+                QaContext.Require(compiled!.Color.Textures.Any(binding =>
+                        binding.ParameterName?.Equals(row.Name, StringComparison.OrdinalIgnoreCase) == true),
+                    $"{label}: the cooked colour shader does not bind this texture parameter.");
+                if (!material.Textures.TryGetValue(row.Name, out var resolved) ||
+                    !section.Material.Textures.TryGetValue(row.Name, out var selected))
+                    throw new InvalidDataException($"{label}: the preview texture override is missing.");
                 var decoded = resolved.Texture;
                 var actualPath = QaTextureIdentity.CanonicalPath(decoded.Source);
                 QaContext.Require(QaTextureIdentity.SameTexture(row.TextureReference!, decoded.Source),
@@ -75,7 +77,7 @@ internal static class QaPlayerConversionTextures
                 QaContext.Require(selected.Key == decoded.CacheKey && selected.Width > 0 && selected.Height > 0 &&
                     selected.Rgba8.LongLength == 4L * selected.Width * selected.Height &&
                     selected.Rgba8.AsSpan().SequenceEqual(decoded.Rgba8),
-                    $"{label}: renderer did not bind the decoded pixels of '{actualPath}'.");
+                    $"{label}: preview did not supply the decoded pixels of '{actualPath}' to the cooked binding.");
                 applied[row.Name] = actualPath;
             }
         }

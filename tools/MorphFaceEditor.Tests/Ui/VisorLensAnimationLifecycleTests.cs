@@ -4,6 +4,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using MorphFaceEditor.Core.Materials;
+using MorphFaceEditor.Core.Domain;
+using MorphFaceEditor.LegendaryExplorer;
 using MorphFaceEditor.Presentation;
 using MorphFaceEditor.Rendering;
 
@@ -14,7 +16,7 @@ internal static class VisorLensAnimationLifecycleTests
 {
     internal static IReadOnlyList<TestCase> All { get; } =
     [
-        new("visor lens animation ticks only while its preview is active", LensAnimationTicksOnlyWhileActive)
+        new("native material animation ticks only while its preview is active", LensAnimationTicksOnlyWhileActive)
     ];
 
     private static void LensAnimationTicksOnlyWhileActive() => WpfTestDispatcher.Invoke(() =>
@@ -49,10 +51,9 @@ internal static class VisorLensAnimationLifecycleTests
             window.Show();
             WaitForActivation(window);
             PumpFor(TimeSpan.FromMilliseconds(200));
-            var staticScene = Scene(CreateMaterial(HumanMaterialPreviewModel.Default, HeadMaterialBlendMode.Opaque));
-            var lensMaterial = CreateMaterial(HumanMaterialPreviewModel.VisorLens, HeadMaterialBlendMode.Additive);
-            var staticReplacement = CreateMaterial(HumanMaterialPreviewModel.Default, HeadMaterialBlendMode.Opaque)
-                with { Key = lensMaterial.Key };
+            var lensMaterial = CreateMaterial(animated: true);
+            var staticReplacement = lensMaterial with { CompiledPreview = lensMaterial.CompiledPreview! with { IsAnimated = false } };
+            var staticScene = Scene(staticReplacement);
             var lensScene = Scene(lensMaterial);
             controller.SetScene(lensScene);
             WaitForFrames(controller, 1, "The visor lens did not present its initial frame.", window);
@@ -203,48 +204,28 @@ internal static class VisorLensAnimationLifecycleTests
             [Vertex(-0.8f, -0.7f), Vertex(0.8f, -0.7f), Vertex(0, 0.8f)],
             [0u, 1u, 2u],
             [new HeadPreviewSection(0, 3, 0, material)],
-            IsAttachment: material.PreviewModel == HumanMaterialPreviewModel.VisorLens);
+            IsAttachment: true);
         return new HeadPreviewScene("Lifecycle scene", [mesh],
             new HeadPreviewBounds(new Vector3(-1, -1, -0.1f), new Vector3(1, 1, 0.1f)));
     }
 
-    private static HeadPreviewMaterial CreateMaterial(HumanMaterialPreviewModel model, HeadMaterialBlendMode blendMode)
+    private static HeadPreviewMaterial CreateMaterial(bool animated)
     {
-        var textures = model == HumanMaterialPreviewModel.VisorLens
-            ? new[]
-            {
-                LensTexture("__LensScanline"),
-                LensTexture("__LensEmission", TextureColorSpace.Srgb),
-                LensTexture("__LensDistortion"),
-                LensTexture("__LensFractal")
-            }.ToDictionary(texture => texture.ParameterName, StringComparer.OrdinalIgnoreCase)
-            : new Dictionary<string, HeadPreviewTexture>(StringComparer.OrdinalIgnoreCase);
-        return new HeadPreviewMaterial(
-            "material-" + model,
-            "material-" + model,
-            HeadMaterialFamily.Accessory,
-            blendMode,
-            false,
-            new Dictionary<string, float>(),
-            new Dictionary<string, Vector4>(),
-            textures)
+        const string path = "biog_hmf_hir_pro.Hair_PonyTail.HMF_HIR_Ptl_MDL";
+        var meshes = StandalonePlayerAssetCatalog.ResolveInstalledSkeletalMeshes(MorphFaceGame.LE3, [path]);
+        if (!meshes.TryGetValue(path, out var asset))
+            throw new TestSkippedException("Installed LE3 ponytail mesh is unavailable.");
+        using var reader = new MorphFacePackageReader();
+        var resolved = reader.LoadMeshMaterialEvidence(asset.PackagePath, asset.UIndex.ToString()).Slots[0].Material;
+        var shaders = resolved.CompiledPreview
+            ?? throw new InvalidDataException(resolved.CompiledPreviewFailure ?? "Ponytail shaders are unavailable.");
+        return new HeadPreviewMaterial(resolved.Key, resolved.Source.InstancedPath, resolved.Family,
+            shaders.BlendMode, shaders.TwoSided, resolved.Scalars, resolved.Vectors,
+            new Dictionary<string, HeadPreviewTexture>())
         {
-            PreviewModel = model,
-            IsLe2 = true,
-            HasCompiledParameterSupport = true
+            CompiledPreview = shaders with { IsAnimated = animated }
         };
     }
-
-    private static HeadPreviewTexture LensTexture(string name, TextureColorSpace colorSpace = TextureColorSpace.Linear) => new(
-        name,
-        name,
-        1,
-        1,
-        [100, 140, 180, 255],
-        TextureRole.Other,
-        colorSpace,
-        TextureAlphaPolicy.Ignore,
-        false);
 
     private static void WaitForFrames(HeadPreviewHostController controller, int minimumFrames, string message,
         Window? activateWindow = null)

@@ -22,7 +22,7 @@ The picker is opened with **Edit** beside a colour swatch. A colour can be selec
 
 HDR intensity allows colours brighter than the normal display range, which can have a strong effect on highlights or glow. HEX is useful for ordinary colours, but doesn't represent the full HDR value. The **A** channel also has different jobs in different parameters; it shouldn't automatically be treated as transparency.
 
-The **Lighting** presets are useful for checking changes. A colour judged only under Studio lighting can be quite surprisingly different when it's viewed under **Cinematic or Warm Interior**.
+Try a couple of the lighting presets on the left of the preview before settling on a colour. Something that looks quite subtle under **Studio** can be a bit of a surprise under **Cinematic** or **Warm Interior**.
 
 ![Iris colour picker with the wheel, brightness, HDR intensity, RGBA and HEX controls](images/colour-picker.png)
 
@@ -36,11 +36,15 @@ The **Face Diffuse Texture** supplies the underlying appearance. **Face Normal T
 
 On Human Female materials, makeup colours are paired with controls such as **Eyeshadow Strength**, **Eyeliner Strength**, **Lipstick Strength** and **Blush Strength**. Their placement is defined by the **Makeup Mask Texture**. For a different lipstick look, for example, the lip tint colour and lipstick strength can be adjusted first; a different makeup mask is needed if the placement itself should change - and the vanilla game only includes one.
 
-Brows and other facial additions have their own colours, strengths and textures. **Brow Texture** is a Player-material option, so the same control won't necessarily be offered on an NPC face. Player/NPC materials and the different games have slightly different setups. On NPCs, Brows/Beards are combined into one texture but on Players they are applied individually with their own seperate parameters.
+Brows, beards and other facial additions have their own colours, strengths and textures. The exact controls vary between games and between Player and NPC materials. On human NPCs, the brows and beard are combined into a single texture. On Player heads they're applied separately, with their own settings.
+
+**Brow Texture** is a Player material option. If you're editing a human NPC and want to change their eyebrows, bear in mind that swapping the combined texture can change their facial hair as well.
 
 **Iris Colour**, **Sclera Colour** and **Eyelash Colour / Opacity** are separate from the skin and makeup. Hair colour is separate again, with the scalp pairing covered under [Hair and accessories](#hair-and-accessories).
 
-**Important Note** In LE2/LE3, the Renegade Scar system applies unique Emissive textures to the eye which uses an alpha channel the normal NPC Eye Diffuse does not have. If you use an NPC eye diffuse on a Player head, the entire eye will glow red.
+**A word of warning about glowing eyes.** In LE2 and LE3, Shepard's eye textures tell the game which bits should glow as the Renegade scars get worse. An ordinary NPC eye texture can make the *entire* eye glow red. If you just want a different eye colour, start with **Iris Colour**.
+
+The [Renegade scars preview](PLAYER-FACES.md#preview-renegade-scars) temporarily uses the game's eye and scar textures. Moving the slider won't replace the textures you've chosen for your headmorph.
 
 ### Asari
 
@@ -62,16 +66,16 @@ The **Face Region Mask** defines regions around the brows/forehead, middle face 
 
 ### Tattoo/Complexion layers on Alien Faces
 
-These archetypes share a two-layer tattoo setup as well as a Complexion. Each layer has pattern-channel and region-channel controls, with one shared **Tattoo Colour** setting the tint for both layers.
+Asari, Salarians and Turians have two tattoo layers as well as a complexion. You can give each tattoo its own pattern and choose where it appears on the face. Both layers share the same **Tattoo Colour**.
 
 1. The **Tattoo Texture** (**Tattoo Pattern Texture** on Salarians) is chosen for the pattern options it contains.
-2. **Tattoo 1 Pattern Channels** is adjusted to select or mix patterns from that texture. For example setting this to pure Green will select the green channel of the texture. White would use all three channels.
-3. **Tattoo 1 Region Channels** is adjusted to control which region of the face the tattoo pattern appears, using the mask texture. The alpha is controlled by a seperate material slider. See below for more information on what the regions tint on each species.
-4. **Tattoo/Complexion Colour** is adjusted for the visible tint.
+2. Use **Tattoo 1 Pattern Channels** to pick a pattern. For example, pure green selects the green channel of the texture. White uses all three channels.
+3. Use **Tattoo 1 Region Channels** to choose where the pattern appears. On an Asari, for example, try pure red for the upper face, then pure green for the inner cheeks, chin and jaw. Use **Tattoo 1 Region Alpha** for the areas in the last column of the table below.
+4. Choose the actual tint with **Tattoo Colour**.
 5. The second layer can then be set up through the corresponding **Tattoo 2** controls. This allows you to combine two different tattoos for different sections of the face in creative ways - but they always share the same colour.
-6. The complexion mask channels use the same region channels as the tattoos.
+6. The complexion uses the same regions, but has its own **Complexion Colour**.
 
-The channel controls are selectors or weights, rather than ordinary colour tints. A red-looking selector doesn't necessarily mean a red tattoo. One channel can be changed at a time to see which part of the pattern or face it affects; different textures can contain different patterns and regions.
+So if you want a blue tattoo on an Asari's chin, you can quite happily have a red pattern selector, a green region selector and a blue tattoo colour. The table below should save you a bit of trial and error.
 
 **Region Channel Tips**
 
@@ -83,7 +87,7 @@ The channel controls are selectors or weights, rather than ordinary colour tints
 | Krogan (Complexion Only) | Eyes / Brows / Nose | Cheeks / Mouth / Chin | Neck | — |
 | Batarian (Complexion Only) | Brows / Forehead | Chin / Neck | Cranium / Back of the Head | — |
 
-Vorcha also use tattoos but do not use a region mask and only a single tattoo layer.
+Vorcha have a single tattoo layer and don't use a region mask for it.
 
 ![Asari markings preview beside tattoo pattern and region channel controls](images/asari-tattoo-channels.png)
 
@@ -112,7 +116,7 @@ The texture's role matters as much as its name:
 | Texture type | What to expect |
 | --- | --- |
 | Diffuse | The main surface colours and painted detail. |
-| Normal / Complexion / Addition    | Surface detail that reacts to light, without changing the mesh's shape. |
+| Normal / Complexion / Addition | Surface detail that reacts to light, without changing the mesh's shape. |
 | Specular | The strength or character of reflections and highlights. |
 | Mask / Tint | Regions or channels used by colours, patterns and other effects. These can look quite odd as ordinary images. |
 
@@ -128,7 +132,9 @@ The **Show all physical sources** checkbox reveals the available instances of a 
 
 Supported texture replacements declared by an installed mod's `.m3to` file can also appear beside the stock texture in the normal list. Check the source package before choosing one. If an installed override isn't showing, use **Rescan Mods** in Mesh/Texture Databases. Randomisation doesn't automatically choose these mod replacements.
 
-Player workspaces only offer assets that can be loaded for Shepard, since player morphs can only use assets that are seekfree (as in stored in a BIOG package or Startup file such as SFXGame, BIOC_Materials etc). NPC/package workspaces have a broader selection, so the lists can differ even with the same database.
+You'll usually see fewer choices for Shepard than for an NPC. The game needs to be able to load Shepard's face wherever you take them. A texture that's only available during one particular mission isn't much use when you're back on the Normandy.
+
+For mod developers, that means the texture needs to be available at the same object path in a seekfree BIOG package, a startup package or the game's Player morph factory. A copy in a level PCC is fine if the game can also find it at that path in one of those packages. This is why the same database can offer different choices for Shepard and an NPC.
 
 ![Texture picker with search, thumbnails, source information and Show all physical sources](images/texture-picker.png)
 
@@ -137,11 +143,11 @@ Player workspaces only offer assets that can be loaded for Shepard, since player
 Installed mods can be refreshed through **Mesh/Texture Databases → Rescan Mods**. A specific asset can also be added manually:
 
 1. Open **Mesh/Texture Databases**, then **Add Custom Asset** beside the relevant game.
-2. Choose the PCC containing the asset you want
+2. Choose the PCC containing the asset you want.
 3. Tick the **Texture2D** and/or **SkeletalMesh** entries you wish to add to the database.
 4. **Confirm** the selection.
 
-This adds game assets from a PCC. Loose DDS or PNG images can't be imported through the texture picker; a custom texture needs to be available as a Texture2D in a PCC first. Adding an asset to the database also doesn't make an NPC-only asset usable by Shepard unless it is in a BIOG or Startup package. For reference, all hair mods use BIOG startup packages (such as BIOG_HMM_HIR_HALCYON.pcc)
+Loose DDS or PNG files can't be added here. The texture needs to be a Texture2D in a PCC first. **Add Custom Asset** tells MFE where to find it. It doesn't change when the game loads that package, so the same restrictions still apply to Player faces.
 
 ## Hair and accessories
 
@@ -165,7 +171,7 @@ Choosing a different hair mesh clears the previous hair diffuse override so the 
 
 For NPCs, hair and accessory changes are applied to the actor through **Assign Materials to Actor**, then the PCC is saved. Existing components are updated; new hair/accessory mesh components aren't created. The steps are covered in [NPC Faces and Actor Assignment](NPC-FACES.md).
 
-In a [Custom Mesh Workspace](CUSTOM-MESHES.md), attachments are preview only and aren't included in the mesh PCC export. A MFE material RON can retain references for preview.
+In a [Custom Mesh Workspace](CUSTOM-MESHES.md), attachments are preview only and aren't included in the mesh PCC export. An MFE material RON can retain references for preview.
 
 ## Reuse a material setup
 

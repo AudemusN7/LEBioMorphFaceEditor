@@ -33,7 +33,9 @@ internal static class ShaderMapOnlyReader
         return Read(sc, game, dataOffset, parameters);
     }
 
-    internal static MaterialShaderMap? ReadReferenceCache(string path, MEGame game, StaticParameterSet parameters)
+    internal static void WarmReferenceSection(string path, MEGame game) => ReadReferenceCache(path, game, null);
+
+    internal static MaterialShaderMap? ReadReferenceCache(string path, MEGame game, StaticParameterSet? parameters)
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
             1024 * 100, FileOptions.SequentialScan);
@@ -75,6 +77,7 @@ internal static class ShaderMapOnlyReader
         // Readers are short-lived during fresh PCC validation. Keep only the
         // stamped section offset across readers, so each lookup does not walk
         // the entire reference cache's embedded shader records again.
+        if (parameters is null) return null;
         sc.ms.JumpTo(materialOffset);
         return ReadMaterialMap(sc, game, 0, parameters);
     }

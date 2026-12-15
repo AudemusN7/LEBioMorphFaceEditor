@@ -64,6 +64,11 @@ public sealed class MorphFacePreviewLoadService : IDisposable
                 .Where((lod, index) => index >= loaded.BaseHead.Lods.Count ||
                     lod.Length != loaded.BaseHead.Lods[index].Positions.Length).Any())
             profile = profile with { IgnoresAuthoredGeometry = true };
+        var geometryEditBlockReason = profileResolution.UsesCustomMesh
+            ? "This BioMorphFace uses a custom base mesh; morph and bone controls are disabled. Material editing remains available."
+            : _reader.GetGeometryEditBlockReason(profile, loaded.BaseHead);
+        if (profile.RequiredBaseMeshFingerprint is not null && geometryEditBlockReason is not null)
+            profile = profile with { IgnoresAuthoredGeometry = true };
         loaded = loaded with
         {
             UsesCustomBaseMesh = profileResolution.UsesCustomMesh,
@@ -71,9 +76,6 @@ public sealed class MorphFacePreviewLoadService : IDisposable
             HairMesh = profile.IgnoresAuthoredGeometry ? null : loaded.HairMesh,
             OtherMeshes = profile.IgnoresAuthoredGeometry ? [] : loaded.OtherMeshes
         };
-        var geometryEditBlockReason = profileResolution.UsesCustomMesh
-            ? "This BioMorphFace uses a custom base mesh; morph and bone controls are disabled. Material editing remains available."
-            : profile.GeometryEditBlockReason(loaded.BaseHead.Source.InstancedPath);
         var resolvedGeometryMode = profileResolution.UsesCustomMesh || profile.IgnoresAuthoredGeometry
             ? MorphFaceGeometryMode.BaseMeshOnly
             : profile.TargetSetName is null

@@ -35,21 +35,14 @@ public enum HeadMaterialBlendMode
     Additive
 }
 
-/// <summary>Recovered native preview graphs, independent of editing and package support.</summary>
-public enum HumanMaterialPreviewModel
+/// <summary>Known material graphs with distinct editing or interchange rules.</summary>
+public enum HeadMaterialVariant
 {
-    Default = 0,
-    CcHair = 1,
-    CcScalp = 2,
-    Kaiden = 3,
-    HumanHair = 4,
-    Hat = 5,
-    Visor = 6,
-    CapDecal = 7,
-    CapLe2 = 8,
-    AndersonHat = 9,
-    MotoHat = 10,
-    VisorLens = 11
+    Default,
+    CcScalp,
+    Kaiden,
+    CapDecal,
+    VisorLens
 }
 
 public enum MaterialParameterKind
@@ -117,7 +110,10 @@ public sealed record DecodedTextureAsset(
     string CacheKey,
     int SourceWidth = 0,
     int SourceHeight = 0,
-    IReadOnlyList<DecodedTextureMip>? Mips = null);
+    IReadOnlyList<DecodedTextureMip>? Mips = null)
+{
+    public TextureColorSpace? AuthoredColorSpace { get; init; }
+}
 
 public sealed record DecodedTextureCubeAsset(
     AssetIdentity Source,
@@ -140,6 +136,8 @@ public sealed record ResolvedHeadMaterial(
     IReadOnlyDictionary<string, Vector4> Vectors,
     IReadOnlyDictionary<string, MaterialTextureBinding> Textures)
 {
+    public CompiledHeadMaterial? CompiledPreview { get; init; }
+    public string? CompiledPreviewFailure { get; init; }
     public IReadOnlyDictionary<string, float> DefaultScalars { get; init; } =
         new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
     public IReadOnlyDictionary<string, Vector4> DefaultVectors { get; init; } =
@@ -155,16 +153,12 @@ public sealed record ResolvedHeadMaterial(
     // A valid compiled graph can expose zero parameters of a given kind. Keep
     // that distinct from missing shader evidence, where values are the fallback.
     public bool HasCompiledParameterSupport { get; init; }
-    public DecodedTextureCubeAsset? FixedCubeTexture { get; init; }
-    public DecodedTextureCubeAsset? SecondaryFixedCubeTexture { get; init; }
     public string? ParameterScopeKey { get; init; }
     public string? ParameterScopeLabel { get; init; }
     public bool IsPreviewOnlyAttachment { get; init; }
     // Control contribution is separate from shader support and authored override preservation.
     public bool ContributesFaceControls { get; init; } = true;
-    public HumanMaterialPreviewModel PreviewModel { get; init; }
-    public HumanFaceMaterialKind HumanFace { get; init; }
-    public bool LayeredHairHighlights { get; init; }
+    public HeadMaterialVariant Variant { get; init; }
 
     public bool Supports(string name, MaterialParameterKind kind) => kind switch
     {

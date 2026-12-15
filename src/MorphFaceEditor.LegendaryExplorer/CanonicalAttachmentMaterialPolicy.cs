@@ -8,7 +8,15 @@ internal static class CanonicalAttachmentMaterialPolicy
 {
     internal const string AshleyMeshPath = "BIOG_HMF_HIR_PRO.Ashley.HMF_HIR_PROAshley_MDL";
     internal const string AshleyMaterialPath = "BIOG_HMF_HIR_PRO.Ashley.HMF_HIR_PROAshley_Mat_2a";
+    internal const string LegacyAshleyTexturePath = "BIOG_HMF_HIR_PRO.HMF_HED_PROAshley_Hair_Diff";
+    internal const string AshleyTexturePath = "BIOG_HMF_HIR_PRO.Ashley.HMF_HIR_PROAshley_Diff";
     private const string LegacyAshleyMaterialPath = "BIOG_HMF_HIR_PRO.Ashley.HMF_HIR_PROAshley_Mat_1b";
+
+    internal static bool IsLegacyAshleyTexture(MEGame game, string? hairMesh, string parameter, string path) =>
+        game is MEGame.LE1 or MEGame.LE2 &&
+        string.Equals(hairMesh, AshleyMeshPath, StringComparison.OrdinalIgnoreCase) &&
+        parameter.Equals("HAIR_Diff", StringComparison.OrdinalIgnoreCase) &&
+        path.Equals(LegacyAshleyTexturePath, StringComparison.OrdinalIgnoreCase);
 
     internal static ExportEntry? ResolveReplacement(
         ExportEntry mesh, IEntry material, PackageCache cache, InstalledGameAssetResolver? installedAssets = null)

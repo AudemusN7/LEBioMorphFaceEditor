@@ -7,6 +7,5 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\MorphFaceEditor.Core\MorphFaceEditor.Core.csproj" />
-    <ProjectReference Include="..\..\src\MorphFaceEditor.Rendering\MorphFaceEditor.Rendering.csproj" />
   </ItemGroup>
 </Project>

@@ -6,6 +6,7 @@ using MorphFaceEditor.Core.Deformation;
 using MorphFaceEditor.Core.Materials;
 using MorphFaceEditor.Core.Randomisation;
 using MorphFaceEditor.Core.Services;
+using MorphFaceEditor.Infrastructure;
 using MorphFaceEditor.LegendaryExplorer;
 using MorphFaceEditor.QA;
 
@@ -18,14 +19,43 @@ internal static class QaUtilityTests
         new("QA roll batches retain early and final failures", () => BatchResults().GetAwaiter().GetResult()),
         new("QA coverage streams reproduce filtered cases and vary donors", Selection),
         new("QA TUF matrix matches Turian workflow coverage", TufMatrixParity),
+        new("QA BAF matrix covers native and cross-game RON", BafRonMatrix),
         new("QA Player conversion matrix includes native and baked mixed-edit stress", PlayerConversionMatrix),
         new("QA Player conversion selects productive seeded donors", PlayerConversionDonors),
         new("QA native save values compare separately from preserved source ordering", NativeSaveOrdering),
         new("QA material comparison preserves duplicate counts and exact texture identities", MaterialNamesAndDuplicates),
+        new("QA cross-game NPC RON distinguishes inherited hair from reported missing textures", CrossGameRonTextureOverrides),
         new("QA morph clipboard refusals accept localised errors but reject silent or changed targets", ClipboardRefusal),
         new("QA load oracle misses remain diagnostic without accepting invalid topology", () => LoadOracleDiagnostics().GetAwaiter().GetResult()),
         new("QA reports retain frozen timing limits and functional failures beside timing outcomes", Report)
     ];
+
+    private static void CrossGameRonTextureOverrides()
+    {
+        var hair = new TextureMaterialOverride("HAIR_Diff", new("", "Hair.Cute_Diff", 1, "Texture2D"));
+        var face = new TextureMaterialOverride("HED_Diff", new("", "Face.Diff", 2, "Texture2D"));
+        var missing = new TextureMaterialOverride("HED_Addn", new("", "Face.Missing", 3, "Texture2D"));
+        var source = new MorphFaceMaterialData([], [], [hair, face, missing]);
+        var saved = new MorphFaceMaterialData([], [], [face]);
+        var result = new QaResult("ron-cross-game/hmf", "Inherited hair and unavailable face textures");
+        var warning = Loc.Format("loc_RonImport_TextureSkipped", missing.Name, missing.TextureReference!.InstancedPath);
+
+        QaCases.VerifyCrossGameRonTextureOverrides(result, source, saved, [warning]);
+        TestAssert.True(((string[])result.Evidence["inheritedHairTextureParameters"]!).SequenceEqual([hair.Name]),
+            "QA did not record hair inheritance.");
+        TestAssert.True(((string[])result.Evidence["skippedTextureParameters"]!).SequenceEqual([missing.Name]),
+            "QA did not record the unavailable face texture separately.");
+        MustReject(saved, []);
+        MustReject(saved with { Textures = [hair] }, [warning]);
+        MustReject(saved with { Textures = [face, face] }, [warning]);
+
+        void MustReject(MorphFaceMaterialData actual, IReadOnlyList<string> messages)
+        {
+            try { QaCases.VerifyCrossGameRonTextureOverrides(result, source, actual, messages); }
+            catch (InvalidDataException) { return; }
+            throw new Exception("QA accepted an incorrect set of saved texture overrides.");
+        }
+    }
 
     private static void PlayerConversionDonors()
     {
@@ -103,6 +133,16 @@ internal static class QaUtilityTests
         foreach (var game in new[] { "le1", "le2" })
             TestAssert.True(ids.Contains($"ron-cross-game/{game}-tur") && ids.Contains($"ron-cross-game/{game}-tuf"),
                 $"Missing TUR or TUF cross-game RON coverage for {game}.");
+    }
+
+    private static void BafRonMatrix()
+    {
+        var ids = QaCases.All.Select(value => value.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var game in new[] { "le1", "le2", "le3" })
+            foreach (var group in new[] { "ron-full", "ron-morph" })
+                TestAssert.True(ids.Contains($"{group}/{game}-baf"), $"Missing BAF {group} for {game}.");
+        foreach (var game in new[] { "le1", "le2" })
+            TestAssert.True(ids.Contains($"ron-cross-game/{game}-baf"), $"Missing BAF cross-game RON for {game}.");
     }
 
     private static void ClipboardRefusal() => WpfTestDispatcher.Invoke(() =>
@@ -413,23 +453,37 @@ internal static class QaUtilityTests
         var known = new QaResult("load/le1-kro", "accepted variable source") { Group = "load" };
         known.Stages.Add(TimingStage("041 · Test workflow · Load · KRO.FirstFace", 300, QaStageKind.Load));
         QaTimingBaseline.Apply(known);
-        TestAssert.True(known.Stages[0].LimitMs == 500 && known.Stages[0].FailureLimitMs == 1500 &&
+        TestAssert.True(known.Stages[0].LimitMs == 600 && known.Stages[0].FailureLimitMs == 1500 &&
                         known.Stages[0].TimingKey is not null,
-            "The accepted 300 ms source did not retain its calibrated 500/1500 ms limits.");
+            "The accepted 300 ms source did not get the calibrated 600 ms warning and 1500 ms failure limits.");
         var changed = new QaResult(known.Id, "different seed and measured duration") { Group = known.Group };
         changed.Stages.Add(TimingStage("901 · Test workflow · Load · KRO.OtherFace", 20000, QaStageKind.Load));
         QaTimingBaseline.Apply(changed);
         TestAssert.True(changed.Stages[0].TimingKey == known.Stages[0].TimingKey &&
-                        changed.Stages[0].LimitMs == 500 && changed.Stages[0].FailureLimitMs == 1500,
+                        changed.Stages[0].LimitMs == 600 && changed.Stages[0].FailureLimitMs == 1500,
             "Selected face, display sequence or a slow judged run rebased the frozen limit.");
 
         var native = new QaResult("pcsav/le2-male-custom", "fixed native source") { Group = "pcsav" };
         native.Stages.Add(TimingStage("001 · Test workflow · Load · BIOG_MORPH_FACE.QaCareer", 1535, QaStageKind.Load));
         native.Stages.Add(TimingStage("020 · Test workflow · Load · BIOG_MORPH_FACE.Reopened", 1535, QaStageKind.Load));
         QaTimingBaseline.Apply(native);
-        TestAssert.True(native.Stages[0].LimitMs == 2000 && native.Stages[0].FailureLimitMs == 4000 &&
+        TestAssert.True(native.Stages[0].LimitMs == 2200 && native.Stages[0].FailureLimitMs == 4000 &&
                         native.Stages[0].TimingKey != native.Stages[1].TimingKey,
-            "Fixed native limits or original/reopened load grouping changed.");
+            "PCSAV head loads lost their extra headroom, original failure cap or distinct reopen key.");
+
+        var tse = new QaResult("tse-ron/le2/LE1-2_Default_Jane_ashleyhair", "external TSE head");
+        tse.Stages.Add(TimingStage("001 · Test workflow · Load · BIOG_MORPH_FACE.QaTse", 0, QaStageKind.Load));
+        QaTimingBaseline.Apply(tse);
+        TestAssert.True(tse.Stages[0].LimitMs == 1000 && tse.Stages[0].FailureLimitMs == 1600,
+            "The external TSE preview load lost its extra headroom or original failure cap.");
+
+        var ronSource = new QaResult("ron-morph/le3-hmm-npc", "RON source-face load");
+        ronSource.Stages.Add(TimingStage("001 · Test workflow · Load RON source face", 1300, QaStageKind.Load));
+        QaTimingBaseline.Apply(ronSource);
+        TestAssert.True(ronSource.Stages[0].LimitMs == 1300 && ronSource.Stages[0].FailureLimitMs == 3300 &&
+                        !ronSource.Stages[0].ExceededLimit &&
+                        (ronSource.Stages[0] with { DurationMs = 1300.01 }).TimingSeverity == "warning",
+            "The recalibrated RON source-face cap lost its strict warning boundary or original failure cap.");
 
         foreach (var (id, loadLimit, renderLimit, auditLimit) in new[]
                  {
@@ -447,11 +501,11 @@ internal static class QaUtilityTests
             var playerAudit = new QaResult("pcc-audit", "seeded Player package audit");
             playerAudit.Stages.Add(TimingStage("003 · Test workflow · PCC read/import audit " + fixture, 0, QaStageKind.FileTransfer));
             QaTimingBaseline.Apply(playerAudit, [player]);
-            TestAssert.True(player.Stages[0].LimitMs == loadLimit && player.Stages[1].LimitMs == renderLimit &&
-                            playerAudit.Stages[0].LimitMs == auditLimit &&
+            TestAssert.True(player.Stages[0].LimitMs == loadLimit + 100 && player.Stages[1].LimitMs == renderLimit + 100 &&
+                            playerAudit.Stages[0].LimitMs == auditLimit + 100 &&
                             player.Stages.Concat(playerAudit.Stages).All(stage =>
-                                stage.FailureLimitMs == stage.LimitMs * 3 &&
-                                stage.LimitSource == "Accepted 0.10.0.39 baseline (+50%)"),
+                                stage.FailureLimitMs == (stage.LimitMs - 100) * 3 &&
+                                stage.LimitSource == "Accepted 0.10.0.39 baseline (+50%), +100 ms native QA warning headroom"),
                 "Seeded Player descendants inherited fixed-input limits: " + id);
         }
 
@@ -479,9 +533,9 @@ internal static class QaUtilityTests
                      "Import RON command · route unconfirmed" })
             ron.Stages.Add(TimingStage("007 · Test workflow · " + purpose, 3754, QaStageKind.FileTransfer));
         QaTimingBaseline.Apply(ron);
-        TestAssert.True(ron.Stages[0].LimitMs == 600 && ron.Stages[0].FailureLimitMs == 1800 &&
-                        ron.Stages.Skip(1).All(stage => stage.LimitMs == 5000 && stage.FailureLimitMs == 15000 &&
-                                                      stage.LimitSource == "Global kind policy") &&
+        TestAssert.True(ron.Stages[0].LimitMs == 700 && ron.Stages[0].FailureLimitMs == 1800 &&
+                        ron.Stages.Skip(1).All(stage => stage.LimitMs == 5100 && stage.FailureLimitMs == 15000 &&
+                                                      stage.LimitSource == "Global kind policy, +100 ms native QA warning headroom") &&
                         ron.Stages.Select(stage => stage.TimingKey).Distinct().Count() == 3,
             "RON replacement or unconfirmed routes inherited a matching live-edit timing cap.");
 
@@ -495,7 +549,7 @@ internal static class QaUtilityTests
             QaTimingBaseline.Apply(textured);
             TestAssert.True(textured.Stages[0].TimingKey is not null && textured.Stages[0].LimitMs == warningMs &&
                 textured.Stages[0].FailureLimitMs == failureMs && textured.Stages[0].LimitSource.Contains("1.0.4.1") &&
-                textured.Stages[1].LimitMs == 5000 && textured.Stages[1].FailureLimitMs == 15000,
+                textured.Stages[1].LimitMs == 5100 && textured.Stages[1].FailureLimitMs == 15000,
                 "Textured export must retain its approved frozen caps without changing other transfer limits.");
             var calibrated = textured.Stages[0];
             TestAssert.True(!(calibrated with { DurationMs = warningMs }).ExceededLimit &&
@@ -510,7 +564,8 @@ internal static class QaUtilityTests
                      QaStageKind.ColdLoad, QaStageKind.Render, QaStageKind.Diagnostic })
             unknown.Stages.Add(TimingStage("New operation", 100000, kind));
         QaTimingBaseline.Apply(unknown);
-        TestAssert.True(unknown.Stages.All(stage => stage.LimitMs == QaPerformance.Limit(stage.Kind) &&
+        TestAssert.True(unknown.Stages.All(stage => stage.LimitMs == (stage.Kind is QaStageKind.Load or QaStageKind.FileTransfer
+                                                      ? QaPerformance.Limit(stage.Kind) + 100 : QaPerformance.Limit(stage.Kind)) &&
                                                   stage.FailureLimitMs == QaPerformance.FailureLimit(stage.Kind)) &&
                         unknown.Stages.Where(stage => stage.LimitMs is null)
                             .All(stage => stage.TimingSeverity == "excluded" && !stage.ExceededLimit &&

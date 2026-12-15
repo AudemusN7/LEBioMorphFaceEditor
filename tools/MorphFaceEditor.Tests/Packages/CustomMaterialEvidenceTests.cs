@@ -74,24 +74,25 @@ public static class CustomMaterialEvidenceTests
             var reopened = PackageSourceCache.GetPackage(packageCache, path)!;
             ResolvedHeadMaterial Read(string name) => reader.ReadFaceAttachmentEvidence(
                 reopened.FindExport(name, "MaterialInstanceConstant")!);
-            void AssertDiffuse(ResolvedHeadMaterial material, byte[] rgba)
+            void AssertDiffuse(ResolvedHeadMaterial material, string parameter, byte[] rgba)
             {
                 TestAssert.Equal(HeadMaterialFamily.Hair, material.Family);
-                TestAssert.True(material.Textures.TryGetValue("HAIR_Diff", out var binding),
-                    "The anonymous hair texture was not made available to the preview as HAIR_Diff.");
+                TestAssert.True(material.Textures.TryGetValue(parameter, out var binding),
+                    $"The authored hair binding '{parameter}' was not available to the preview.");
                 var texture = binding!.Texture;
                 TestAssert.True(texture.Rgba8.SequenceEqual(rgba), "The hair diffuse resolved the wrong texture pixels.");
                 TestAssert.Equal(TextureRole.Diffuse, texture.Role);
                 TestAssert.Equal(TextureColorSpace.Srgb, texture.ColorSpace);
                 TestAssert.Equal(TextureAlphaPolicy.Translucency, texture.AlphaPolicy);
-                TestAssert.True(material.Supports("HAIR_Diff", MaterialParameterKind.Texture), "The preview diffuse is not supported.");
+                TestAssert.True(material.Supports(parameter, MaterialParameterKind.Texture), "The authored diffuse is not supported.");
             }
             var overridden = Read("Override_MIC");
-            AssertDiffuse(overridden, [66, 55, 44, 120]);
-            TestAssert.True(overridden.Textures[anonymous].Texture.Rgba8.SequenceEqual(new byte[] { 66, 55, 44, 120 }),
-                "The original anonymous binding was not retained.");
-            AssertDiffuse(Read("Default_MIC"), [33, 22, 11, 100]);
-            AssertDiffuse(Read("Explicit_MIC"), [99, 88, 77, 140]);
+            AssertDiffuse(overridden, anonymous, [66, 55, 44, 120]);
+            TestAssert.True(!overridden.Textures.ContainsKey("HAIR_Diff"), "The reader invented a second diffuse parameter.");
+            AssertDiffuse(Read("Default_MIC"), anonymous, [33, 22, 11, 100]);
+            var explicitMic = Read("Explicit_MIC");
+            AssertDiffuse(explicitMic, anonymous, [66, 55, 44, 120]);
+            AssertDiffuse(explicitMic, "HAIR_Diff", [99, 88, 77, 140]);
         }
         finally { File.Delete(path); }
     }

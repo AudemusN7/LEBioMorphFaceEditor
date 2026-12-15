@@ -8,7 +8,7 @@ The controls offered depend on the face and the workspace. If a control isn't av
 
 ## Features
 
-The **Features** tab is divided into categories for different sections of the face. Within each category, the controls are organised into groups. Depending on the face, morph sliders for shape might appear next to material scalars. Material basics are covered in [Getting Started](GETTING-STARTED.md).
+The **Features** tab is divided into categories for different parts of the face. For example, under **Eyes** you'll find sliders for the shape of the eyes as well as settings like **Iris Colour**. Exactly what's available depends on whose face you're editing.
 
 For human faces, **Hair** includes supported hair shape controls alongside its colour and texture settings. Choose the hair mesh with the selector above Features before changing its texture: switching meshes clears the previous hair texture override so the new hair can use its own. This change can be undone. Available controls depend on the face and hair.
 
@@ -22,7 +22,9 @@ An edit can be taken back with **Undo** (Ctrl+Z) and reapplied with **Redo** (Ct
 
 ### Extended Sliders
 
-**Extended Sliders** is an optional advanced control above the preview. It extends the slider ranges to include negative values. While BioWare's own faces only use positive values, technically those values can go in either direction. Switching this on changes the slider range, not the face by itself, so 0 becomes the midpoint of the slider instead of the leftpoint. Small changes are a good place to start, as extreme values can produce unusual shapes or material results. Extended Sliders are considered an advanced feature.
+**Extended Sliders** is an advanced option above the preview. BioWare's own faces normally use positive morph values, but the same morph can actually work in both directions. For example, try dragging **Face Thin** past zero and see what happens to the cheeks.
+
+Ticking the box puts zero in the middle of the slider and lets you drag to the left for negative values. The face itself won't change until you move a slider. I'd start with small adjustments, as extreme values can produce some very odd results with both face shapes and materials.
 
 ## Repair a face with Fix Morph
 
@@ -38,15 +40,15 @@ The **Randomise** button at the top of the Face Editor can provide a starting po
 
 - **Randomise Morphs** includes eligible shape controls.
 - **Randomise Materials** includes eligible material changes.
-- Morph/**Material Randomisation Strength** controls the strength of the randomisation's variation from the seed. A strength of 0% is effectively the same as picking a random vanilla head from the trilogy.
+- **Morph Randomisation Strength** and **Material Randomisation Strength** control how much MFE varies the shape and appearance of the face it picks as a starting point. At 0%, you're effectively picking a random vanilla head from the trilogy. You can still get a different face each time you click **Randomise**.
 
-The two strengths can be adjusted separately. Availability varies with the face and the assets available, so some options may be disabled. Vorcha for example do not have morph sliders, so only material randomisation is possible. Undo can be used if you don't like a roll.
+You can adjust the two strengths separately. Some options depend on the face and what's installed. Vorcha, for example, don't have morph sliders, so you can only randomise their materials. If you don't like a roll, click **Undo** or press **Ctrl+Z** to go back to the previous face.
 
 Categories and groups can be kept out of randomisation using the padlocks beside them, so the parts you already like can be left alone. Some groups also have their own **Randomise** button, which rolls just that group; texture buttons operate on eligible paired texture families. The hair mesh can have its own randomise control and lock too. A locked group can be unlocked when you want it included again. Some hairs also include linked scalp textures (such as Braids) and will keep them paired where possible.
 
-**Cursed Mode**, inspired by the Mass Effect Randomiser mod, is there for more extreme and unpredictable results for those who wish to be confronted with horrors (or laughs) beyond imagination,. Enabling it selects the available morph and material options; the face is rolled when **Randomise** is pressed. Bones can be affected as well as shapes and materials where supported. A cursed roll can be undone too.
+**Cursed Mode**, inspired by the Mass Effect Randomiser mod, is for those of you who'd like to find out just how far apart Shepard's eyes can get before they're technically in different star systems. Ticking it enables the available morph and material options. Click **Randomise** to roll the face. Bones can be affected too, where supported.
 
-As a rule of thumb, Cursed morph randomisation gets expontentially more cursed with humans because of how many sliders there are. Even a strength of 15% will produce an extremely messed up face. The 50% default typically produces a mash explosion, unlike aliens which can survive higher values.
+Humans have a frankly ridiculous number of sliders, so Cursed Mode gets out of hand very quickly. Even 15% can produce an extremely messed up face. At the default 50% you'll usually get a mesh explosion. Aliens tend to survive higher values. **Undo** works on cursed rolls too, though I'd give it a minute so you can finish laughing first.
 
 ![Randomisation strengths, Cursed Mode and the hair randomisation lock](images/randomisation-controls.png)
 
@@ -61,15 +63,17 @@ The preview is there to help you inspect your work as you go:
 - **Hair / Accessory** shows or hides the resolved attachment in the preview. This checkbox doesn't remove or replace the mesh. The actual selection can be changed using the hair or accessory mesh controls above the Features tab.
 - **LOD** selects which level of detail is shown in the preview. Some LODs are marked **static**, and morph controls may be unavailable for a selected LOD or for features that don't affect it. Choosing an LOD changes the view; it doesn't by itself edit or export the face.
 
-The preview is a guide, so the saved result should be checked in-game too. Changing the camera, lighting or other preview settings won't itself change the exported appearance.
+MFE uses the game's own material shaders, but it can't replicate the exact lighting used in each game. Try rotating the head under a couple of different lights to see how the skin, hair and makeup react. It's still worth checking the result in game. Changing the lighting or camera in MFE won't affect anything you save or export.
 
-![Preview material, LOD, lighting and visibility controls](images/preview-toolbar.png)
+![Material and LOD selectors with Post Processing, Extended Sliders, Wireframe and Hair / Accessory](images/preview-toolbar.png)
 
-![Background colour, Front and three-quarter camera buttons](images/preview-camera-controls.png)
+![Background, Front, ¾ View and Side buttons with the five lighting presets on the left](images/preview-camera-controls.png)
 
 The same face under different lighting presets:
 
 ![A face cycling through MFE's lighting presets](images/lighting-modes.gif)
+
+On an LE2 or LE3 Shepard, the bar on the right lets you [preview all five stages of Renegade scarring](PLAYER-FACES.md#preview-renegade-scars). This only affects the preview. In game, your Paragon and Renegade scores determine how pronounced the scars are, unless you've healed them with the cosmetic surgery research upgrade.
 
 ## Bones (advanced)
 

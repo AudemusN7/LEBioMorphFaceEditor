@@ -292,6 +292,11 @@ public static class ImportedMeshDecoder
                 : generatedTangentValues?[index] ?? Vector4.Zero).ToArray()
             : null;
         var generatedTangents = generatedTangentValues is not null && tangentPresent.Any(value => !value);
+        // The basis correction above keeps glTF's cross product aligned with the outward normal
+        // while deriving missing streams. Native LE triangles use the opposite winding for culling.
+        for (var i = 0; i < indices.Count; i += 3)
+            (indices[i + 1], indices[i + 2]) = (indices[i + 2], indices[i + 1]);
+
         return new ImportedMeshAsset(path, positionArray, finalNormals, finalTangents,
             finalUvs, indices.ToArray(), sections, bones,
             haveRig ? boneIndices.ToArray() : null, haveRig ? boneWeights.ToArray() : null,

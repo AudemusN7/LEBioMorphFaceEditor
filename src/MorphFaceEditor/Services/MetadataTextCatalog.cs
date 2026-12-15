@@ -17,6 +17,7 @@ internal static class MetadataTextCatalog
     private static readonly IReadOnlyDictionary<string, string> Aliases =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
+            [HeadMorphMaterialParameterPolicy.AnonymousHairDiffuseParameter] = "HAIR_Diff",
             ["ASA_HED_Lip_Gloss"] = "ASA_HED_Lip_Gloss_Scalar",
             ["Hightlight1Intensity"] = "Highlight1Intensity",
             ["Hightlight2Intensity"] = "Highlight2Intensity",

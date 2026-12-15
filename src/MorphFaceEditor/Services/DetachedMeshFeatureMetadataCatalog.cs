@@ -46,7 +46,9 @@ public sealed class DetachedMeshFeatureMetadataCatalog : IHeadEditorUiProfile
 
     public bool IsMaterialVisible(string parameterName, MaterialParameterKind kind) =>
         _human.IsMaterialVisible(parameterName, kind) &&
-        !parameterName.StartsWith("MaterialExpression", StringComparison.OrdinalIgnoreCase);
+        (!parameterName.StartsWith("MaterialExpression", StringComparison.OrdinalIgnoreCase) ||
+         kind == MaterialParameterKind.Texture && parameterName.Equals(
+             HeadMorphMaterialParameterPolicy.AnonymousHairDiffuseParameter, StringComparison.OrdinalIgnoreCase));
 
     public string GetMaterialCategory(string parameterName, MaterialParameterKind kind) =>
         CatalogFor(parameterName, kind).GetMaterialCategory(

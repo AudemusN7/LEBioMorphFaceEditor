@@ -74,7 +74,7 @@ public static class MaterialTestFixtures
     {
         var texture = new HeadPreviewTexture(
             Convert.ToHexString(rgba), "Diffuse", 1, 1, rgba, TextureRole.Diffuse,
-            TextureColorSpace.Srgb, TextureAlphaPolicy.Ignore, false);
+            TextureColorSpace.Srgb);
         return new HeadPreviewMaterial(
             key, key, HeadMaterialFamily.Unknown, HeadMaterialBlendMode.Opaque, false,
             new Dictionary<string, float>(),
@@ -85,12 +85,9 @@ public static class MaterialTestFixtures
     internal static HeadPreviewTexture CreateTexture(
         string parameterName,
         byte[] rgba,
-        TextureRole role,
-        bool meaningfulAlpha = false) => new(
+        TextureRole role) => new(
             $"{parameterName}:{Convert.ToHexString(rgba)}", parameterName, 1, 1, rgba, role,
-            role == TextureRole.Diffuse ? TextureColorSpace.Srgb : TextureColorSpace.Linear,
-            meaningfulAlpha ? TextureAlphaPolicy.Mask : TextureAlphaPolicy.Ignore,
-            meaningfulAlpha);
+            role == TextureRole.Diffuse ? TextureColorSpace.Srgb : TextureColorSpace.Linear);
 
     internal static (HeadPreviewRenderer Renderer, HeadOrbitCamera Camera) CreateTriangleRenderer(HeadPreviewMaterial material)
     {

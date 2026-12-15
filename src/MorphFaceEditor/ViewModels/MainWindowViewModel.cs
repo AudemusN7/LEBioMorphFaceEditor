@@ -98,6 +98,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private string? _loadedFacePath;
     private bool _isBusy;
     private bool _hasPreview;
+    private int _previewRenegadePercent = 50;
+    private PlayerAlignmentScarPreview? _alignmentScars;
     private bool _wireframe;
     private bool _extendedSliders;
     private bool _showAttachment = true;
@@ -500,8 +502,33 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public bool HasPreview
     {
         get => _hasPreview;
-        private set => SetProperty(ref _hasPreview, value);
+        private set
+        {
+            if (SetProperty(ref _hasPreview, value))
+                OnPropertyChanged(nameof(CanPreviewAlignmentScars));
+        }
     }
+
+    private bool HadCosmeticSurgery => CareerWorkspace?.AlignmentPreview?.HadCosmeticSurgery == true;
+
+    public bool CanPreviewAlignmentScars => HasPreview && _alignmentScars is not null && !HadCosmeticSurgery;
+
+    public int PreviewRenegadePercent
+    {
+        get => _previewRenegadePercent;
+        set
+        {
+            if (HadCosmeticSurgery) value = 0;
+            if (SetProperty(ref _previewRenegadePercent, value))
+            {
+                OnPropertyChanged(nameof(PreviewAlignmentBalance));
+                if (CanPreviewAlignmentScars) OnMaterialPreviewChanged(this, EventArgs.Empty);
+            }
+        }
+    }
+
+    public string PreviewAlignmentBalance =>
+        Loc.Format("loc_View_MainWindow_AlignmentBalance", 100 - PreviewRenegadePercent, PreviewRenegadePercent);
 
     public HeadPreviewRenderMode RenderMode
     {
@@ -656,8 +683,19 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private static byte ToColorByte(float value) =>
         (byte)Math.Round(Math.Clamp(value, 0, 1) * byte.MaxValue);
 
-    public void SetFrameStatus(HeadPreviewFrameInfo frame) =>
-        Status = Loc.Format("loc_Shell_Status_PreviewStats", frame.DeviceKind, frame.Width, frame.Height, frame.DrawCalls, frame.RenderTime.TotalMilliseconds);
+    private IReadOnlyList<HeadPreviewMaterialDraw> _lastUnavailableMaterialDraws = [];
+
+    public void SetFrameStatus(HeadPreviewFrameInfo frame)
+    {
+        var unavailable = frame.NativeMaterialDraws.Where(slot => slot.FallbackReason is not null).ToArray();
+        Status = unavailable.Length == 0
+            ? Loc.Format("loc_Shell_Status_PreviewStats", frame.DeviceKind, frame.Width, frame.Height, frame.DrawCalls, frame.RenderTime.TotalMilliseconds)
+            : Loc.Format("loc_Shell_Status_PreviewMaterialsUnavailable", unavailable.Length, frame.RenderTime.TotalMilliseconds);
+        if (unavailable.SequenceEqual(_lastUnavailableMaterialDraws)) return;
+        _lastUnavailableMaterialDraws = unavailable;
+        foreach (var slot in unavailable)
+            AppLog.Information($"PREVIEW:MATERIAL-UNAVAILABLE MESH:{slot.Mesh} SLOT:{slot.Slot} MAT:{slot.Material} {slot.FallbackReason}");
+    }
 
     public void SetPreviewError(string message)
     {
@@ -990,6 +1028,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             Editor.Dispose();
         }
         _loadedFace = loaded;
+        _alignmentScars = null;
         _preservedOtherMeshAssets = loaded?.OtherMeshes.Skip(1).ToArray() ?? [];
         Editor = editor;
         if (editor is null)
@@ -1414,9 +1453,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         };
         // Topology, skinning and the effective materials are validated together.
         // Hover uses this same candidate without publishing its material controls.
+        var preview = face with
+        {
+            Materials = ApplyAlignmentScars(face, face.Materials, editor.Material)
+        };
         var scene = editor.UsesLiveDeformationPreview
-            ? _sceneFactory.CreateEditable(face, editor.Evaluation, PreviewLod)
-            : _sceneFactory.Create(face, PreviewLod);
+            ? _sceneFactory.CreateEditable(preview, editor.Evaluation, PreviewLod)
+            : _sceneFactory.Create(preview, PreviewLod);
         return (face, scene, surface);
     }
 
@@ -1443,7 +1486,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         if (!IsDetachedMeshWorkspace)
         {
-            return editorMaterials;
+            return ApplyAlignmentScars(loaded, editorMaterials, Editor!.Material);
         }
 
         IEnumerable<SkeletalMeshAsset> attachmentMeshes = loaded.HairMesh is null
@@ -1453,6 +1496,17 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         return MergeMaterials(
             editorMaterials,
             ApplyDetachedAttachmentHairColour(attachmentMaterials, editorMaterials));
+    }
+
+    private ResolvedHeadMaterialSet ApplyAlignmentScars(
+        LoadedMorphFace loaded, ResolvedHeadMaterialSet materials, MaterialEditorViewModel editor)
+    {
+        if (_alignmentScars is null) return materials;
+        var authoredEyeEmissive = loaded.Game == MorphFaceGame.LE2
+            ? editor.CreateOverrides().Scalars.LastOrDefault(value =>
+                value.Name.Equals(PlayerAlignmentScarPreview.EmissiveScalar, StringComparison.OrdinalIgnoreCase))?.Value
+            : null;
+        return _alignmentScars.Apply(loaded, materials, PreviewRenegadePercent, authoredEyeEmissive);
     }
 
     private static ResolvedHeadMaterialSet MergeMaterials(

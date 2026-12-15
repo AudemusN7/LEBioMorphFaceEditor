@@ -9,8 +9,9 @@ Morph Face Editor (MFE) is a Windows tool for editing Shepard and NPC faces in M
 ## Core features
 
 - Edit Shepard directly in a PC save, or import headmorphs previously exported from save editors or MFE itself.
-- Create and edit Human Male/Female, Asari, Salarian, Turian, Krogan, Batarian and Vorcha NPC faces.
+- Create and edit Human, Asari, Salarian, Turian, Krogan, Batarian and Vorcha NPC faces. [Female Turians and Batarians](documentation/NPC-FACES.md#create-a-new-npc-face) are supported with the appropriate mods installed.
 - Change face shape, materials, textures, hair and accessories, with Undo/Redo while you experiment.
+- Try different lighting presets and [preview Shepard's Renegade scars](documentation/PLAYER-FACES.md#preview-renegade-scars) in LE2 and LE3.
 - Randomise a face or selected features. Try **Cursed Mode** when conventional beauty standards are simply too tame for you.
 - Assign NPC faces and materials to actors, and convert Shepard or compatible NPC heads between LE1, LE2 and LE3.
 - Share headmorphs and material presets, or import PSK/glTF meshes for advanced material work.
@@ -26,7 +27,7 @@ MFE uses meshes and textures from your installed games and mods. Game assets are
 
 ## Documentation
 
-Start with **Getting Started**, then follow the guide for your workflow.
+If you just want to give Shepard a new haircut or fix that nose you only noticed halfway through Eden Prime, start with [Getting Started](documentation/GETTING-STARTED.md) and [Player Faces](documentation/PLAYER-FACES.md).
 
 | Guide | Level |
 | --- | --- |
@@ -61,8 +62,8 @@ Exports are separate files. Follow the Player or NPC guide above to apply them i
 ## Limitations
 
 - Career-save editing supports Legendary Edition PC saves.
-- Available controls depend on the face. Use material editing for Vorcha; morph sliders aren't available.
-- The preview closely approximates the game, but lighting and animation can differ. Check the result in game.
+- Available controls depend on the face. Vorcha have material controls and can have editable bones, but don't have morph sliders.
+- MFE uses the game's own materials to preview your face. Lighting and animation can still make it look different in game.
 - MFE saves and exports files; it doesn't install the finished mod.
 
 ## Problems or questions
@@ -79,5 +80,5 @@ Check [Troubleshooting and Limitations](documentation/TROUBLESHOOTING-AND-LIMITA
 
 For third-party credits and licences, open **About → About MFE** in the editor.
 
-# AI Diclosure
+## AI Disclosure
 This tool was developed over the course of 3 months with extensive assistance from OpenAI's Codex, which wrote the majority of the application's code. However, all features, functionality and design decisions were directed by me, with extensive hands-on testing, debugging and validation throughout development. While AI was responsible for much of the implementation, the vision, quality standards and responsibility for the finished application remain entirely my own based on my own extensive knowledge of Mass Effect modding, and backed by Legendary Explorer's human-written code as foundational.

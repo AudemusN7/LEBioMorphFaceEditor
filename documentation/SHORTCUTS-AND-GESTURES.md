@@ -27,7 +27,7 @@ You can also drag one supported file onto the MFE window to open or import it.
 | --- | --- |
 | Click a face | Select it in the list. |
 | Double-click a face | Load it into the editor. |
-| Up/Down Arrow Keys | Navigate up/down the face list |
+| **Up / Down** with the face list focused | Move through the face list. |
 | **Enter** (with the face focused) | Load the selected face. |
 | Right-click a face | Open its actions, including export, copy/paste and actor assignment where available. |
 | Type in the search box | Filter by face name, path or archetype tag, such as `[HMM]`. |
@@ -48,13 +48,16 @@ Keep the pointer over the preview for these mouse controls:
 | Click **¾ View** | Return to the three-quarter view. |
 | Click **Side** | Return to the side view. |
 | Click **Background** | Change the preview background colour. |
+| Click a lighting preset on the left | See the same face under different lighting. |
+| Drag the blue and red bar on the right | [Preview Renegade scars](PLAYER-FACES.md#preview-renegade-scars) on Shepard in LE2 and LE3. More red means more scarring. |
 
-The five lighting preset buttons run down the upper-left of the preview which let you preview how the face will look under various environments.
+The lighting and scar controls only affect the preview. You can try them out without changing your save.
+
 **Material**, **LOD**, **Post Processing** and **Wireframe** provide the other inspection views. Toggle **Hair / Accessory** to show or hide attachments in the preview; it doesn't remove them from the saved head.
 
-![Preview material, lighting, LOD and visibility controls](images/preview-toolbar.png)
+![Material, LOD, Post Processing, Extended Sliders, Wireframe and Hair / Accessory controls](images/preview-toolbar.png)
 
-![Preview background and preset camera buttons](images/preview-camera-controls.png)
+![Background and camera buttons above the five lighting presets](images/preview-camera-controls.png)
 
 ## Sliders and number boxes
 
@@ -66,7 +69,7 @@ These controls apply to the Face Editor's morph, material and bone number boxes:
 | Click a number box and type | Enter a precise value. |
 | **Enter** in a number box | Apply the typed value and leave the field. |
 | **Escape** in a number box | Cancel the pending typed entry and leave the field. |
-|  Scroll wheel over a number box | Increase or decrease the value in steps of **0.1**. |
+| Scroll wheel over a number box | Increase or decrease the value in steps of **0.1**. |
 | **Ctrl + Scroll wheel** over a number box | Increase or decrease the value in steps of **1**. |
 | **Shift + Scroll wheel** over a number box | Increase or decrease the value in steps of **10**. |
 

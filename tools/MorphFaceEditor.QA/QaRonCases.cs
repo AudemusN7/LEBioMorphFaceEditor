@@ -56,8 +56,11 @@ internal static partial class QaCases
         await SelectFileFace(c, vm, copy, source.FacePath);
         var export = morphOnly ? vm.ExportMorphFeaturesRonCommand : vm.ExportMorphRonCommand;
         var profile = c.Profiles.Find(source.Game, source.FacePath, source.BaseHeadPath);
-        var expectedBlocked = c.Face.Family == "BAF" || morphOnly && c.Face.Family == "ALN" ||
-            !RonNpcDonorResolver.SupportsMorphRonExport(profile, source.BaseHeadPath);
+        var expectedBlocked = morphOnly && c.Face.Family == "ALN" ||
+            !RonNpcDonorResolver.SupportsMorphRonExport(profile, source.BaseHeadPath, copy, source.FacePath, reader);
+        if (c.Face.Family == "BAF")
+            QaContext.Require(!expectedBlocked && vm.Editor!.CanEditMorphFeatures && vm.Editor.CanEditBones,
+                "The BAF RON fixture must use the verified, editable BAF morph head.");
         if (expectedBlocked)
         {
             QaContext.Require(!export.CanExecute(null), "Unsupported RON export was enabled.");
@@ -208,9 +211,19 @@ internal static partial class QaCases
         var source = c.Source();
         var targetCatalog = await c.Textures.ReadAsync(target);
         if (!targetCatalog.IsAvailable) throw new QaPrerequisiteException("Cross-game RON requires a Ready target asset database.");
-        var nativeDonor = !c.Face.IsPlayer && (c.Face.Family is "ASA" or "HMF" or "HMM")
-            ? new RonNpcDonorResolver(c.Profiles).Resolve(target, c.Face.Family,
-                targetCatalog.MorphFaceTemplates, targetCatalog.OfficialPackagePaths) : null;
+        MorphFaceTemplateCandidate? nativeDonor = null;
+        if (!c.Face.IsPlayer && c.Face.Family is "ASA" or "HMF" or "HMM" or "BAF")
+        {
+            try
+            {
+                nativeDonor = new RonNpcDonorResolver(c.Profiles).Resolve(target, c.Face.Family,
+                    targetCatalog.MorphFaceTemplates, targetCatalog.OfficialPackagePaths);
+            }
+            catch (InvalidDataException) when (c.Face.Family == "BAF")
+            {
+                throw new QaPrerequisiteException("BAF cross-game RON requires an installed, fingerprint-matching destination donor.");
+            }
+        }
         if (nativeDonor is not null) c.TrackInput(nativeDonor.PackagePath);
         var ron = c.Artifact("cross-game.ron");
         await c.Measure("Export cross-game full RON", () => Task.Run(() =>
@@ -233,15 +246,7 @@ internal static partial class QaCases
             QaContext.Require(raw.MaterialData.Scalars.Count == original.MaterialData.Scalars.Count &&
                 raw.MaterialData.Vectors.Count == original.MaterialData.Vectors.Count,
                 "Cross-game RON import changed the number of scalar or vector overrides.");
-            // The file workflow exposes localized warnings, rather than its structured save result.
-            var skippedTextures = original.MaterialData.Textures.Where(value => value.TextureReference is { } texture &&
-                dialogs.Messages.Any(message => message.Contains(Loc.Format("loc_RonImport_TextureSkipped",
-                    value.Name, texture.InstancedPath), StringComparison.Ordinal)))
-                .Select(value => value.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            QaContext.Require(raw.MaterialData.Textures.Count == original.MaterialData.Textures.Count(value =>
-                    !skippedTextures.Contains(value.Name)),
-                "Cross-game RON import changed its texture override count without reporting each skipped parameter.");
-            c.Current.Evidence["skippedTextureParameters"] = skippedTextures.Order(StringComparer.OrdinalIgnoreCase).ToArray();
+            VerifyCrossGameRonTextureOverrides(c.Current, original.MaterialData, raw.MaterialData, dialogs.Messages);
         }
         var saved = await c.Save(imported, vm.Editor!.CreateDraft().Source.PackagePath, "cross-game.pcc");
         if (nativeDonor is not null)
@@ -255,11 +260,39 @@ internal static partial class QaCases
         }
         var reopened = await c.Load(saved.PackagePath, saved.FaceInstancedPath, MorphFaceGeometryMode.RelativeBake);
         QaContext.Require(reopened.Loaded.Game == target, "Cross-game RON opened in the source game.");
+        if (c.Face.Family == "BAF")
+        {
+            QaContext.Require(reopened.EditingSession.CanEditMorphFeatures && reopened.EditingSession.CanEditBones,
+                "BAF cross-game RON lost editing on its compatible geometry.");
+            QaContext.Require(raw.MorphData.BakedLods[2].Length != reopened.Loaded.BaseHead.FindLod(2)!.Positions.Length,
+                "Expected to exercise preservation of the source BAF LOD2 across different native layouts.");
+            c.Current.Evidence["preservedForeignLod2"] = raw.MorphData.BakedLods[2].Length;
+        }
         AssertGeometry(imported, reopened.Loaded.Document);
         AssertMaterials(imported, reopened.Loaded.Document);
         AssertAttachments(imported, reopened.Loaded.Document);
         c.Current.Evidence["destinationGame"] = target;
         c.Current.Evidence["importMessages"] = dialogs.Messages;
         await c.Render(reopened.Scene, "cross-game-reopened.png");
+    }
+
+    internal static void VerifyCrossGameRonTextureOverrides(QaResult result, MorphFaceMaterialData source,
+        MorphFaceMaterialData saved, IReadOnlyList<string> messages)
+    {
+        var names = StringComparer.OrdinalIgnoreCase;
+        var inherited = source.Textures.Where(value => HeadMorphMaterialParameterPolicy.IsAttachmentOnlyTexture(value.Name))
+            .Select(value => value.Name).ToHashSet(names);
+        // The file workflow exposes localized warnings for unavailable textures.
+        var skipped = source.Textures.Where(value => !inherited.Contains(value.Name) && value.TextureReference is { } texture &&
+                messages.Any(message => message.Contains(Loc.Format("loc_RonImport_TextureSkipped",
+                    value.Name, texture.InstancedPath), StringComparison.Ordinal)))
+            .Select(value => value.Name).ToHashSet(names);
+        var expected = source.Textures.Select(value => value.Name)
+            .Where(name => !inherited.Contains(name) && !skipped.Contains(name)).Order(names).ToArray();
+        var actual = saved.Textures.Select(value => value.Name).Order(names).ToArray();
+        result.Evidence["inheritedHairTextureParameters"] = inherited.Order(names).ToArray();
+        result.Evidence["skippedTextureParameters"] = skipped.Order(names).ToArray();
+        QaContext.Require(expected.SequenceEqual(actual, names),
+            $"Cross-game RON texture overrides differ. Expected [{string.Join(", ", expected)}]. Saved [{string.Join(", ", actual)}].");
     }
 }

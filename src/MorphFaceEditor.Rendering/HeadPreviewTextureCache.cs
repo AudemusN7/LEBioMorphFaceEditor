@@ -8,10 +8,9 @@ using Device = SharpDX.Direct3D11.Device;
 
 namespace MorphFaceEditor.Rendering;
 
-/// <summary>Owns uploaded material images and their colour-space views; borrows the preview device/context.</summary>
-internal sealed class HeadPreviewTextureCache(Device device, DeviceContext context) : IDisposable
+/// <summary>Owns uploaded material images and their colour-space views. Draws own the context bindings.</summary>
+internal sealed class HeadPreviewTextureCache(Device device, long maximumTextureBytes = 512L * 1024 * 1024) : IDisposable
 {
-    private const long MaximumTextureBytes = 512L * 1024 * 1024;
     private readonly Dictionary<string, GpuTexture> _textures = new(StringComparer.OrdinalIgnoreCase);
     private HashSet<string> _activeKeys = new(StringComparer.OrdinalIgnoreCase);
     private long _useSerial;
@@ -132,7 +131,7 @@ internal sealed class HeadPreviewTextureCache(Device device, DeviceContext conte
 
     private void TrimToBudget(long incomingBytes)
     {
-        while (ByteCount + incomingBytes > MaximumTextureBytes && _textures.Count > 0)
+        while (ByteCount + incomingBytes > maximumTextureBytes && _textures.Count > 0)
         {
             KeyValuePair<string, GpuTexture>? oldest = null;
             foreach (var entry in _textures)
@@ -156,10 +155,8 @@ internal sealed class HeadPreviewTextureCache(Device device, DeviceContext conte
 
     private void Remove(params string[] keys)
     {
-        if (keys.Length == 0) return;
-        // Context bindings retain native references independently of our view wrappers.
-        context.PixelShader.SetShaderResources(0, new ShaderResourceView?[10]);
-        context.PixelShader.SetShaderResources(15, new ShaderResourceView?[2]);
+        // Uploads can evict inactive images while a draw is binding its active maps.
+        // GameShaderDrawContext releases the exact slots it bound in its finally block.
         foreach (var key in keys)
         {
             if (!_textures.Remove(key, out var texture)) continue;

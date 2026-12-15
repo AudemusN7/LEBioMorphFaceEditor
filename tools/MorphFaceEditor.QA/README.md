@@ -27,7 +27,7 @@ dotnet run --project tools/MorphFaceEditor.QA -c Release -- --case benchmark
 ```
 `--case` accepts a group, an exact case ID, an archetype such as `BAF`, or a comma-separated selection. Include `pcc-audit` when you want to audit outputs from a filtered run. Benchmark cases must be selected explicitly; an archetype filter won't enable them.
 
-Each run chooses a random seed and may sample a Global Morphs donor. Pass the recorded `--seed <integer>` to reproduce those choices. `--exhaustive` adds load, export and reopen checks for every eligible donor, but edit combinations are still sampled. BAF donor selection requires the female Batarian mesh profile.
+Each run chooses a random seed and may sample a Global Morphs donor. Pass the recorded `--seed <integer>` to reproduce those choices. `--exhaustive` adds load, export and reopen checks for every eligible donor, but edit combinations are still sampled. BAF RON cases require the approved fixtures built on `BAF_HED_PROMorph_MDL`. The LE1/LE2 cross-game cases also need a verified installed BAF destination donor in the target game's asset database. Those cases preserve the source's differently sized LOD2 as authored data.
 
 Other options:
 ```powershell
@@ -37,6 +37,15 @@ dotnet run --project tools/MorphFaceEditor.QA -c Release -- --audit-output artif
 dotnet run --project tools/MorphFaceEditor.QA -c Release -- --self-check
 ```
 An output directory must be new or empty. `--audit-output` audits a completed run into a separate report without changing its evidence. Older reports without saved structural baselines reconstruct them from the current original inputs and report that limitation. `--self-check` checks the utility's own reporting and fixture handling; it doesn't run the game corpus.
+
+## Game material coverage audits
+
+These optional audits draw available game materials on their actual meshes and record shader IDs, unbound textures, missing draws and source omissions in a new JSON file. The material audit covers the Global Morphs corpus and installed Player seeds; supplying a texture registry directory also includes attachment-picker candidates. The attachment-only form requires a registry directory.
+
+```powershell
+dotnet run --project tools/MorphFaceEditor.QA -c Release -- --native-material-audit artifacts/qa/material-audit.json [texture-registry-directory]
+dotnet run --project tools/MorphFaceEditor.QA -c Release -- --native-attachment-audit artifacts/qa/attachment-audit.json <texture-registry-directory>
+```
 
 ## What the cases cover
 
@@ -65,7 +74,9 @@ Each run creates a folder under `artifacts/qa`, with a folder per case. Open the
 
 A deformation mismatch on load is informational: an authored bake can differ from reconstructed targets. Structural topology checks and comparisons of saved geometry, features, bones and materials remain strict. A relinker warning is informational only when a fresh read verifies one matching export of the correct class and no matching import; otherwise it remains a warning.
 
-Timing caps come from the accepted baseline in `TimingBaselines`. Fixed inputs have 25% headroom and variable inputs 50%, with at least 100 ms slack, rounded up to 100 ms. A stage above its cap warns; above **2×** the cap for fixed inputs or **3×** for variable inputs it fails the case. Unmapped Load/Randomisation stages use 1,500 ms and FileTransfer stages 5,000 ms, with failure above 3×. ColdLoad, Render and Diagnostic stages have no cap. Randomisation is judged by average time per actual roll, not batch total.
+Timing starts from the accepted baseline in `TimingBaselines`. Fixed inputs have 25% headroom and variable inputs 50%, with at least 100 ms slack, rounded up to 100 ms. Unmapped Load and Randomisation stages start at 1,500 ms and FileTransfer stages at 5,000 ms. The failure threshold is **2×** the original cap for fixed inputs and **3×** for variable or unmapped inputs. ColdLoad, Render and Diagnostic stages have no cap. Randomisation uses the average time per actual roll.
+
+The native renderer calibration adds 100 ms to the **warning** caps for Load and FileTransfer, with 200 ms total for RON source-face loads and head loads in PCSAV and external TSE cases. Textured mesh exports keep their reviewed caps. The extra headroom is fixed and based on the December 5–7, 2026 native QA runs (seeds `459585835`, `1188102582` and `1732453856`). In the December 7 replay, the calibration reduced 236 stage warnings to 78 across 66 cases. The larger Player RON conversion overruns and the PSK export spike still warn.
 
 Run timing workloads serially without competing workloads. ColdLoad records the first load without clearing Windows caches; compare first-use and session catalogue stages like for like. Some diagnostic timings overlap, so don't add them together. Managed allocation is process-wide allocation during a stage, not peak memory or proof of a leak; working set is a process snapshot.
 

@@ -148,7 +148,8 @@ public sealed class TextureRegistryBuilder : ITextureRegistryBuilder
             else
                 morphFaceTemplates.AddRange(scan.MorphFaceTemplates.Where(candidate =>
                     candidate.Origin == TextureCatalogOrigin.Mod &&
-                    profiles.Find(game, candidate.FacePath, candidate.BaseHeadPath)?.Archetype == "female-turian"));
+                    profiles.Find(game, candidate.FacePath, candidate.BaseHeadPath) is
+                        { AllowsInstalledModDonor: true, IgnoresAuthoredGeometry: false }));
             foreach (var mesh in scan.AttachmentMeshes)
             {
                 var canonicalPath = PccAssetPathPolicy.FromDonorOccurrence(

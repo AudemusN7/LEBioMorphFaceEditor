@@ -21,7 +21,6 @@ public static class HeadMorphMaterialParameterPolicy
         // changing meshes. Editable diffuse overrides otherwise survive saves.
         return name.Equals("Diffuseuse", StringComparison.OrdinalIgnoreCase) ||
                name.StartsWith("HAIR_", StringComparison.OrdinalIgnoreCase) ||
-               name.StartsWith("__PROShort01_", StringComparison.OrdinalIgnoreCase) ||
                IsEditableHairDiffuseTexture(name);
     }
 

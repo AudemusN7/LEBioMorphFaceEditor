@@ -124,14 +124,12 @@ public sealed class MorphFacePackageContextService
                     sourceOtherMeshes,
                     ToMeGame(sourceGame),
                     templatePath);
-                var textureSupport = IncludeTransferredHairDiffuseSupport(
-                    package, attachments.Hair, sourceMaterialData, supportedTextures);
                 transfer = MorphFaceTextureTransferEngine.Transfer(
                     package,
-                    sourceMaterialData,
+                    ForAutomaticConversion(sourceMaterialData),
                     supportedScalars,
                     supportedVectors,
-                    textureSupport,
+                    supportedTextures,
                     ToMeGame(sourceGame),
                     sourceProfileKey,
                     sourcePackagePath,
@@ -186,39 +184,11 @@ public sealed class MorphFacePackageContextService
         }
     }
 
-    private static IReadOnlySet<string> IncludeTransferredHairDiffuseSupport(
-        IMEPackage package,
-        IEntry? transferredHair,
-        MorphFaceMaterialData source,
-        IReadOnlySet<string> baseTextures)
+    private static MorphFaceMaterialData ForAutomaticConversion(MorphFaceMaterialData source) => source with
     {
-        var requested = source.Textures
-            .Where(value => value.TextureReference is not null &&
-                HeadMorphMaterialParameterPolicy.IsEditableHairDiffuseTexture(value.Name) &&
-                !baseTextures.Contains(value.Name))
-            .Select(value => value.Name)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if (requested.Count == 0 || transferredHair is not ExportEntry hair) return baseTextures;
-
-        using var cache = new PackageCache { CacheMaxSize = 8 };
-        var resolver = new GamePackageReferenceResolver(cache);
-        var materialReader = new MorphFaceMaterialReader(cache, resolver);
-        var supported = new HashSet<string>(baseTextures, StringComparer.OrdinalIgnoreCase);
-        foreach (var index in hair.GetBinaryData<SkeletalMesh>().Materials ?? [])
-        {
-            if (index == 0) continue;
-            var reference = package.GetEntry(index);
-            var material = reference is null ? null :
-                CanonicalAttachmentMaterialPolicy.ResolveReplacement(hair, reference, cache, null) ?? resolver.Resolve(reference);
-            if (material is null) continue;
-            var evidence = materialReader.ReadStagedFaceAttachmentEvidence(material);
-            if (evidence.Family is not (HeadMaterialFamily.Hair or HeadMaterialFamily.MaskedHair) ||
-                !evidence.ContributesFaceControls) continue;
-            foreach (var name in requested)
-                if (evidence.Supports(name, MaterialParameterKind.Texture)) supported.Add(name);
-        }
-        return supported;
-    }
+        // The transferred hairstyle owns its diffuse and opacity through its MICs.
+        Textures = source.Textures.Where(value => !HeadMorphMaterialParameterPolicy.IsAttachmentOnlyTexture(value.Name)).ToArray()
+    };
 
     public MorphFaceSaveResult CloneMorph(string packagePath, string facePath, string objectName)
     {
@@ -365,14 +335,12 @@ public sealed class MorphFacePackageContextService
                 sourceOtherMeshes,
                 ToMeGame(sourceGame),
                 targetTemplatePackagePath);
-            var textureSupport = IncludeTransferredHairDiffuseSupport(
-                package, attachments.Hair, sourceMaterialData, supportedTextures);
             transfer = MorphFaceTextureTransferEngine.Transfer(
                 package,
-                sourceMaterialData,
+                ForAutomaticConversion(sourceMaterialData),
                 supportedScalars,
                 supportedVectors,
-                textureSupport,
+                supportedTextures,
                 ToMeGame(sourceGame),
                 sourceProfileKey,
                 sourcePackagePath,
@@ -545,7 +513,8 @@ public sealed class MorphFacePackageContextService
             var material = EnsureIndependentMaterialOverride(face);
             var warnings = new List<string>();
             var userWarnings = new List<UserFacingMessage>();
-            var resolved = ResolveRonMaterials(package, ron.MaterialData, assets, true, warnings, userWarnings);
+            var resolved = ResolveRonMaterials(package, ron.MaterialData, assets, true, warnings, userWarnings,
+                player ? ron.HairMesh : null);
             if (player)
                 _playerAssets.Verify(package.Game switch
                 {
@@ -700,7 +669,8 @@ public sealed class MorphFacePackageContextService
                 ? MergeLegacyMaterials(package, ReadMaterialData(ResolveMaterialOverride(source)), ron.MaterialData,
                     warnings, userWarnings)
                 : npcMaterialTransfer is null
-                    ? ResolveRonMaterials(package, ron.MaterialData, assetCatalog, strictAssetResolution, warnings, userWarnings)
+                    ? ResolveRonMaterials(package, ron.MaterialData, assetCatalog, strictAssetResolution, warnings, userWarnings,
+                        allowMissingAttachments ? null : ron.HairMesh)
                     : TransferNpcRonMaterials(package, ron.MaterialData, npcMaterialTransfer,
                         assetCatalog, warnings, userWarnings);
             WriteMorphData(clone, morphData);
@@ -988,6 +958,7 @@ public sealed class MorphFacePackageContextService
         ICollection<string> warnings,
         ICollection<UserFacingMessage> userWarnings)
     {
+        source = ForAutomaticConversion(source);
         var scalars = source.Scalars.Select(value => value.Name)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var vectors = source.Vectors.Select(value => value.Name)
@@ -1035,7 +1006,8 @@ public sealed class MorphFacePackageContextService
         StandalonePlayerAssetCatalog? assetCatalog,
         bool strictAssetResolution,
         ICollection<string> warnings,
-        ICollection<UserFacingMessage> userWarnings)
+        ICollection<UserFacingMessage> userWarnings,
+        string? hairMesh = null)
     {
         var textures = new List<TextureMaterialOverride>();
         foreach (var value in materialData.Textures)
@@ -1047,6 +1019,19 @@ public sealed class MorphFacePackageContextService
             }
             var path = value.TextureReference.InstancedPath;
             var existing = PackageIntegrity.FindExactEntry(package, path, "Texture2D");
+            if (existing is null && assetCatalog is not null &&
+                CanonicalAttachmentMaterialPolicy.IsLegacyAshleyTexture(package.Game, hairMesh, value.Name, path) &&
+                !assetCatalog.Textures.Any(asset => asset.InstancedPath.Equals(path, StringComparison.OrdinalIgnoreCase)))
+            {
+                var canonicalPath = CanonicalAttachmentMaterialPolicy.AshleyTexturePath;
+                var canonical = PackageIntegrity.FindExactEntry(package, canonicalPath, "Texture2D");
+                if (canonical is ExportEntry || assetCatalog.Textures.Any(asset =>
+                        asset.InstancedPath.Equals(canonicalPath, StringComparison.OrdinalIgnoreCase)))
+                {
+                    path = canonicalPath;
+                    existing = canonical;
+                }
+            }
             IEntry? entry = existing as ExportEntry ?? (!strictAssetResolution ? existing : null);
             if (entry is null)
             {
@@ -1357,6 +1342,8 @@ public sealed class MorphFacePackageContextService
 
         var accessories = ron.AccessoryMeshes.Select(path =>
         {
+            // A native save can carry an empty slot. Only real meshes belong in the staged PCC.
+            if (path.Equals("None", StringComparison.OrdinalIgnoreCase)) return null;
             var existing = package.FindEntry(path, "SkeletalMesh");
             IEntry? entry = existing as ExportEntry ?? (!strictAssetResolution ? existing : null);
             if (entry is null)

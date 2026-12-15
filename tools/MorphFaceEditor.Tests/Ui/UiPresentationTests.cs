@@ -1,6 +1,12 @@
 using System.Numerics;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Threading;
 using MorphFaceEditor.Infrastructure;
+using MorphFaceEditor.LegendaryExplorer;
 using MorphFaceEditor.Services;
+using ThemeMode = MorphFaceEditor.Infrastructure.ThemeMode;
 
 namespace MorphFaceEditor.Tests;
 
@@ -9,8 +15,53 @@ internal static class UiPresentationTests
     internal static IReadOnlyList<TestCase> All { get; } =
     [
         new("independent preference consumers preserve each other's settings", ApplicationPreferencesPersist),
-        new("About library credits include bundled readable licence notices", AboutNotices)
+        new("About library credits include bundled readable licence notices", AboutNotices),
+        new("viewport alignment bar matches the lighting stack and snaps to five positions", AlignmentBarSnaps)
     ];
+
+    private static void AlignmentBarSnaps() => WpfTestDispatcher.Invoke(() =>
+    {
+        using var reader = new MorphFacePackageReader();
+        using var shell = UiTestFixtures.CreateMainWindowViewModel(reader);
+        var window = new MorphFaceEditor.MainWindow(shell);
+        try
+        {
+            var slider = (Slider)window.FindName("ViewportAlignmentScars");
+            var preview = (FrameworkElement)window.FindName("PreviewHost");
+            var lighting = (ListBox)window.FindName("ViewportLightingPresets");
+            // Lay out the viewport offscreen, without showing the editor.
+            preview.DataContext = shell;
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+            TestAssert.Equal(Visibility.Collapsed, slider.Visibility);
+            slider.Visibility = Visibility.Visible;
+            var bounds = new Rect(0, 0, 700, 570);
+            preview.Measure(bounds.Size);
+            preview.Arrange(bounds);
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+            preview.Measure(bounds.Size);
+            preview.Arrange(bounds);
+            TestAssert.True(lighting.ActualHeight > 300, "The lighting stack did not lay out.");
+            TestAssert.Equal(lighting.ActualWidth, slider.ActualWidth);
+            TestAssert.Equal(lighting.ActualHeight, slider.ActualHeight);
+            TestAssert.Equal(50d, slider.Value);
+
+            var track = (Track)slider.Template.FindName("PART_Track", slider);
+            var travel = track.ActualHeight - track.Thumb.ActualHeight;
+            TestAssert.True(travel > 0, "The alignment handle has no travel.");
+            foreach (var (drag, expected) in new[] { (-0.52, 100), (-0.23, 75), (0.06, 50), (0.23, 25), (0.52, 0) })
+            {
+                shell.PreviewRenegadePercent = 50;
+                preview.Arrange(bounds);
+                track.Thumb.RaiseEvent(new DragStartedEventArgs(0, 0) { RoutedEvent = Thumb.DragStartedEvent });
+                track.Thumb.RaiseEvent(new DragDeltaEventArgs(0, drag * travel) { RoutedEvent = Thumb.DragDeltaEvent });
+                track.Thumb.RaiseEvent(new DragCompletedEventArgs(0, drag * travel, false) { RoutedEvent = Thumb.DragCompletedEvent });
+                TestAssert.Equal(expected, shell.PreviewRenegadePercent);
+            }
+            TestAssert.Equal(Loc.Format("loc_View_MainWindow_AlignmentBalance", 100, 0), slider.ToolTip);
+            TestAssert.True(!shell.IsDirty, "Moving the alignment bar made the workspace dirty.");
+        }
+        finally { window.Close(); }
+    });
 
     private static void AboutNotices() => WpfTestDispatcher.Invoke(() =>
     {

@@ -75,7 +75,7 @@ jobs:
         env:
           RELEASE_DIRECTORY: ${{ steps.package.outputs.directory }}
         run: ./eng/Publish-Release.ps1 -Stage BeginNexus -ReleaseDirectory $env:RELEASE_DIRECTORY
-      - name: Upload the same archive and changelog to Nexus
+      - name: Upload the release archive to Nexus
         id: nexus
         if: steps.draft.outputs.skip_nexus == 'false'
         uses: Nexus-Mods/upload-action@98532f7670c27cbecc78fae03fa3e278147827e2
@@ -89,8 +89,12 @@ jobs:
           category: main
           archive_existing_version: 'true'
           update_mod_version: 'true'
-          description: ${{ steps.package.outputs.notes }}
-          changelog: ${{ steps.package.outputs.notes }}
+          description: >-
+            Edit Shepard and NPC faces with a live 3D preview using the games' own shaders.
+            Preview Renegade scars in LE2 and LE3, edit female Batarian faces with compatible mods,
+            and convert faces between games.
+          # Audemus is adding the 1.2.0.0 changelog manually on Nexus.
+          changelog: ${{ steps.package.outputs.version != '1.2.0.0' && steps.package.outputs.notes || '' }}
       - name: Record successful Nexus publication
         if: steps.draft.outputs.skip_nexus == 'false'
         env:

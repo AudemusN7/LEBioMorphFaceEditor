@@ -1,6 +1,6 @@
 # Automatic releases
 
-Each push builds its resulting tip once. `main` publishes stable updates on GitHub and Nexus; `dev` publishes GitHub beta prereleases for testers. Merging multiple `dev` commits into `main` builds only the resulting main tip. Other branches do not publish. The version comes from `Version.props`; the full tip commit message becomes the release notes and, for stable updates, the Nexus file description and changelog. Write a combined changelog in the merge commit message when releasing several changes together.
+Each push builds its resulting tip once. `main` publishes stable updates on GitHub and Nexus. `dev` publishes GitHub beta prereleases for testers. Merging multiple `dev` commits into `main` builds only the resulting main tip. Other branches do not publish. The version comes from `Version.props`. The full tip commit message supplies the GitHub release notes and the stable Nexus changelog, except for the manually entered 1.2.0.0 changelog. The short Nexus file description is separate in `.github/workflows/release.yml`. Write a combined changelog in the merge commit message when releasing several changes together.
 
 The installed `.githooks/post-commit` and `post-merge` automatically push `main` and `dev` to `origin`. New clones need `git config core.hooksPath .githooks` once. They never force-push or merge branches. If a network error prevents a push, the local commit remains saved; retry with `git push origin main` or `git push origin dev`.
 

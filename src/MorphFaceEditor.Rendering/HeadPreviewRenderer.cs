@@ -93,7 +93,7 @@ public sealed partial class HeadPreviewRenderer : IDisposable
                 _deviceKind = "WARP";
             }
             _context = _device.ImmediateContext;
-            _textureCache = new HeadPreviewTextureCache(_device, _context);
+            _textureCache = new HeadPreviewTextureCache(_device);
             var hdrSupport = _device.CheckFormatSupport(Format.R16G16B16A16_Float);
             var requiredHdrSupport = FormatSupport.RenderTarget | FormatSupport.Blendable | FormatSupport.ShaderSample;
             if ((hdrSupport & requiredHdrSupport) != requiredHdrSupport)

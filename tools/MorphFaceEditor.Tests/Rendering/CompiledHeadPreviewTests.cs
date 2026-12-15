@@ -20,6 +20,7 @@ internal static class CompiledHeadPreviewTests
         new("LE3 ponytail opaque hair cards occlude rear cards and cutouts stay open", RenderPonytailOverlap),
         new("Legacy TSE Ashley hair remains visible after LE1 and LE2 import", RenderImportedAshleyHair),
         new("Native Salarian lighting responds to the studio rig, room bounce, key shadows and AO", RenderNativeLighting),
+        new("rejected optional shaders retain the cooked base pass and use available fallbacks", RejectedOptionalShaders),
         new("Native HMF neck keeps smooth shadow receivers as the head orbits", RenderNativeShadowReceiver),
         new("Native Diana ear keeps continuous shadow coverage during a close overhead orbit", RenderDianaEarShadows)
     ];
@@ -252,6 +253,42 @@ internal static class CompiledHeadPreviewTests
                 var red = (y * size + x) * 4 + 2;
                 return unshadowed.BgraPixels[red] - shadowed.BgraPixels[red];
             }
+        }
+    }
+
+    private static void RejectedOptionalShaders()
+    {
+        var package = StandalonePlayerMorphImportService.ResolveInstalledSeed(MorphFaceGame.LE2);
+        using var loader = new MorphFacePreviewLoadService(new(), new(), MorphFaceProfileRegistry.CreateDefault(), new());
+        var scene = loader.LoadAsync(package, "BIOG_MORPH_FACE.CharacterCreation_Base_Female").GetAwaiter().GetResult().Scene;
+        var skin = scene.Meshes[0].Sections.First(section => section.Material.Family == HeadMaterialFamily.Skin).Material;
+        var shaders = skin.CompiledPreview ?? throw new InvalidDataException(skin.CompiledPreviewFailure);
+        var camera = new HeadOrbitCamera();
+        camera.Fit(scene.Bounds);
+        using var renderer = new HeadPreviewRenderer(96, 96);
+        renderer.SetScene(scene);
+        var options = new HeadPreviewOptions(ShadowsEnabled: false);
+
+        // A vertex program in the pixel slot is valid shader data of the wrong stage for D3D.
+        var rejected = shaders.Color with { PixelId = Guid.NewGuid(), PixelBytecode = shaders.Color.VertexBytecode };
+        Check(shaders with { WorldNormal = null }, shaders with { WorldNormal = rejected });
+        Check(shaders with { DirectionalLight = null }, shaders with { DirectionalLight = rejected with { PixelId = Guid.NewGuid() } });
+
+        void Check(CompiledHeadMaterial absent, CompiledHeadMaterial invalid)
+        {
+            var expected = Render(absent);
+            var actual = Render(invalid);
+            var redraw = renderer.Render(camera, options, animationTimeSeconds: 0);
+            TestAssert.True(actual.NativeMaterialDraws.Any(draw => draw.MaterialKey == skin.Key &&
+                draw.PixelShader == shaders.Color.PixelId), "Invalid optional shader disabled the skin base pass.");
+            TestAssert.True(expected.BgraPixels.SequenceEqual(actual.BgraPixels) && actual.BgraPixels.SequenceEqual(redraw.BgraPixels),
+                "A rejected optional shader should render like an absent pass on both the initial frame and redraw.");
+        }
+
+        HeadPreviewFrame Render(CompiledHeadMaterial material)
+        {
+            renderer.UpdateMaterials(new Dictionary<string, HeadPreviewMaterial> { [skin.Key] = skin with { CompiledPreview = material } });
+            return renderer.Render(camera, options, animationTimeSeconds: 0);
         }
     }
 

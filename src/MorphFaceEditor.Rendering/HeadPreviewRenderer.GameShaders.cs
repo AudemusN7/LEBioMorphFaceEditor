@@ -46,7 +46,7 @@ public sealed partial class HeadPreviewRenderer
             RoomLighting = unlit ? UnitGameAmbient : PackGameRoomLighting(environment,
                 options.Environment is null ? ToNumerics(view) : N.Matrix4x4.Identity)
         };
-        _gameShaderFrame = new(constants, ToNumerics(projection), [key, Light(lighting.Fill), Light(lighting.Rim)]);
+        _gameShaderFrame = new(constants, ToNumerics(projection), unlit ? [] : [key, Light(lighting.Fill), Light(lighting.Rim)]);
 
         NativeLight Light(HeadPreviewDirectionalLight light) => new(
             ToGame(camera.TransformCameraDirectionToWorld(light.Direction)),
@@ -85,7 +85,7 @@ public sealed partial class HeadPreviewRenderer
                 mesh.CpuMesh.Vertices.Select(vertex => ToGameVertex(vertex, mesh.ApplySkinning)).ToArray());
             var bounds = vertices.Bounds;
             var nativeView = frame.View with { ObjectBounds = new N.Vector4(bounds.Center, bounds.Radius) };
-            if (native.DirectionalLight is not null)
+            if (frame.Lights.Length > 0 && _gameShaders.PrepareOptionalPass(native.DirectionalLight) is not null)
                 nativeView = nativeView with { KeyColor = N.Vector3.Zero };
             var blend = native.BlendMode;
             _context.OutputMerger.SetBlendState(depthOnly ? _depthOnlyBlendState : _gameShaders.ColorBlend(blend switch
@@ -253,7 +253,8 @@ public sealed partial class HeadPreviewRenderer
         if (ambientOcclusion)
         {
             _context.ClearRenderTargetView(_targets.GameNormal.Target, new Color4(0, 0, 0, 0));
-            var missingNormals = visible.Where(draw => draw.Material.CompiledPreview!.WorldNormal is null).ToArray();
+            var missingNormals = visible.Where(draw =>
+                _gameShaders.PrepareOptionalPass(draw.Material.CompiledPreview!.WorldNormal) is null).ToArray();
             if (missingNormals.Length > 0)
                 DrawAoMeshNormals(missingNormals, options, frame);
         }
@@ -281,7 +282,7 @@ public sealed partial class HeadPreviewRenderer
                 _context.OutputMerger.SetBlendState(_nativeAmbientSubtract);
                 DrawBase(view with { AmbientColor = N.Vector3.Zero, RoomLighting = default });
                 frame.LightingDrawCalls += 2;
-                if (native.WorldNormal is { } normalPass)
+                if (_gameShaders.PrepareOptionalPass(native.WorldNormal) is { } normalPass)
                 {
                     _context.OutputMerger.SetTargets(_targets.Depth.DepthView, _targets.GameNormal.Target);
                     _context.OutputMerger.SetBlendState(_opaqueBlendState);
@@ -338,7 +339,7 @@ public sealed partial class HeadPreviewRenderer
         CompiledHeadMaterial native, GameShaderDrawContext.Geometry vertices, GameShaderView view,
         NativeFrame frame, bool translucent)
     {
-        if (native.DirectionalLight is not { } pass) return;
+        if (frame.Lights.Length == 0 || _gameShaders!.PrepareOptionalPass(native.DirectionalLight) is not { } pass) return;
         _context.InputAssembler.SetIndexBuffer(mesh.IndexBuffer, Format.R32_UInt, 0);
         _context.OutputMerger.SetDepthStencilState(_depthReadState);
         _context.OutputMerger.SetBlendState(native.BlendMode == HeadMaterialBlendMode.Translucent

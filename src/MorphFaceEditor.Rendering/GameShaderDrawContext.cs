@@ -19,6 +19,7 @@ internal sealed class GameShaderDrawContext : IDisposable
     private readonly Buffer _sharedView;
     private readonly Buffer _sharedPixel;
     private readonly Dictionary<(Guid, Guid), Program> _programs = [];
+    private readonly HashSet<(Guid, Guid)> _rejectedPasses = [];
     private readonly Dictionary<object, Geometry> _geometry = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<BlendState, BlendState> _colorBlends = new(ReferenceEqualityComparer.Instance);
     private readonly byte[] _vertexValues = new byte[ParameterBufferSize];
@@ -160,6 +161,25 @@ internal sealed class GameShaderDrawContext : IDisposable
             texture.Rgba8, texture.Role, texture.ColorSpace, texture.Mips));
     }
 
+    // Treat an optional program that D3D rejects like an absent pass. Check before
+    // choosing the base lighting and mesh-normal fallback, once per shader pair.
+    public CompiledHeadShaderPass? PrepareOptionalPass(CompiledHeadShaderPass? pass)
+    {
+        if (pass is null || _rejectedPasses.Contains((pass.VertexId, pass.PixelId))) return null;
+        try
+        {
+            _ = GetProgram(pass);
+            return pass;
+        }
+        catch (SharpDX.SharpDXException exception) when (exception.ResultCode == SharpDX.Result.InvalidArg)
+        {
+            _rejectedPasses.Add((pass.VertexId, pass.PixelId));
+            System.Diagnostics.Trace.TraceWarning("D3D rejected optional game shaders {0}/{1}: {2}",
+                pass.VertexId, pass.PixelId, exception.Message);
+            return null;
+        }
+    }
+
     private Program GetProgram(CompiledHeadShaderPass shader)
     {
         var key = (shader.VertexId, shader.PixelId);
@@ -199,6 +219,7 @@ internal sealed class GameShaderDrawContext : IDisposable
             program.Vertex.Dispose();
         }
         _programs.Clear();
+        _rejectedPasses.Clear();
     }
 
     public void Dispose()

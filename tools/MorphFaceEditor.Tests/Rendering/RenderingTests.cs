@@ -31,6 +31,7 @@ public static class RenderingTests
         new("unlit mode bypasses lighting and ambient occlusion", UnlitModeBypassesLightingAndAmbientOcclusion),
         new("renderer releases face resources and draws again after clear", RendererReleasesFaceResourcesAfterClear),
         new("texture upload preserves every 2D mip and cube face", TextureUploadPreservesMipAndCubePixels),
+        new("texture eviction during an attachment swap preserves earlier shader bindings", TextureEvictionPreservesActiveBindings),
         new("mapped readback preserves pixels and releases mapping after writer failure", MappedReadbackPreservesPixelsAfterWriterFailure),
         new("scene factory maps non-contiguous LOD IDs to baked ordinals", SceneFactoryMapsNonContiguousLodIds),
         new("scene factory falls back to base geometry for an unmatched baked LOD", SceneFactoryHandlesUnmatchedBakedLod),
@@ -408,11 +409,38 @@ public static class RenderingTests
         TestAssert.Equal(1, renderer.DeviceCreationCount);
     }
 
+    private static void TextureEvictionPreservesActiveBindings()
+    {
+        using var device = new D3DDevice(DriverType.Hardware, DeviceCreationFlags.None);
+        using var context = device.ImmediateContext;
+        using var cache = new HeadPreviewTextureCache(device, maximumTextureBytes: 8);
+        var shared = new HeadPreviewTexture("shared", "Diffuse", 1, 1, [255, 0, 0, 255],
+            TextureRole.Diffuse, TextureColorSpace.Linear);
+        var normal = shared with { Key = "old", ParameterName = "Normal", Role = TextureRole.Normal };
+        cache.GetView(shared);
+        cache.GetView(normal);
+
+        // The new attachment reuses the first map, then evicts the old second map during upload.
+        cache.SetActiveKeys(["shared", "new"]);
+        var first = cache.GetView(shared)!;
+        context.PixelShader.SetShaderResource(0, first);
+        try
+        {
+            cache.GetView(normal with { Key = "new" });
+            TestAssert.Equal(3, cache.UploadCount);
+            TestAssert.Equal(8L, cache.ByteCount);
+            using var bound = context.PixelShader.GetShaderResources(0, 1)[0];
+            TestAssert.True(bound?.NativePointer == first.NativePointer,
+                "Uploading the second map unbound the first texture before the draw.");
+        }
+        finally { context.PixelShader.SetShaderResource(0, null); }
+    }
+
     private static void TextureUploadPreservesMipAndCubePixels()
     {
         using var device = new D3DDevice(DriverType.Hardware, DeviceCreationFlags.None);
         using var context = device.ImmediateContext;
-        using var cache = new HeadPreviewTextureCache(device, context);
+        using var cache = new HeadPreviewTextureCache(device);
 
         byte[] textureTop = [11, 23, 37, 251, 41, 53, 67, 241, 71, 83, 97, 231, 101, 113, 127, 221];
         byte[] textureMip = [139, 151, 163, 211];

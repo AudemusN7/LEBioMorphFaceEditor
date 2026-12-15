@@ -1342,6 +1342,8 @@ public sealed class MorphFacePackageContextService
 
         var accessories = ron.AccessoryMeshes.Select(path =>
         {
+            // A native save can carry an empty slot. Only real meshes belong in the staged PCC.
+            if (path.Equals("None", StringComparison.OrdinalIgnoreCase)) return null;
             var existing = package.FindEntry(path, "SkeletalMesh");
             IEntry? entry = existing as ExportEntry ?? (!strictAssetResolution ? existing : null);
             if (entry is null)

@@ -3,6 +3,7 @@ using System.IO.Compression;
 using MorphFaceEditor.Core.Domain;
 using MorphFaceEditor.Core.Editing;
 using MorphFaceEditor.Core.Materials;
+using MorphFaceEditor.LegendaryExplorer.TextureRegistry;
 
 namespace MorphFaceEditor.LegendaryExplorer;
 
@@ -154,10 +155,20 @@ public sealed partial class PcsavHeadMorphWorkspace
     public void SetImportedHead(HeadMorphPayload head, MorphFaceDocument draft, bool recordHistory = false)
     {
         var before = new ImportState(_importedHead, _editingBaseline);
+        var textures = head.MaterialData.Textures;
         if (!string.Equals(head.HairMesh, (_importedHead ?? _head)?.HairMesh, StringComparison.OrdinalIgnoreCase))
-            head = head with { MaterialData = head.MaterialData with { Textures = head.MaterialData.Textures
-                .Where(v => !HeadMorphMaterialParameterPolicy.IsExcludedHeadTexture(v.Name)).ToArray() } };
-        _importedHead = head;
+            textures = textures.Where(v => !HeadMorphMaterialParameterPolicy.IsExcludedHeadTexture(v.Name)).ToArray();
+
+        // Unchanged rows come from the imported head on save. Retain the Ashley alias only
+        // when the staged override actually used it, leaving exact modded matches alone.
+        var game = LecTextureRegistryPackageScanner.ToMeGame(Game);
+        var legacy = textures.FirstOrDefault(v => v.TextureReference is { } source &&
+            CanonicalAttachmentMaterialPolicy.IsLegacyAshleyTexture(game, head.HairMesh, v.Name, source.InstancedPath));
+        if (legacy is not null && draft.MaterialOverrides.Textures.FirstOrDefault(v =>
+                v.Name.Equals(legacy.Name, StringComparison.OrdinalIgnoreCase))?.TextureReference is { } resolved &&
+            resolved.InstancedPath.Equals(CanonicalAttachmentMaterialPolicy.AshleyTexturePath, StringComparison.OrdinalIgnoreCase))
+            textures = textures.Select(v => v == legacy ? v with { TextureReference = resolved } : v).ToArray();
+        _importedHead = head with { MaterialData = head.MaterialData with { Textures = textures } };
         SetEditingBaseline(draft);
         if (recordHistory)
         {

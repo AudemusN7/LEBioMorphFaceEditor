@@ -34,6 +34,9 @@ internal static class UiWorkspaceTests
         new("additional Player imports and face switches retain both edited drafts", AdditionalPlayerImportsRetainStagedEdits),
         new("cancelled or failed career deletion retains source and pending edits", CareerDeletionPreservesStateOnFailure),
         new("career alignment initializes the viewport and cosmetic surgery hides the bar", CareerAlignmentPreview),
+        new("LE2 career opens and retains None accessory slots through Save As", CareerEmptyAccessorySlots),
+        new("imported legacy Ashley hair survives career Save and Save As (LE1)", () => CareerImportedAshleyHair(MorphFaceGame.LE1)),
+        new("imported legacy Ashley hair survives career Save and Save As (LE2)", () => CareerImportedAshleyHair(MorphFaceGame.LE2)),
         new("career saves preserve Unicode first names through the UI (LE1)", () => CareerUnicodeNameSave(MorphFaceGame.LE1)),
         new("career saves preserve Unicode first names through the UI (LE2)", () => CareerUnicodeNameSave(MorphFaceGame.LE2)),
         new("career saves preserve Unicode first names through the UI (LE3)", () => CareerUnicodeNameSave(MorphFaceGame.LE3))
@@ -663,6 +666,73 @@ internal static class UiWorkspaceTests
             TestAssert.Equal(50, shell.PreviewRenegadePercent);
         }
         finally { Directory.Delete(directory, recursive: true); }
+    });
+
+    private static void CareerEmptyAccessorySlots() => RunWithDispatcher(async () =>
+    {
+        const string beret = "BIOG_HMF_HIR_PRO.Beret.HMF_HAT_Brt_MDL";
+        var fixture = PcsavHeadMorphWorkspace.Open(PcsavHeadMorphTests.Fixtures()
+            .Single(path => Path.GetFileName(path) == "LE2-Female-Custom.pcsav"));
+        var directory = Directory.CreateTempSubdirectory("MFE-EmptyAccessory-");
+        try
+        {
+            string[][] cases = [["None"], ["None", beret, "nOnE"]];
+            foreach (var slots in cases)
+            {
+                var source = Path.Combine(directory.FullName, $"Source-{slots.Length}.pcsav");
+                var copy = Path.Combine(directory.FullName, $"Copy-{slots.Length}.pcsav");
+                var bytes = fixture.ReplaceHead(fixture.Head with { AccessoryMeshes = slots });
+                File.WriteAllBytes(source, bytes);
+                using var reader = new MorphFacePackageReader();
+                var dialogs = new StubEditorDialogs { SaveAsPath = copy };
+                using var shell = CreateMainWindowViewModel(reader, dialogs);
+                await shell.OpenDroppedFileAsync(source);
+                var editor = shell.Editor ?? throw new Exception(shell.ErrorMessage ?? "Career did not open.");
+                TestAssert.True(editor.CreateDraft().OtherMeshReferences.OfType<AssetIdentity>()
+                        .Select(mesh => mesh.InstancedPath).SequenceEqual(slots.Where(path => path == beret)),
+                    "The staged PCC should retain just the real accessory.");
+                var scalar = editor.Material.Scalars.First();
+                scalar.Value += 0.125f;
+                await ((AsyncRelayCommand)shell.SaveAsCommand).ExecuteAsync();
+                TestAssert.True(!shell.HasError && !shell.IsDirty, shell.ErrorMessage ?? "Save As failed.");
+                TestAssert.True(bytes.SequenceEqual(File.ReadAllBytes(source)), "Save As changed the original career.");
+                var saved = PcsavHeadMorphWorkspace.Open(copy).Head;
+                TestAssert.True(saved.AccessoryMeshes.SequenceEqual(slots), "Native accessory slots changed on a scalar edit.");
+                TestAssert.Near(scalar.Value, saved.MaterialData.Scalars.Single(row => row.Name == scalar.Name).Value, 0.00001f);
+            }
+        }
+        finally { directory.Delete(recursive: true); }
+    });
+
+    private static void CareerImportedAshleyHair(MorphFaceGame game) => RunWithDispatcher(async () =>
+    {
+        var fixture = Path.Combine("fixtures", "PCSAV_Test", $"{game}-Female-Custom.pcsav");
+        var ron = Path.GetFullPath(Path.Combine("fixtures", "RON_Test", "LE1-2_Default_Jane_ashleyhair.ron"));
+        if (!File.Exists(fixture) || !File.Exists(ron)) throw new TestSkippedException("Missing Ashley RON or female career fixture.");
+        var directory = Directory.CreateTempSubdirectory("MFE-CareerAshley-");
+        try
+        {
+            var source = Path.Combine(directory.FullName, "Source.pcsav");
+            var copy = Path.Combine(directory.FullName, "Copy.pcsav");
+            File.Copy(fixture, source);
+            using var reader = new MorphFacePackageReader();
+            using var shell = CreateMainWindowViewModel(reader, new StubEditorDialogs { MorphImportPath = ron, SaveAsPath = copy });
+            await shell.OpenDroppedFileAsync(source);
+            await ((AsyncRelayCommand)shell.ImportMorphFaceRonCommand).ExecuteAsync();
+            TestAssert.True(!shell.HasError && shell.IsDirty, shell.ErrorMessage ?? "Ashley RON import failed.");
+            await ((AsyncRelayCommand)shell.SaveCommand).ExecuteAsync();
+            TestAssert.True(!shell.HasError && !shell.IsDirty, shell.ErrorMessage ?? "Career save failed.");
+            await ((AsyncRelayCommand)shell.SaveAsCommand).ExecuteAsync();
+            TestAssert.True(!shell.HasError, shell.ErrorMessage ?? "Career Save As failed.");
+            foreach (var path in new[] { source, copy })
+            {
+                var head = PcsavHeadMorphWorkspace.Open(path).Head;
+                TestAssert.Equal(CanonicalAttachmentMaterialPolicy.AshleyMeshPath, head.HairMesh);
+                TestAssert.Equal(CanonicalAttachmentMaterialPolicy.AshleyTexturePath, head.MaterialData.Textures
+                    .Single(t => t.Name.Equals("HAIR_Diff", StringComparison.OrdinalIgnoreCase)).TextureReference?.InstancedPath);
+            }
+        }
+        finally { directory.Delete(recursive: true); }
     });
 
     private static void CareerUnicodeNameSave(MorphFaceGame game) => RunWithDispatcher(async () =>

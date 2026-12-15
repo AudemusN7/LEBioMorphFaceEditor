@@ -3538,6 +3538,8 @@
     <system:String x:Key="loc_MeshExport_UnverifiedRoundTrip" xml:space="preserve">Не удалось убедиться, что этот меш можно повторно импортировать без изменения формы головы. Экспортированные файлы не изменены.</system:String>
     <!--localiser: {"Key":"loc_MeshExport_MaterialsFailed","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"4F0F94CC44CFAB699A6189E54C7499A994217A6813E7AB29685D4BD68E133B01"}-->
     <system:String x:Key="loc_MeshExport_MaterialsFailed" xml:space="preserve">Не удалось экспортировать материалы и текстуры меша. Экспортированные файлы не изменены.</system:String>
+    <!--localiser: {"Key":"loc_MeshExport_IncompleteTextures","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"0794444F385F1A82D46E4F6EE64EACBD26C70527E48A4776D7199E12C2F9CB48"}-->
+    <system:String x:Key="loc_MeshExport_IncompleteTextures" xml:space="preserve">MFE не удалось прочитать игровые шейдеры для следующих материалов. В экспортированных файлах могут отсутствовать некоторые текстуры.</system:String>
     <!--localiser: {"Key":"loc_MeshExport_AttachmentFailed","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"0DE78A8BBB0C96A27C191DAD4D1F37334192A12B560E80D0A6FC461170AB7AD3"}-->
     <system:String x:Key="loc_MeshExport_AttachmentFailed" xml:space="preserve">Не удалось экспортировать меш вложения {0}. Экспортированные файлы не изменены.</system:String>
     <!--localiser: {"Key":"loc_MeshImport_BoneWeightsReduced","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":"A4081A2767468B7E58C40F58C45636754023F3CB829E56EF443A8496346DA5C0"}-->

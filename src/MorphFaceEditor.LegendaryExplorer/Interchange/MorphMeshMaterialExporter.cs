@@ -18,7 +18,8 @@ internal static class MorphMeshMaterialExporter
 {
     internal static IReadOnlyList<string> Write(string meshName, SkeletalMeshAsset mesh,
         ResolvedHeadMaterialSet materials, IReadOnlyList<string> meshFiles, MorphMeshFormat format,
-        Dictionary<string, string>? textureCache = null, MorphFaceGame game = MorphFaceGame.Unsupported)
+        Dictionary<string, string>? textureCache = null, MorphFaceGame game = MorphFaceGame.Unsupported,
+        ISet<string>? incompleteMaterials = null)
     {
         var paths = meshFiles.Where(p => format == MorphMeshFormat.Gltf
             ? Path.GetExtension(p).Equals(".gltf", StringComparison.OrdinalIgnoreCase)
@@ -52,7 +53,8 @@ internal static class MorphMeshMaterialExporter
                 if (!materialData.TryGetValue(key, out var data))
                 {
                     var safeName = SafeName(identity.InstancedPath, key);
-                    var shaderBindings = material.CompiledPreview?.Color.Textures ?? [];
+                    var shaderBindings = material.CompiledPreview?.Color.Textures
+                        ?? RecoverInlineTextures(material, incompleteMaterials);
                     var exportTextures = new Dictionary<string, MaterialTextureBinding>(material.Textures, StringComparer.OrdinalIgnoreCase);
                     foreach (var binding in shaderBindings)
                     {
@@ -165,6 +167,28 @@ internal static class MorphMeshMaterialExporter
             else image.SaveAsTga(output, new TgaEncoder { BitsPerPixel = TgaBitsPerPixel.Pixel32, Compression = TgaCompression.None });
             generated.Add(output); textures.Add(cacheKey, output); return filename;
         }
+    }
+
+    private static IReadOnlyList<GameShaderTextureBinding> RecoverInlineTextures(
+        ResolvedHeadMaterial material, ISet<string>? incompleteMaterials)
+    {
+        IReadOnlyList<GameShaderTextureBinding> recovered = [];
+        if (material.Family == HeadMaterialFamily.MaskedHair)
+        {
+            try
+            {
+                recovered = MorphFaceMaterialReader.ReadShortHairExportTextures(material.Source, out var complete);
+                if (complete) return recovered;
+            }
+            catch (Exception e) when (e is not (OutOfMemoryException or OperationCanceledException))
+            {
+                // A changed or unavailable donor must not prevent export of the remaining maps.
+                System.Diagnostics.Trace.TraceWarning("Could not recover inline hair textures for {0}: {1}",
+                    material.Source.InstancedPath, e.Message);
+            }
+        }
+        incompleteMaterials?.Add(material.Source.InstancedPath);
+        return recovered;
     }
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true, NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals };

@@ -97,6 +97,8 @@ The sidecar holds head information that the mesh file alone can't preserve. Its 
 
 The textured options also write `.materials.json` information and texture images. PSK exports include `.mat` files and TGA textures; glTF uses PNG for supported diffuse and normal bindings, with other maps in TGA. These material files approximate the game materials for modelling tools. Packed maps and some effects may need manual setup in your modelling tool.
 
+The Paragon/Renegade slider only changes the preview. Textured exports keep the face's own eye and scar settings. If MFE can't recover all the texture inputs from a game shader, the export summary lists the materials to check.
+
 Mesh export requires UModel. If MFE reports that it's missing, export a mesh through Legendary Explorer once to let it install the supported UModel build, then try again. I haven't set up MFE to install UModel independantly since any PCC exports require you to use LEX anyway.
 
 Use a full headmorph RON or PCC as well if you want to keep the complete face setup. An external mesh export isn't a replacement for the head's material and attachment data. Custom Mesh workspaces offer PCC and material RON output instead of this **Export Morph as Mesh** menu.
@@ -125,7 +127,9 @@ Conversion writes the output PCC directly. It adds a converted face to an existi
 
 ### Check the result
 
-As I mentioned above, while they're actually relatively consistent, the games don't all use the exact same sliders, materials or assets - particularly for human morphs. Check the export report for unsupported sliders, texture or attachment warnings, and any note about source geometry that couldn't fully transfer. Unsupported non-zero sliders reset to neutral in the converted face. For female heads converted to LE3, **Split Side** is reset because its LE3 morph has no LOD0 deformation. Some stock texture overrides intentionally use the target material default; a selected hair diffuse can transfer when the target hairstyle supports it and the target texture is available.
+The games use slightly different sliders, materials and assets, particularly for human morphs. Check the export report for unsupported sliders, texture or attachment warnings, and any source geometry that couldn't fully transfer. Unsupported non-zero sliders reset to neutral in the converted face. For female heads converted to LE3, **Split Side** resets because its LE3 morph has no LOD0 deformation.
+
+Converted hair uses the target game's hairstyle textures. If you need a custom hair diffuse, reapply it to the converted face.
 
 Inspect the converted face under a few lighting presets and check it in game. For an NPC, assign the converted face and materials to the target actor. For Shepard, export the converted Human head as a full RON, then import it into a matching career save through [Player Faces](PLAYER-FACES.md).
 

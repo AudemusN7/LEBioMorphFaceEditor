@@ -1521,6 +1521,8 @@ Mesh-only files cannot recover metadata-only controls, bone-only controls, or ma
 <system:String x:Key="loc_MeshExport_UnverifiedRoundTrip">Could not verify that this mesh can be reimported without changing the head shape. No export files have been changed.</system:String>
     <!--localiser: {"Key":"loc_MeshExport_MaterialsFailed","ReviewedHash":"4F0F94CC44CFAB699A6189E54C7499A994217A6813E7AB29685D4BD68E133B01","DoNotTranslate":false,"Note":"","SourceHash":null}-->
 <system:String x:Key="loc_MeshExport_MaterialsFailed">The mesh materials and textures could not be exported. No export files have been changed.</system:String>
+    <!--localiser: {"Key":"loc_MeshExport_IncompleteTextures","ReviewedHash":"0794444F385F1A82D46E4F6EE64EACBD26C70527E48A4776D7199E12C2F9CB48","DoNotTranslate":false,"Note":"Shown above the list of materials after a textured mesh export when shader inputs could not be recovered.","SourceHash":null}-->
+    <system:String x:Key="loc_MeshExport_IncompleteTextures">MFE couldn't read the game shaders for the following materials. Some textures may be missing from the export.</system:String>
     <!--localiser: {"Key":"loc_MeshExport_AttachmentFailed","ReviewedHash":"0DE78A8BBB0C96A27C191DAD4D1F37334192A12B560E80D0A6FC461170AB7AD3","DoNotTranslate":false,"Note":"","SourceHash":null}-->
 <system:String x:Key="loc_MeshExport_AttachmentFailed">The attachment mesh {0} could not be exported. No export files have been changed.</system:String>
     <!--localiser: {"Key":"loc_MeshImport_BoneWeightsReduced","ReviewedHash":"A4081A2767468B7E58C40F58C45636754023F3CB829E56EF443A8496346DA5C0","DoNotTranslate":false,"Note":"","SourceHash":null}-->

@@ -348,4 +348,37 @@ internal sealed partial class MorphFaceMaterialReader
 
     private static TextureColorSpace ReadAuthoredColorSpace(ExportEntry texture) =>
         texture.GetProperty<BoolProperty>("SRGB")?.Value == false ? TextureColorSpace.Linear : TextureColorSpace.Srgb;
+
+    // Short01 has no named maps. The two reviewed LE1/LE2 compilations store all four
+    // samplers in order on the master, even when the installed shader cache is unreadable.
+    internal static IReadOnlyList<GameShaderTextureBinding> ReadShortHairExportTextures(AssetIdentity source, out bool complete)
+    {
+        complete = false;
+        using var cache = new PackageCache();
+        var reader = new MorphFaceMaterialReader(cache, new GamePackageReferenceResolver(cache));
+        var (owner, _) = reader.FindCompiledShaderOwner(reader.ResolveMaterialSource(source));
+        if (StockMaterialMetadata.Find(owner)?.Master is not "HMM_HIR_PROShort01_MAT_1a") return [];
+        var table = ObjectBinary.From<Material>(owner).SM3MaterialResource.UniformExpressionTextures;
+        if (table.Length != 4) return [];
+
+        var bindings = new List<GameShaderTextureBinding>(table.Length);
+        for (var slot = 0; slot < table.Length; slot++)
+        {
+            try
+            {
+                if (owner.FileRef.GetEntry(table[slot]) is not { ClassName: "Texture2D" } entry ||
+                    reader.ResolveCompiledTexture(owner.Game, entry).Asset is not { } asset) continue;
+                var decoded = reader.DecodeTexture(asset, CookedTextureDefinition);
+                bindings.Add(new(slot, slot, null,
+                    decoded with { ColorSpace = decoded.AuthoredColorSpace ?? decoded.ColorSpace }, null, ExpressionIndex: slot));
+            }
+            catch (Exception e) when (e is not (OutOfMemoryException or OperationCanceledException))
+            {
+                // LEC can throw a plain Exception for a bad compressed mip. Keep the other samplers.
+                System.Diagnostics.Trace.TraceWarning("Short01 texture {0} unavailable: {1}", slot, e.Message);
+            }
+        }
+        complete = bindings.Count == table.Length;
+        return bindings;
+    }
 }

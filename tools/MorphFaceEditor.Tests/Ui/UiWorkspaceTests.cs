@@ -647,10 +647,26 @@ internal static class UiWorkspaceTests
                         new(PlayerAlignmentScarPreview.Eyes, "", "", MaterialParameterKind.Texture, HeadMaterialFamily.Eyes));
                 TestAssert.Equal(expected.CacheKey, eye.Textures[PlayerAlignmentScarPreview.Eyes].Key);
 
+                void AssertAuthoredExport()
+                {
+                    var export = shell.CaptureMeshExportSource(shell.SelectedFace!)!;
+                    foreach (var (key, authored) in shell.Editor!.Material.Materials.Materials)
+                    {
+                        var exported = export.Materials.Materials[key];
+                        foreach (var name in new[] { PlayerAlignmentScarPreview.Eyes, PlayerAlignmentScarPreview.Emissive,
+                                     PlayerAlignmentScarPreview.Normal })
+                            TestAssert.Equal(authored.Textures.GetValueOrDefault(name)?.Texture.CacheKey,
+                                exported.Textures.GetValueOrDefault(name)?.Texture.CacheKey);
+                        TestAssert.Equal(authored.Scalars.GetValueOrDefault(PlayerAlignmentScarPreview.EmissiveScalar),
+                            exported.Scalars.GetValueOrDefault(PlayerAlignmentScarPreview.EmissiveScalar));
+                    }
+                }
+                AssertAuthoredExport();
                 update = null;
                 shell.PreviewRenegadePercent = 50;
                 TestAssert.Equal(surgery < 0 ? 50 : 0, shell.PreviewRenegadePercent);
                 TestAssert.Equal(surgery < 0, update is not null);
+                AssertAuthoredExport();
                 TestAssert.True(bytes.SequenceEqual(File.ReadAllBytes(source)), "Alignment preview changed the career save.");
                 TestAssert.True(!shell.Editor!.IsDirty && !shell.Editor.UndoCommand.CanExecute(null),
                     "Opening or adjusting alignment preview edited the career head.");

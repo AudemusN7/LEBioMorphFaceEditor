@@ -13,6 +13,12 @@ namespace MorphFaceEditor.ViewModels;
 /// <summary>Coordinates file interchange while format and package work remain behind services.</summary>
 public sealed partial class MainWindowViewModel
 {
+    // Keep edited materials and attachments, but leave the viewport's alignment overlay out of mesh files.
+    internal LoadedMorphFace? CaptureMeshExportSource(BioMorphFaceListItem selected) =>
+        IsLoaded(selected) && _loadedFace is { } loaded && Editor is { } editor
+            ? loaded with { Materials = editor.Material.Materials }
+            : null;
+
     private async Task ExportMorphMeshAsync(MorphMeshFormat format, bool includeTextures = false)
     {
         if (SelectedFace is not { } selected || WorkspacePackagePath is not { } workspacePath)
@@ -31,20 +37,20 @@ public sealed partial class MainWindowViewModel
         Status = Loc.Format("loc_Shell_Status_BakingAndExportingThroughUmodel", selected.DisplayName, format);
         try
         {
-            var preview = IsLoaded(selected) && _loadedFace is { } loaded && Editor is { } editor
-                ? loaded with { Materials = CreatePreviewMaterials(loaded, editor.Material.Materials) }
-                : null;
+            var source = CaptureMeshExportSource(selected);
             var result = await Task.Run(() => _interchangeService.ExportMeshAsync(
                 workspacePath,
                 selected.InstancedPath,
                 outputDirectory,
                 format,
                 includeTextures: includeTextures,
-                previewSource: preview));
+                previewSource: source));
             Status = Loc.Format("loc_Shell_Status_ExportedAsFileS", selected.DisplayName, format, result.ProducedFiles.Count);
-            _dialogs.ShowInformation(
-                Loc.Text("loc_Shell_DialogTitle_MorphMeshExported"),
-                Loc.Format("loc_Shell_Dialog_MorphMeshExported", format, outputDirectory));
+            var message = Loc.Format("loc_Shell_Dialog_MorphMeshExported", format, outputDirectory);
+            if (result.IncompleteMaterials.Count > 0)
+                message += "\n\n" + Loc.Text("loc_MeshExport_IncompleteTextures") + "\n" +
+                    string.Join("\n", result.IncompleteMaterials);
+            _dialogs.ShowInformation(Loc.Text("loc_Shell_DialogTitle_MorphMeshExported"), message);
         }
         catch (Exception exception)
         {

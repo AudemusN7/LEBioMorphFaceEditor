@@ -19,7 +19,9 @@ public static class MorphMeshMaterialExporterTests
     public static IReadOnlyList<TestCase> All { get; } =
     [
         new("mesh material glTF keeps geometry and exports current maps", GltfMaterials),
-        new("mesh material PSK names follow each LOD section slot", PskMaterials)
+        new("mesh material PSK names follow each LOD section slot", PskMaterials),
+        new("mesh export recovers Short01 maps without a preview shader", ShortHairWithoutShader),
+        new("mesh export reports unavailable shader inputs and keeps named maps", MissingShaderWarning)
     ];
 
     private static void GltfMaterials()
@@ -125,6 +127,68 @@ public static class MorphMeshMaterialExporterTests
         });
     }
 
+    private static void ShortHairWithoutShader()
+    {
+        using var reader = new MorphFacePackageReader();
+        foreach (var game in new[] { MorphFaceGame.LE1, MorphFaceGame.LE2 })
+        {
+            var packages = InstalledGameAssetResolver.GetOfficialPackages(game);
+            if (!packages.TryGetValue("BIOG_HMM_HIR_PRO_R.pcc", out var package))
+                throw new TestSkippedException($"Missing {game} short hair package.");
+            var hair = reader.LoadDetachedAttachment(package, "Short01.HMM_HIR_PROShort01_MDL");
+            var materials = new ResolvedHeadMaterialSet(hair.Materials.Materials.ToDictionary(
+                p => p.Key, p => p.Value with { CompiledPreview = null, CompiledPreviewFailure = "Unavailable" }));
+            foreach (var format in new[] { MorphMeshFormat.Psk, MorphMeshFormat.Gltf })
+                InTemporaryDirectory(dir =>
+                {
+                    var path = Path.Combine(dir, format == MorphMeshFormat.Psk ? "Hair.psk" : "Hair.gltf");
+                    var sections = hair.Mesh.Topology.Sections.Count;
+                    if (format == MorphMeshFormat.Psk) WritePsk(path, sections);
+                    else File.WriteAllText(path, JsonSerializer.Serialize(new
+                        { meshes = new[] { new { primitives = Enumerable.Repeat(new { }, sections) } } }));
+                    var incomplete = new HashSet<string>();
+                    var files = MorphMeshMaterialExporter.Write("Hair", hair.Mesh, materials, [path], format,
+                        game: game, incompleteMaterials: incomplete);
+                    TestAssert.Equal(0, incomplete.Count);
+                    using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, "Hair.materials.json")));
+                    var maps = json.RootElement.GetProperty("materials")[0].GetProperty("textures");
+                    TestAssert.Equal(4, maps.EnumerateObject().Count());
+                    var diffuse = maps.EnumerateObject().Single(p => p.Value.GetProperty("role").GetString() == "Diffuse").Value;
+                    TestAssert.True(diffuse.GetProperty("source").GetProperty("InstancedPath").GetString()!
+                        .EndsWith("HMM_HIR_PROShort01_Diff", StringComparison.OrdinalIgnoreCase), "Wrong inline hair diffuse.");
+                    var file = diffuse.GetProperty("file").GetString()!;
+                    TestAssert.True(files.Contains(Path.Combine(dir, file)), "Hair diffuse was not exported.");
+                    if (format == MorphMeshFormat.Psk)
+                        TestAssert.True(File.ReadAllLines(files.Single(p => p.EndsWith(".mat")))
+                            .Contains("Diffuse=" + Path.GetFileNameWithoutExtension(file)), "Missing PSK hair diffuse.");
+                    else
+                    {
+                        using var gltf = JsonDocument.Parse(File.ReadAllText(path));
+                        var root = gltf.RootElement;
+                        var index = root.GetProperty("materials")[0].GetProperty("pbrMetallicRoughness")
+                            .GetProperty("baseColorTexture").GetProperty("index").GetInt32();
+                        var image = root.GetProperty("textures")[index].GetProperty("source").GetInt32();
+                        TestAssert.Equal(file, Uri.UnescapeDataString(root.GetProperty("images")[image].GetProperty("uri").GetString()!));
+                    }
+                });
+        }
+    }
+
+    private static void MissingShaderWarning() => InTemporaryDirectory(dir =>
+    {
+        var (mesh, materials) = Fixture();
+        var missing = new ResolvedHeadMaterialSet(materials.Materials.ToDictionary(
+            p => p.Key, p => p.Value with { CompiledPreview = null, CompiledPreviewFailure = "Unavailable" }));
+        var path = Path.Combine(dir, "Head.psk");
+        WritePsk(path);
+        var incomplete = new HashSet<string>();
+        var files = MorphMeshMaterialExporter.Write("Head", mesh, missing, [path], MorphMeshFormat.Psk,
+            incompleteMaterials: incomplete);
+        TestAssert.True(incomplete.SetEquals(["Test.Skin"]), "Warn only for the exported material.");
+        TestAssert.True(File.ReadAllText(files.Single(p => p.EndsWith(".mat"))).Contains("Diffuse="),
+            "A missing shader suppressed the named diffuse map.");
+    });
+
     private static (SkeletalMeshAsset, ResolvedHeadMaterialSet) Fixture()
     {
         var a = new AssetIdentity("fixture.pcc", "Test.Skin", 1, "MaterialInstanceConstant");
@@ -156,10 +220,13 @@ public static class MorphMeshMaterialExporterTests
         return (mesh, new ResolvedHeadMaterialSet(new Dictionary<string, ResolvedHeadMaterial>(StringComparer.OrdinalIgnoreCase) { [MaterialIdentityKey.Create(a)] = Material(a), [MaterialIdentityKey.Create(b)] = Material(b) }));
     }
 
-    private static void WritePsk(string path)
+    private static void WritePsk(string path, int sections = 1)
     {
-        var bytes = new byte[32 + 88]; Encoding.ASCII.GetBytes("MATT0000").CopyTo(bytes, 0);
-        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(24, 4), 88); BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(28, 4), 1); File.WriteAllBytes(path, bytes);
+        var bytes = new byte[32 + 88 * sections];
+        Encoding.ASCII.GetBytes("MATT0000").CopyTo(bytes, 0);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(24, 4), 88);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(28, 4), sections);
+        File.WriteAllBytes(path, bytes);
     }
     private static void InTemporaryDirectory(Action<string> action)
     {

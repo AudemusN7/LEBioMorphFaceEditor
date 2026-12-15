@@ -120,8 +120,8 @@ public static class CustomMeshTests
             TestAssert.Equal(new Vector3(-100, 300, 200), mesh.Positions[1]);
             TestAssert.Equal(new Vector3(100, 300, 400), mesh.Positions[2]);
             TestAssert.Equal(6, mesh.Indices.Length);
-            // The node reflection and glTF-to-game basis reflection cancel.
-            TestAssert.Equal(1, mesh.Indices[1]);
+            TestAssert.True(mesh.Indices.SequenceEqual([0, 2, 1, 3, 5, 4]), "Mirrored node lost native winding.");
+            TestAssert.Near(Vector3.UnitY, mesh.Normals![0], 0.00001f);
             TestAssert.Equal(2, mesh.Sections.Count);
             TestAssert.Equal("Face", mesh.Sections[0].MaterialName);
             TestAssert.Equal("Detail", mesh.Sections[1].MaterialName);
@@ -135,6 +135,10 @@ public static class CustomMeshTests
             TestAssert.Equal(2, preview.Preview.Scene.Meshes.Single().Sections.Count);
             TestAssert.True(preview.Detached.Source.Positions.SequenceEqual(mesh.Positions),
                 "Detached glTF preview did not retain transformed source positions.");
+            WriteGltfFixture(path, mirror: false);
+            var ordinary = new MorphFaceInterchangeService().ReadMesh(path);
+            TestAssert.True(ordinary.Indices.SequenceEqual([0, 1, 2, 3, 4, 5]), "Ordinary glTF lost native winding.");
+            TestAssert.Near(Vector3.UnitY, ordinary.Normals![0], 0.00001f);
         }
         finally { if (File.Exists(path)) File.Delete(path); if (File.Exists(path + ".bin")) File.Delete(path + ".bin"); }
     }
@@ -281,7 +285,7 @@ public static class CustomMeshTests
         finally { if (File.Exists(path)) File.Delete(path); }
     }
 
-    private static void WriteGltfFixture(string path)
+    private static void WriteGltfFixture(string path, bool mirror = true)
     {
         using var stream = new MemoryStream();
         using (var writer = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
@@ -322,7 +326,7 @@ public static class CustomMeshTests
                 new { attributes = new { POSITION = 0, TEXCOORD_0 = 1 }, indices = 2, material = 0 },
                 new { attributes = new { POSITION = 0, TEXCOORD_0 = 1 }, indices = 3, material = 1 }
             } } },
-            nodes = new[] { new { mesh = 0, translation = new[] { 1f, 2f, 3f }, scale = new[] { -2f, 2f, 2f } } },
+            nodes = new[] { new { mesh = 0, translation = new[] { 1f, 2f, 3f }, scale = new[] { mirror ? -2f : 2f, 2f, 2f } } },
             scenes = new[] { new { nodes = new[] { 0 } } },
             scene = 0
         };

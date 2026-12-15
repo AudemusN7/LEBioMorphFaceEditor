@@ -91,8 +91,8 @@ internal sealed partial class MorphFaceMaterialReader(
         ResolvedHeadMaterial Material,
         IReadOnlyDictionary<string, TextureMetadata> Textures,
         IReadOnlyDictionary<string, TextureMetadata> DefaultTextureOverrides,
-        IReadOnlyDictionary<string, CubeMetadata> Cubes,
-        IReadOnlySet<string> Dependencies);
+        IReadOnlyDictionary<string, AssetIdentity> Cubes,
+        HashSet<string> Dependencies);
 
     private readonly record struct ReferenceShaderMapKey(
         MEGame Game,
@@ -505,13 +505,6 @@ internal sealed partial class MorphFaceMaterialReader(
         foreach (var path in dependencies) PackageSourceCache.Verify(packageCache, path);
     }
 
-    private static void AddCubeDependencies(CubeMetadata? cube, HashSet<string> dependencies)
-    {
-        if (cube is null) return;
-        dependencies.Add(Path.GetFullPath(cube.Source.PackagePath));
-        foreach (var face in cube.Faces) dependencies.Add(Path.GetFullPath(face.PackagePath));
-    }
-
     private (MorphFaceMaterialOverrides Overrides, IReadOnlyDictionary<string, ExportEntry?> Textures) ReadOverrides(ExportEntry face)
     {
         var property = face.GetProperty<ObjectProperty>("m_oMaterialOverrides", packageCache);
@@ -755,13 +748,10 @@ internal sealed partial class MorphFaceMaterialReader(
             })
             .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase);
         var isDedicatedAttachmentPreview = definition?.IsAttachmentMaterial == true;
-        var cubeMetadata = new Dictionary<string, CubeMetadata>(StringComparer.OrdinalIgnoreCase);
-        foreach (var (name, texture) in textureValues)
-        {
-            if (texture.ClassName.Equals("TextureCube", StringComparison.OrdinalIgnoreCase) &&
-                ReadCubeMetadata(texture, "material cube parameter") is { } cube)
-                cubeMetadata.Add(name, cube);
-        }
+        // A MIC may retain unused cube parameters. Only the cooked pass that
+        // binds a cube needs its faces, and missing faces are a preview failure.
+        var cubes = textureValues.Where(pair => pair.Value.ClassName.Equals("TextureCube", StringComparison.OrdinalIgnoreCase))
+            .ToDictionary(pair => pair.Key, pair => MorphFacePackageReader.ToIdentity(pair.Value)!, StringComparer.OrdinalIgnoreCase);
         MaterialShaderParameterSupport? support = null;
         try
         {
@@ -852,10 +842,10 @@ internal sealed partial class MorphFaceMaterialReader(
             dependencies.Add(Path.GetFullPath(texture.Source.PackagePath));
         foreach (var texture in defaultTextureOverrides.Values)
             dependencies.Add(Path.GetFullPath(texture.Source.PackagePath));
-        foreach (var cube in cubeMetadata.Values)
-            AddCubeDependencies(cube, dependencies);
+        foreach (var cube in cubes.Values)
+            dependencies.Add(Path.GetFullPath(cube.PackagePath));
         dependencies.Add(Path.GetFullPath(parameterSource.FileRef.FilePath));
-        return new CachedMaterialMetadata(template, textureMetadata, defaultTextureOverrides, cubeMetadata, dependencies);
+        return new CachedMaterialMetadata(template, textureMetadata, defaultTextureOverrides, cubes, dependencies);
     }
 
     private static HeadMaterialBlendMode? ReadNativeBlendMode(ExportEntry master)
@@ -908,20 +898,20 @@ internal sealed partial class MorphFaceMaterialReader(
         return defaults;
     }
 
-    private CubeMetadata? ReadCubeMetadata(ExportEntry cube, string label)
+    private CubeMetadata ReadCubeMetadata(ExportEntry cube, HashSet<string> dependencies)
     {
         string[] faceNames = ["FacePosX", "FaceNegX", "FacePosY", "FaceNegY", "FacePosZ", "FaceNegZ"];
+        dependencies.Add(Path.GetFullPath(cube.FileRef.FilePath));
         var properties = cube.GetProperties(packageCache: packageCache);
         var faces = new List<AssetIdentity>(6);
         foreach (var faceName in faceNames)
         {
             var face = ResolveOptional(
                 properties.GetProp<ObjectProperty>(faceName)?.ResolveToEntry(cube.FileRef),
-                $"{label} '{cube.InstancedFullPath}' {faceName}");
+                $"game shader cube '{cube.InstancedFullPath}' {faceName}");
             if (face is null || !face.IsA("Texture2D"))
-            {
-                return null;
-            }
+                throw new InvalidDataException($"Game shader cube '{cube.InstancedFullPath}' has no usable {faceName}.");
+            dependencies.Add(Path.GetFullPath(face.FileRef.FilePath));
             faces.Add(MorphFacePackageReader.ToIdentity(face)!);
         }
         var identity = MorphFacePackageReader.ToIdentity(cube)!;

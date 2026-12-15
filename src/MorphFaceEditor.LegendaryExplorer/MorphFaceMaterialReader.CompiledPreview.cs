@@ -209,7 +209,7 @@ internal sealed partial class MorphFaceMaterialReader
 
             // The passes share one texture table. Its entry indices are local to the shader owner's package.
             var resolvedTextures = new Dictionary<int, ResolvedShaderTexture>();
-            var resolvedCubes = new Dictionary<int, CubeMetadata>();
+            var resolvedCubes = new Dictionary<ExportEntry, CubeMetadata>(ReferenceEqualityComparer.Instance);
             var textureSources = new Dictionary<CompiledHeadShaderPass, List<CompiledTextureSource>>(ReferenceEqualityComparer.Instance);
             var color = MakePass(vs, ps);
             var depth = depthVs is not null && depthPs is not null &&
@@ -248,7 +248,7 @@ internal sealed partial class MorphFaceMaterialReader
                     constants.LightAttenuation);
                 textureSources.Add(pass,
                     ReadCompiledTextureSources(owner, resource.UniformExpressionTextures, map, constants.PixelMaterial,
-                        metadata.Cubes, resolvedTextures, resolvedCubes));
+                        metadata, resolvedTextures, resolvedCubes));
                 return pass;
             }
         }
@@ -281,8 +281,8 @@ internal sealed partial class MorphFaceMaterialReader
 
     private List<CompiledTextureSource> ReadCompiledTextureSources(
         ExportEntry owner, int[] textureTable, MaterialShaderMap map, FMaterialPixelShaderParameters pixel,
-        IReadOnlyDictionary<string, CubeMetadata> cubes, Dictionary<int, ResolvedShaderTexture> resolvedTextures,
-        Dictionary<int, CubeMetadata> resolvedCubes)
+        CachedMaterialMetadata material, Dictionary<int, ResolvedShaderTexture> resolvedTextures,
+        Dictionary<ExportEntry, CubeMetadata> resolvedCubes)
     {
         if (pixel.SceneTextureParameters.SceneColorTexture.IsBound() ||
             pixel.SceneTextureParameters.SceneDepthTexture.IsBound())
@@ -308,17 +308,13 @@ internal sealed partial class MorphFaceMaterialReader
             if (!binding.Param.IsBound()) continue;
             var expression = map.UniformCubeTextureExpressions[binding.Index];
             var name = (expression as MaterialUniformExpressionTextureParameter)?.ParameterName.Instanced;
-            var metadata = name is not null ? cubes.GetValueOrDefault(name) : null;
-            if (metadata is null)
+            var texture = name is not null && material.Cubes.TryGetValue(name, out var cube)
+                ? ResolveTexture(cube)
+                : referenceResolver.Require(GetTextureEntry(expression), "game shader cube");
+            if (!resolvedCubes.TryGetValue(texture, out var metadata))
             {
-                var entry = GetTextureEntry(expression);
-                if (!resolvedCubes.TryGetValue(entry.UIndex, out metadata))
-                {
-                    var texture = referenceResolver.Require(entry, "game shader cube");
-                    metadata = ReadCubeMetadata(texture, "game shader cube")
-                        ?? throw new InvalidDataException($"Game shader cube '{texture.InstancedFullPath}' is unavailable");
-                    resolvedCubes.Add(entry.UIndex, metadata);
-                }
+                metadata = ReadCubeMetadata(texture, material.Dependencies);
+                resolvedCubes.Add(texture, metadata);
             }
             bindings.Add(new(new(binding.Param.BaseIndex, binding.Param.SamplerIndex, name, null, null), Cube: metadata));
         }

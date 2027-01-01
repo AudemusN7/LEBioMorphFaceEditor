@@ -37,13 +37,12 @@ public partial class SettingsWindow : Window
         UpdateLanguageSelection();
         ThemeSelector.ItemsSource = new[]
         {
-            ThemeChoice(EditorThemeMode.Dark, "loc_Settings_ThemeDark"),
-            ThemeChoice(EditorThemeMode.Light, "loc_Settings_ThemeLight"),
             ThemeChoice(EditorThemeMode.MassEffect, "loc_Settings_ThemeMassEffect"),
             ThemeChoice(EditorThemeMode.Cerberus, "loc_Settings_ThemeCerberus"),
             ThemeChoice(EditorThemeMode.Alliance, "loc_Settings_ThemeAlliance"),
-            ThemeChoice(EditorThemeMode.System, "loc_Settings_ThemeSystem"),
-            ThemeChoice(EditorThemeMode.GameAdaptive, "loc_Settings_ThemeGameAdaptive")
+            ThemeChoice(EditorThemeMode.GameAdaptive, "loc_Settings_ThemeGameAdaptive"),
+            ThemeChoice(EditorThemeMode.Dark, "loc_Settings_ThemeDark"),
+            ThemeChoice(EditorThemeMode.Light, "loc_Settings_ThemeLight")
         };
         _themes = themes;
         ThemeSelector.IsEnabled = themes is not null;
@@ -97,11 +96,13 @@ public partial class SettingsWindow : Window
     {
         if (_themes is null) return;
         _updatingTheme = true;
+        // Old System preferences display the current Windows palette until a preset is chosen.
+        var selected = _themes.Mode == EditorThemeMode.System ? _themes.EffectiveMode : _themes.Mode;
         foreach (ComboBoxItem item in ThemeSelector.Items)
         {
             var mode = (EditorThemeMode)item.Tag;
             var label = _themeLabels[mode];
-            if (_themes.IsCustom(mode))
+            if (_themes.IsCustom(mode == selected ? _themes.Mode : mode))
                 label = mode == EditorThemeMode.MassEffect
                     ? Loc.Text("loc_Settings_ThemeMassEffectCustom")
                     : Loc.Format("loc_Settings_ThemeCustom", label);
@@ -110,7 +111,7 @@ public partial class SettingsWindow : Window
             if (item.IsSelected) ThemeSelector.SelectedIndex = -1;
             item.Content = label;
         }
-        ThemeSelector.SelectedValue = _themes.Mode;
+        ThemeSelector.SelectedValue = selected;
         MassEffectFontsCheckBox.IsChecked = _themes.UseMassEffectFonts;
         _updatingTheme = false;
     }

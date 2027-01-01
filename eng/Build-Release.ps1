@@ -25,65 +25,66 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Pinned dependency verification failed.' }
     & "$PSScriptRoot/Assert-NativeRelease.ps1" lib/LegendaryExplorerCore/TexConverter.dll
     & "$PSScriptRoot/Assert-NativeRelease.ps1" lib/LegendaryExplorerCore/CompressionWrappers.dll
-    # PlatformTarget is x64 in Directory.Build.props. Keep restore aligned with the committed RID-free lock files.
-    dotnet publish src/MorphFaceEditor/MorphFaceEditor.csproj -c Release --self-contained false -p:RestoreLockedMode=true --disable-build-servers -m:1 -o $publish "-p:SourceRevisionId=$commit"
+    # Inspect the SDK's actual bundle inputs. The publish directory only contains the finished EXE.
+    $inputsPath = Join-Path $release 'verification/bundle-inputs.json'
+    [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($inputsPath))
+    dotnet publish src/MorphFaceEditor/MorphFaceEditor.csproj -c Release --self-contained false -p:RestoreLockedMode=true `
+        --disable-build-servers -m:1 -o $publish "-p:SourceRevisionId=$commit" `
+        -getItem:FilesToBundle "-getResultOutputFile:$inputsPath"
     if ($LASTEXITCODE -ne 0) { throw 'Release publish failed.' }
 
-    foreach ($file in Get-ChildItem -LiteralPath $publish -Filter 'MorphFaceEditor*.dll' -File) {
-        $metadata = [Diagnostics.FileVersionInfo]::GetVersionInfo($file.FullName)
+    $editorAssemblies = @('MorphFaceEditor.dll','MorphFaceEditor.Core.dll','MorphFaceEditor.LegendaryExplorer.dll',
+                          'MorphFaceEditor.Localisation.dll','MorphFaceEditor.Rendering.dll')
+    $hostFiles = @('MorphFaceEditor.exe','MorphFaceEditor.deps.json','MorphFaceEditor.runtimeconfig.json')
+    $pinnedLibraries = @('LegendaryExplorerCore.dll','CompressionWrappers.dll','TexConverter.dll')
+    $inputsByName = @{}
+    foreach ($item in (Get-Content -Raw -LiteralPath $inputsPath | ConvertFrom-Json).Items.FilesToBundle) {
+        $name = $item.RelativePath
+        if ($name -notin $hostFiles -and $name -notin $editorAssemblies -and
+            ($name -notmatch '^[^\\/]+\.dll$' -or $name -like 'MorphFaceEditor.*' -or
+             $name -in @('ISACTTools.dll','System.IO.Hashing.dll','oo2core_8_win64.dll'))) {
+            throw "Unexpected release bundle input: $name"
+        }
+        $inputsByName.Add($name, $item.FullPath)
+    }
+    foreach ($name in $hostFiles + $editorAssemblies + $pinnedLibraries) {
+        if (!$inputsByName.ContainsKey($name)) { throw "Missing release bundle input: $name" }
+    }
+    $executable = Join-Path $publish 'MorphFaceEditor.exe'
+    foreach ($path in @($executable) + $inputsByName[$editorAssemblies]) {
+        $metadata = [Diagnostics.FileVersionInfo]::GetVersionInfo($path)
         if ($metadata.FileVersion -ne $version -or $metadata.ProductVersion -ne "$version+$commit") {
-            throw "Incorrect version/source metadata in $($file.Name)."
+            throw "Incorrect version/source metadata in $path."
         }
     }
     # This assembly ships reference metadata. Check inside it before archiving:
     # an embedded private fixture has no loose file for the extension check to see.
     $allowedResources = @('MorphFaceEditor.CrossGameAssetReconciliation.json',
         'MorphFaceEditor.MaterialDependencyOracle.json', 'MorphFaceEditor.StockMaterialMetadata.json')
-    $library = Join-Path $publish 'MorphFaceEditor.LegendaryExplorer.dll'
+    $library = $inputsByName['MorphFaceEditor.LegendaryExplorer.dll']
     $resources = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($library)).GetManifestResourceNames()
     $unexpectedResources = @($resources | Where-Object { $_ -cnotin $allowedResources })
     if ($unexpectedResources.Count) { throw "Unexpected LegendaryExplorer resource: $($unexpectedResources -join ', ')" }
-    foreach ($name in @('LegendaryExplorerCore.dll','CompressionWrappers.dll','TexConverter.dll')) {
-        if ((Get-FileHash -LiteralPath (Join-Path $publish $name)).Hash -ne
+    foreach ($name in $pinnedLibraries) {
+        if ((Get-FileHash -LiteralPath $inputsByName[$name]).Hash -ne
             (Get-FileHash -LiteralPath (Join-Path $repo "lib/LegendaryExplorerCore/$name")).Hash) {
             throw "Published $name does not match the pinned dependency."
         }
     }
-    & "$PSScriptRoot/Assert-NativeRelease.ps1" (Join-Path $publish 'MorphFaceEditor.exe')
-    $runtime = Get-Content -Raw (Join-Path $publish 'MorphFaceEditor.runtimeconfig.json') | ConvertFrom-Json
-    if ($runtime.runtimeOptions.frameworks.name -notcontains 'Microsoft.WindowsDesktop.App') { throw 'Missing Desktop Runtime requirement.' }
-    Copy-Item -LiteralPath README.md -Destination $publish
-    Copy-Item -LiteralPath documentation -Destination $publish -Recurse
-    $files = @(Get-ChildItem -LiteralPath $publish -Recurse -File)
-    $unexpected = @($files | Where-Object {
-        $_.Extension -in @('.pdb','.pcc','.ron','.br','.7z','.zip','.ps1') -or
-        $_.Name -in @('ISACTTools.dll','System.IO.Hashing.dll','sixlabors.lic') -or
-        $_.Name -match '^MorphFaceEditor\.(Tests|QA|Localiser|DataCompiler|ShaderCompiler)\.'
-    })
-    if ($unexpected.Count) { throw "Unexpected release files: $($unexpected.Name -join ', ')" }
+    & "$PSScriptRoot/Assert-NativeRelease.ps1" $executable
+    $runtime = Get-Content -Raw -LiteralPath $inputsByName['MorphFaceEditor.runtimeconfig.json'] | ConvertFrom-Json
+    $desktop = $runtime.runtimeOptions.frameworks | Where-Object name -eq 'Microsoft.WindowsDesktop.App'
+    if ($desktop.version -notlike '10.*') { throw 'Missing .NET 10 Desktop Runtime requirement.' }
     $archiveName = "MorphFaceEditor-v$tag-win-x64.zip"
     $archivePath = Join-Path $release $archiveName
-    [IO.Compression.ZipFile]::CreateFromDirectory($publish, $archivePath)
-    $archive = [IO.Compression.ZipFile]::OpenRead($archivePath)
-    try {
-        if ($archive.Entries.Count -ne $files.Count) { throw 'Archive file count mismatch.' }
-        foreach ($file in $files) {
-            $relative = [IO.Path]::GetRelativePath($publish, $file.FullName).Replace('\','/')
-            $entry = $archive.GetEntry($relative)
-            if ($null -eq $entry -or $entry.Length -ne $file.Length) { throw "Archive entry mismatch: $relative" }
-            $stream = $entry.Open()
-            try { $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($stream)) }
-            finally { $stream.Dispose() }
-            if ($hash -ne (Get-FileHash -LiteralPath $file.FullName).Hash) { throw "Archive checksum mismatch: $relative" }
-        }
-    } finally { $archive.Dispose() }
+    & "$PSScriptRoot/New-ReleaseArchive.ps1" -PublishDirectory $publish -ArchivePath $archivePath
     $hash = (Get-FileHash -LiteralPath $archivePath).Hash.ToLowerInvariant()
     [IO.File]::WriteAllText((Join-Path $release 'SHA256SUMS.txt'), "$hash  $archiveName`n")
     $notes = (git log -1 --format=%B) -join "`n"
     [IO.File]::WriteAllText((Join-Path $release 'release-notes.md'), $notes.TrimEnd() + "`n")
     [ordered]@{
         version=$version; tag=$tag; channel=$Channel; commit=$commit; dirty=$dirty
-        archive=$archiveName; archiveSha256=$hash; fileCount=$files.Count
+        archive=$archiveName; archiveSha256=$hash; fileCount=1
         requiredRuntime='.NET 10 Desktop Runtime (x64)'; selfContained=$false
     } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $release 'release-manifest.json') -Encoding utf8NoBOM
     Write-Host "Verified release package: $archivePath"

@@ -7,7 +7,10 @@ $previousTestState = Get-Variable MfeReleaseTestState -Scope Global -ValueOnly -
 $global:MfeReleaseTestState = @{ Release=$null; Latest=@{tag_name='v1.1.0.0'}; Calls=[Collections.Generic.List[string]]::new(); Branch="dev"; PushCount=0; ReleaseReadError=$null }
 $commit = 'a' * 40
 $archive = Join-Path $temporary 'MFE.zip'
-[IO.File]::WriteAllText($archive,'test archive')
+$publish = Join-Path $temporary 'publish'
+[void][IO.Directory]::CreateDirectory($publish)
+[IO.File]::WriteAllText((Join-Path $publish 'MorphFaceEditor.exe'),'test executable')
+& "$PSScriptRoot/New-ReleaseArchive.ps1" -PublishDirectory $publish -ArchivePath $archive
 $manifest = @{ version='1.1.0.1'; tag='1.1.0.1'; channel='Stable'; commit=$commit; dirty=$false; archive='MFE.zip'; archiveSha256=(Get-FileHash $archive).Hash }
 $manifestPath = Join-Path $temporary 'release-manifest.json'
 function Save-Manifest { $manifest | ConvertTo-Json | Set-Content -LiteralPath $manifestPath }
@@ -67,6 +70,22 @@ function Expect-Failure([scriptblock]$Action,[string]$Message) {
 $savedOutput = $env:GITHUB_OUTPUT
 $env:GITHUB_OUTPUT = Join-Path $temporary 'outputs.txt'
 try {
+    $zip = [IO.Compression.ZipFile]::OpenRead($archive)
+    try {
+        Assert ($zip.Entries.Count -eq 1 -and $zip.Entries[0].FullName -ceq 'MorphFaceEditor.exe') 'Expected one EXE at the ZIP root.'
+    } finally { $zip.Dispose() }
+    foreach ($extra in @('TexConverter.dll','MorphFaceEditor.runtimeconfig.json','README.md','documentation/guide.md')) {
+        $badPublish = Join-Path $temporary ([guid]::NewGuid().ToString('N'))
+        $path = Join-Path $badPublish $extra
+        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($path))
+        [IO.File]::WriteAllText((Join-Path $badPublish 'MorphFaceEditor.exe'),'test executable')
+        [IO.File]::WriteAllText($path,'unexpected file')
+        Expect-Failure {
+            & "$PSScriptRoot/New-ReleaseArchive.ps1" -PublishDirectory $badPublish -ArchivePath "$badPublish.zip"
+        } '*must contain only MorphFaceEditor.exe*'
+    }
+    Write-Host 'PASS single-EXE ZIP and rejection of loose libraries, runtime configuration and guides.'
+
     $manifest.tag = "v$($manifest.version)"
     Save-Manifest
     Expect-Failure { Run-Stage Prepare } '*Release tag does not match*'

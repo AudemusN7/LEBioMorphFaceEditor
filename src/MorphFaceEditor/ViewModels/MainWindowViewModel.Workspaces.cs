@@ -113,6 +113,8 @@ public sealed partial class MainWindowViewModel
             isTextureRegistryPending: true,
             headImportHistory: workspace.Career,
             ignoresAuthoredGeometry: result.Profile.IgnoresAuthoredGeometry,
+            hideMorphControls: result.EditingSession.GeometryMode == MorphFaceGeometryMode.FixedBake &&
+                workspace.PlayerMeshFacePaths.Contains(selected.InstancedPath),
             playerRandomisationGame: workspace.Kind == EditorWorkspaceKind.Player ? result.Profile.Game : null);
         try
         {

@@ -6,6 +6,15 @@
     <AssemblyName>MorphFaceEditor</AssemblyName>
     <RootNamespace>MorphFaceEditor</RootNamespace>
     <ApplicationIcon>Assets\MFEIcon\icon.ico</ApplicationIcon>
+    <!-- Restore the same win-x64 graph in all configurations without changing local build paths. -->
+    <PublishRuntimeIdentifier>win-x64</PublishRuntimeIdentifier>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <PublishSingleFile>true</PublishSingleFile>
+    <PublishSelfContained>false</PublishSelfContained>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <!-- The implicit ILLink analyzer version changes with the SDK patch and breaks locked restores. -->
+    <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
   </PropertyGroup>
   <!-- Temporary palette tooling is absent from Release assemblies and resources. -->
   <ItemGroup Condition="'$(Configuration)' != 'Debug'">

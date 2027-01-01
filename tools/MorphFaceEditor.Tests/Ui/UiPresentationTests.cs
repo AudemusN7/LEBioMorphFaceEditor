@@ -334,7 +334,9 @@ internal static class UiPresentationTests
             {
                 var selector = (ComboBox)settings.FindName("ThemeSelector");
                 TestAssert.Equal(ThemeMode.MassEffect, (ThemeMode)selector.SelectedValue);
-                TestAssert.Equal(ThemeMode.GameAdaptive, (ThemeMode)selector.Items.Cast<ComboBoxItem>().Last().Tag);
+                var choices = selector.Items.Cast<ComboBoxItem>().Select(item => (ThemeMode)item.Tag);
+                TestAssert.True(choices.SequenceEqual([ThemeMode.MassEffect, ThemeMode.Cerberus, ThemeMode.Alliance,
+                    ThemeMode.GameAdaptive, ThemeMode.Dark, ThemeMode.Light]), "Unexpected Settings theme order.");
                 Color Colour(string key) => ((SolidColorBrush)window.FindResource(key)).Color;
                 // Existing controls retain these brush instances across live changes.
                 var sliderAccent = (SolidColorBrush)palette["Accent"];

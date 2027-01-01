@@ -627,6 +627,7 @@ public sealed partial class MainWindowViewModel
             var target = replacement ?? _workspace!;
             target.GeometryModes[importedFacePath] = isPlayerHead
                 ? MorphFaceGeometryMode.RelativeBake : MorphFaceGeometryMode.FixedBake;
+            if (meshRecognition is not null) target.PlayerMeshFacePaths.Add(importedFacePath);
             if (career is { HasHeadMorph: false }) target.MarkChanged(importedFacePath);
             if (newPlayerMode) target.ImportedFile = null;
             else if (career is null)

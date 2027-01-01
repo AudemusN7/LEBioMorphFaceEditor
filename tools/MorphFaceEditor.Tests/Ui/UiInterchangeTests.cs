@@ -20,6 +20,7 @@ internal static class UiInterchangeTests
     internal static IReadOnlyList<TestCase> All { get; } =
     [
         new("compatible RONs use the chosen game and reuse the open workspace", CompatibleRonRouting),
+        new("fixed-bake Player mesh hides shape sliders but keeps bones and materials", PlayerMeshControls),
         new("full RON import preserves existing history and lower-LOD sculpt data", MatchingFullRonKeepsHistory),
         new("RON capture protects against source replacement during destination choice", RonDropUsesCapturedFile),
         new("nonfinite RON export preserves its destination and source", RonExportRejectsNonFiniteFields),
@@ -27,6 +28,58 @@ internal static class UiInterchangeTests
         new("Custom mesh hair controls follow the selected hair without a head material", CustomMeshHairControls),
         new("PSK imports automatically reduce excess bone influences", PskAutomaticallyReducesInfluences)
     ];
+
+    private static void PlayerMeshControls() => RunWithDispatcher(async () =>
+    {
+        const MorphFaceGame game = MorphFaceGame.LE1;
+        const StandalonePlayerSex sex = StandalonePlayerSex.Female;
+        var directory = Directory.CreateTempSubdirectory("MFE-PlayerMesh-");
+        try
+        {
+            var export = await new MorphFaceInterchangeService().ExportMeshAsync(
+                StandalonePlayerMorphImportService.ResolveInstalledSeed(game),
+                StandalonePlayerMorphImportService.ResolvePlayerTemplate(game, sex),
+                directory.FullName, MorphMeshFormat.Gltf);
+            var mesh = export.ProducedFiles.First(path => Path.GetExtension(path) == ".gltf");
+            using var reader = new MorphFacePackageReader();
+            var dialogs = new StubEditorDialogs { StandaloneGameChoiceResult = game, StandaloneNameChoiceResult = "BakedHead" };
+            using var shell = CreateMainWindowViewModel(reader, dialogs);
+            await shell.OpenDroppedFileAsync(mesh);
+            TestAssert.True(!shell.HasError && !shell.IsDetachedMeshWorkspace && shell.Editor is { CanEditMorphFeatures: false },
+                shell.ErrorMessage ?? "The glTF did not open as a fixed-bake Player head.");
+            var meshFace = shell.LoadedFacePath;
+            TestAssert.True(!shell.Editor!.HasMorphControls, "The imported head showed disabled shape sliders.");
+
+            var ron = Path.Combine(directory.FullName, "Editable.ron");
+            TseHeadMorphRon.Write(ron, new MorphFacePackageContextService().CapturePlayerDefaultHead(game, sex),
+                new(RonExportProducer.MFE, game, "HMF", true));
+            dialogs.StandaloneNameChoiceResult = "EditableHead";
+            await shell.OpenDroppedFileAsync(ron);
+            TestAssert.True(!shell.HasError && shell.Faces.Count == 2 && shell.Editor!.Features.Any(f => f.IsEditable),
+                shell.ErrorMessage ?? "The sibling RON lost its editable shape sliders.");
+            shell.SelectedFace = shell.Faces.Single(face => face.InstancedPath == meshFace);
+            await ((AsyncRelayCommand)shell.LoadSelectedFaceCommand).ExecuteAsync();
+            var editor = shell.Editor!;
+            TestAssert.True(!shell.HasError && shell.LoadedFacePath == meshFace && !editor.HasMorphControls &&
+                editor.Categories.SelectMany(c => c.SliderGroups).All(g => g.MorphFeatures.Count == 0),
+                shell.ErrorMessage ?? "Reloading the mesh restored disabled shape sliders.");
+            TestAssert.True(editor.CanEditBones, "The imported head lost bone editing.");
+            var before = editor.CreateDraft();
+            editor.Bones.First(b => b.IsAvailable).Value += 0.01f;
+            var scalar = editor.Categories.SelectMany(c => c.SliderGroups).SelectMany(g => g.Scalars).First();
+            scalar.Value += 0.125f;
+            var after = editor.CreateDraft();
+            TestAssert.True(!before.FinalSkeleton.SequenceEqual(after.FinalSkeleton) &&
+                !before.MaterialOverrides.Scalars.SequenceEqual(after.MaterialOverrides.Scalars) &&
+                before.BakedLods[0].SequenceEqual(after.BakedLods[0]) && after.MorphFeatures.Count == 0,
+                "Bone and material edits should leave the imported sculpt intact.");
+        }
+        catch (FileNotFoundException ex) when (string.Equals(Path.GetFileName(ex.FileName), "umodel.exe", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new TestSkippedException("Legendary Explorer's UModel is required to export the Player glTF fixture.");
+        }
+        finally { directory.Delete(recursive: true); }
+    });
 
     private static void CompatibleRonRouting() => RunWithDispatcher(async () =>
     {

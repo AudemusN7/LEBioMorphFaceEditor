@@ -1,3 +1,4 @@
+using MorphFaceEditor.Controls;
 using System.Numerics;
 using System.Windows;
 using MorphFaceEditor.Views;
@@ -20,7 +21,7 @@ public sealed class WpfHdrColorDialogService : IHdrColorDialogService
         var window = new HdrColorPickerWindow(title, value, allowHdr: false,
             extendedSliders: ExtendedSliders, resetColor: themeDefault) { Owner = Application.Current.MainWindow };
         window.ValueChanged += (_, _) => livePreview(window.Value);
-        return window.ShowDialog() == true ? new(window.Value, window.UsesResetColour) : null;
+        return window.ShowFromButton() == true ? new(window.Value, window.UsesResetColour) : null;
     }
 
     private Vector4? EditWindow(
@@ -35,6 +36,6 @@ public sealed class WpfHdrColorDialogService : IHdrColorDialogService
             Owner = Application.Current.MainWindow
         };
         window.ValueChanged += (_, _) => livePreview(window.Value);
-        return window.ShowDialog() == true ? window.Value : null;
+        return window.ShowFromButton() == true ? window.Value : null;
     }
 }

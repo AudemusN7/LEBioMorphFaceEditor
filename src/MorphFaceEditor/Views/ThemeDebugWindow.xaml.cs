@@ -1,3 +1,4 @@
+using MorphFaceEditor.Controls;
 using System.Numerics;
 using System.Windows;
 using System.Windows.Controls;
@@ -85,7 +86,7 @@ public partial class ThemeDebugWindow : Window
         picker.ValueChanged += Preview;
         _picker = picker;
         var accepted = false;
-        try { accepted = picker.ShowDialog() == true; }
+        try { accepted = picker.ShowFromButton(sender) == true; }
         finally
         {
             picker.ValueChanged -= Preview;

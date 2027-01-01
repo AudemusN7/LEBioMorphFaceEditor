@@ -10,7 +10,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\MorphFaceEditor.Localisation\MorphFaceEditor.Localisation.csproj" />
     <InternalsVisibleTo Include="MorphFaceEditor.Tests" />
-    <Page Include="..\..\src\MorphFaceEditor\Themes\DarkColours.xaml" Link="Themes\DarkColours.xaml" />
+    <Compile Include="..\..\src\MorphFaceEditor\Controls\ChamferedBorder.cs" Link="Controls\ChamferedBorder.cs" />
+    <Compile Include="..\..\src\MorphFaceEditor\Controls\DialogButton.cs" Link="Controls\DialogButton.cs" />
+    <Page Include="..\..\src\MorphFaceEditor\Themes\MassEffectColours.xaml" Link="Themes\MassEffectColours.xaml" />
     <Page Include="..\..\src\MorphFaceEditor\Themes\EditorTheme.xaml" Link="Themes\EditorTheme.xaml" />
   </ItemGroup>
 </Project>

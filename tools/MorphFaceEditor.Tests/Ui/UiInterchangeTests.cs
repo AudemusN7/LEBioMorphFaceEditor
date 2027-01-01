@@ -24,6 +24,7 @@ internal static class UiInterchangeTests
         new("RON capture protects against source replacement during destination choice", RonDropUsesCapturedFile),
         new("nonfinite RON export preserves its destination and source", RonExportRejectsNonFiniteFields),
         new("Custom material RON preserves slot assignments and ignores unsupported values", CustomMeshMaterialRonIgnoresSlots),
+        new("Custom mesh hair controls follow the selected hair without a head material", CustomMeshHairControls),
         new("PSK imports automatically reduce excess bone influences", PskAutomaticallyReducesInfluences)
     ];
 
@@ -224,6 +225,72 @@ internal static class UiInterchangeTests
         finally { Directory.Delete(root, recursive: true); }
     });
 
+    private static void WriteCustomMesh(string meshPath) =>
+        new PSK
+        {
+            Points = [new(0, 0, 0), new(1, 0, 0), new(0, 1, 0)],
+            Wedges = [new() { PointIndex = 0 }, new() { PointIndex = 1, U = 1 }, new() { PointIndex = 2, V = 1 }],
+            Faces = [new() { WedgeIdx0 = 0, WedgeIdx1 = 1, WedgeIdx2 = 2, MatIndex = 1 },
+                new() { WedgeIdx0 = 0, WedgeIdx1 = 1, WedgeIdx2 = 2, MatIndex = 3 }],
+            Materials = [new() { Name = "Unused" }, new() { Name = "Head A" }, new() { Name = "Unused" }, new() { Name = "Head B" }],
+            Bones = [], Weights = [], VertexNormals = []
+        }.ToFile(meshPath);
+
+    private static void CustomMeshHairControls() => RunWithDispatcher(async () =>
+    {
+        if (!InstalledGameAssetResolver.GetOfficialPackages(MorphFaceGame.LE1)
+                .TryGetValue("BIOG_HMM_HIR_PRO_R.pcc", out var package))
+            throw new TestSkippedException("Missing LE1 short hair package.");
+        var directory = Directory.CreateTempSubdirectory("MFE-CustomHair-");
+        try
+        {
+            var path = Path.Combine(directory.FullName, "Head.psk");
+            WriteCustomMesh(path);
+            using var reader = new MorphFacePackageReader();
+            var evidence = reader.LoadDetachedAttachment(package, "Short02.HMM_HIR_PROShort02_MDL");
+            var dialogs = new StubEditorDialogs { StandaloneGameChoiceResult = MorphFaceGame.LE1, StandaloneNameChoiceResult = "Custom" };
+            using var shell = CreateMainWindowViewModel(reader, dialogs, customMaterials: new HairCatalogue(evidence.Mesh.Source));
+            await shell.OpenDroppedFileAsync(path);
+            var editor = shell.Editor ?? throw new Exception(shell.ErrorMessage ?? "Custom mesh did not open.");
+            // Registry refresh cancels pending hover loads. Let the empty test registry finish first.
+            for (var i = 0; i < 500 && !editor.IsMeshDatabaseUnavailable; i++) await Task.Delay(10);
+            var hair = editor.HairMesh.Options.Single(option => option.Identity == evidence.Mesh.Source);
+            bool HasHair() => editor.Categories.Any(category => category.Key == "hair");
+            TestAssert.True(!HasHair(), "An empty mesh already has hair controls.");
+            var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var expectHair = true;
+            shell.PreviewSceneReady += (scene, _) =>
+            {
+                if (scene.Meshes.Any(mesh => mesh.IsAttachment) == expectHair)
+                    ready.TrySetResult();
+            };
+            editor.HairMesh.Preview(hair);
+            await ready.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            TestAssert.True(!HasHair(), "Hover published hair controls before selection.");
+            ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            editor.HairMesh.Commit(hair);
+            await ready.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            TestAssert.True(HasHair(), "Selecting hair without an assigned material did not expose Hair.");
+            const string parameter = "HED_Hair_Colour_Vector";
+            var colour = editor.Material.Vectors.Single(value =>
+                MaterialParameterControlKey.ParameterName(value.Name) == parameter);
+            var tint = new Vector4(.7f, .1f, .3f, 1);
+            Vector4? preview = null;
+            shell.PreviewMaterialReady += update =>
+                preview = update.Materials.Values.FirstOrDefault(m => m.Vectors.ContainsKey(parameter))?.Vectors[parameter];
+            await editor.MergeMaterialDataAsync(new([], [new(colour.Name, tint)], []));
+            TestAssert.Equal(tint, colour.Value);
+            TestAssert.Equal<Vector4?>(tint, preview);
+            TestAssert.Equal(0, editor.CustomMaterials!.Assignments.Count);
+            expectHair = false;
+            ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            editor.HairMesh.Commit(editor.HairMesh.Options.First(option => option.Identity is null));
+            await ready.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            TestAssert.True(!HasHair(), "Removing the last hair material left stale controls.");
+        }
+        finally { directory.Delete(recursive: true); }
+    });
+
     private static void CustomMeshMaterialRonIgnoresSlots() => RunWithDispatcher(async () =>
     {
         var directory = Path.Combine(Path.GetTempPath(), $"MFE-CustomMaterialDrop-{Guid.NewGuid():N}");
@@ -232,15 +299,7 @@ internal static class UiInterchangeTests
         {
             var meshPath = Path.Combine(directory, "Custom.psk");
             var ronPath = Path.Combine(directory, "Parameters.ron");
-            new PSK
-            {
-                Points = [new(0, 0, 0), new(1, 0, 0), new(0, 1, 0)],
-                Wedges = [new() { PointIndex = 0 }, new() { PointIndex = 1, U = 1 }, new() { PointIndex = 2, V = 1 }],
-                Faces = [new() { WedgeIdx0 = 0, WedgeIdx1 = 1, WedgeIdx2 = 2, MatIndex = 1 },
-                    new() { WedgeIdx0 = 0, WedgeIdx1 = 1, WedgeIdx2 = 2, MatIndex = 3 }],
-                Materials = [new() { Name = "Unused" }, new() { Name = "Head A" }, new() { Name = "Unused" }, new() { Name = "Head B" }],
-                Bones = [], Weights = [], VertexNormals = []
-            }.ToFile(meshPath);
+            WriteCustomMesh(meshPath);
             var sourceBytes = File.ReadAllBytes(meshPath);
             var template = MaterialTestFixtures.CreateSession().Materials.Materials.Values.First();
             var option = new CustomMaterialAssignmentOption("human-test", "Human", "human", "head", HeadMaterialFamily.Skin, template)
@@ -348,6 +407,11 @@ internal static class UiInterchangeTests
         }
         finally { Directory.Delete(directory, recursive: true); }
     });
+
+    private sealed class HairCatalogue(AssetIdentity hair) : ICustomMaterialTemplateCatalog
+    {
+        public CustomMaterialTemplateCatalogResult Load(MorphFaceGame game) => new([], [], [hair]);
+    }
 
     private sealed class MaterialDropCatalogue(CustomMaterialAssignmentOption option) : ICustomMaterialTemplateCatalog
     {

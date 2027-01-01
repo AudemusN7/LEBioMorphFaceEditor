@@ -30,6 +30,17 @@ public sealed class BoneAxisEditorViewModel : ObservableObject, IContinuousEditV
     public float Minimum => _extendedSliders ? -RangeExtent : _minimum;
     public float Maximum => _extendedSliders ? RangeExtent : _maximum;
     private float RangeExtent => Math.Max(Math.Abs(_minimum), Math.Abs(_maximum));
+    // A numeric edit can extend the editable bounds. Keep the depth scale anchored
+    // to the loaded pose so that the same point on the bar always means the same X.
+    internal (float Minimum, float Maximum) DisplayRange
+    {
+        get
+        {
+            if (!_extendedSliders) return (_baselineMinimum, _baselineMaximum);
+            var extent = Math.Max(Math.Abs(_baselineMinimum), Math.Abs(_baselineMaximum));
+            return (-extent, extent);
+        }
+    }
     public float Step => 0.01f;
     public bool IsAvailable
     {

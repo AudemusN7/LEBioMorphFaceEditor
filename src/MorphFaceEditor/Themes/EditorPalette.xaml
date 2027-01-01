@@ -3,10 +3,22 @@
                     xmlns:theme="clr-namespace:MorphFaceEditor.Infrastructure">
     <!-- Canonical colours are shared; semantic brushes retain their separate roles. -->
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="DarkColours.xaml" />
+        <ResourceDictionary Source="MassEffectColours.xaml" />
+        <ResourceDictionary Source="DialogWindow.xaml" />
+        <!-- ThemeManager can override these defaults without changing body text. -->
+        <ResourceDictionary>
+            <FontFamily x:Key="ControlFont">/MorphFaceEditor;component/Assets/Fonts/#Domyouji, Segoe UI</FontFamily>
+            <FontFamily x:Key="HeadingFont">/MorphFaceEditor;component/Assets/Fonts/#Biomass_jpn, Segoe UI</FontFamily>
+        </ResourceDictionary>
     </ResourceDictionary.MergedDictionaries>
+
     <theme:ThemeColour x:Key="Palette.Window" Value="{StaticResource Default.Window}" />
     <theme:ThemeColour x:Key="Palette.Panel" Value="{StaticResource Default.Panel}" />
+    <theme:ThemeColour x:Key="Palette.NavigationTop" Value="{StaticResource Default.NavigationTop}" />
+    <theme:ThemeColour x:Key="Palette.NavigationButton" Value="{StaticResource Default.NavigationButton}" />
+    <theme:ThemeColour x:Key="Palette.OpenBackground" Value="{StaticResource Default.OpenBackground}" />
+    <theme:ThemeColour x:Key="Palette.OpenText" Value="{StaticResource Default.OpenText}" />
+    <theme:ThemeColour x:Key="Palette.Highlight" Value="{StaticResource Default.Highlight}" />
     <theme:ThemeColour x:Key="Palette.Raised" Value="{StaticResource Default.Raised}" />
     <theme:ThemeColour x:Key="Palette.Hover" Value="{StaticResource Default.Hover}" />
     <theme:ThemeColour x:Key="Palette.Pressed" Value="{StaticResource Default.Pressed}" />
@@ -16,6 +28,8 @@
     <theme:ThemeColour x:Key="Palette.Accent" Value="{StaticResource Default.Accent}" />
     <theme:ThemeColour x:Key="Palette.Border" Value="{StaticResource Default.Border}" />
     <theme:ThemeColour x:Key="Palette.SelectedRow" Value="{StaticResource Default.SelectedRow}" />
+    <theme:ThemeColour x:Key="Palette.FaceHighlight" Value="{StaticResource Default.FaceHighlight}" />
+    <theme:ThemeColour x:Key="Palette.FaceMarker" Value="{StaticResource Default.FaceMarker}" />
     <theme:ThemeColour x:Key="Palette.Ready" Value="{StaticResource Default.Ready}" />
     <theme:ThemeColour x:Key="Palette.Pending" Value="{StaticResource Default.Pending}" />
     <theme:ThemeColour x:Key="Palette.Failed" Value="{StaticResource Default.Failed}" />
@@ -32,6 +46,42 @@
     <theme:ThemeColour x:Key="Palette.Tag.ALN" Value="{StaticResource Default.Tag.ALN}" />
     <theme:ThemeColour x:Key="Palette.Tag.CUSTOM" Value="{StaticResource Default.Tag.CUSTOM}" />
     <theme:ThemeColour x:Key="Palette.Tag.MESH" Value="{StaticResource Default.Tag.MESH}" />
+
+    <!-- Start at the native caption colour and finish at the solid side panes. -->
+    <LinearGradientBrush x:Key="Dark.NavigationBackground" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Offset="0" Color="{Binding Value, Source={StaticResource Palette.NavigationTop}}" />
+        <GradientStop Offset="1" Color="{Binding Value, Source={StaticResource Palette.Panel}}" />
+    </LinearGradientBrush>
+    <!-- Continue the caption into the dialog at a fixed depth, independent of window size. -->
+    <LinearGradientBrush x:Key="Dark.DialogBody" MappingMode="Absolute" StartPoint="0,0" EndPoint="0,64">
+        <GradientStop Offset="0" Color="{Binding Value, Source={StaticResource Palette.Panel}}" />
+        <GradientStop Offset="1" Color="{Binding Value, Source={StaticResource Palette.Window}}" />
+    </LinearGradientBrush>
+    <!-- Keep the original navy logo backing independent of the live palette. -->
+    <SolidColorBrush x:Key="Light.LogoBacking" Color="{StaticResource Default.Window}" />
+    <LinearGradientBrush x:Key="Dark.ActiveTab" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Offset="0" Color="{Binding Value, Source={StaticResource Palette.Pressed}}" />
+        <GradientStop Offset="1" Color="{Binding Value, Source={StaticResource Palette.Raised}}" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="Dark.ParagonRail" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#145584" Offset="0" />
+        <GradientStop Color="#65D6FF" Offset=".48" />
+        <GradientStop Color="#1974AA" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="Dark.RenegadeRail" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#79231A" Offset="0" />
+        <GradientStop Color="#FF6246" Offset=".48" />
+        <GradientStop Color="#992C20" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="Light.ParagonRail" Color="#1974AA" />
+    <SolidColorBrush x:Key="Light.RenegadeRail" Color="#B53D2A" />
+    <SolidColorBrush x:Key="SelectedFaceBackground" Color="{Binding Value, Source={StaticResource Palette.FaceHighlight}}" />
+    <SolidColorBrush x:Key="FaceMarker" Color="{Binding Value, Source={StaticResource Palette.FaceMarker}}" />
+    <SolidColorBrush x:Key="NavigationButtonBackground" Color="{Binding Value, Source={StaticResource Palette.NavigationButton}}" />
+    <SolidColorBrush x:Key="OpenBackground" Color="{Binding Value, Source={StaticResource Palette.OpenBackground}}" />
+    <SolidColorBrush x:Key="OpenText" Color="{Binding Value, Source={StaticResource Palette.OpenText}}" />
+    <SolidColorBrush x:Key="OpenBorder" Color="{Binding Value, Source={StaticResource Palette.Highlight}}" />
+    <SolidColorBrush x:Key="Highlight" Color="{Binding Value, Source={StaticResource Palette.Highlight}}" />
 
     <!-- Explicit bindings update every semantic brush, including native title bars. -->
     <SolidColorBrush x:Key="WindowBackground" Color="{Binding Value, Source={StaticResource Palette.Window}}" />
@@ -53,13 +103,10 @@
     <SolidColorBrush x:Key="LightText" Color="{Binding Value, Source={StaticResource Palette.Primary}}" />
     <SolidColorBrush x:Key="SecondaryText" Color="{Binding Value, Source={StaticResource Palette.Secondary}}" />
     <SolidColorBrush x:Key="SwatchBorder" Color="{Binding Value, Source={StaticResource Palette.Secondary}}" />
-    <SolidColorBrush x:Key="PuckOutline" Color="{Binding Value, Source={StaticResource Palette.Secondary}}" />
     <SolidColorBrush x:Key="MutedText" Color="{Binding Value, Source={StaticResource Palette.Muted}}" />
     <SolidColorBrush x:Key="LocalDetailText" Color="{Binding Value, Source={StaticResource Palette.Muted}}" />
     <SolidColorBrush x:Key="PlaceholderText" Color="{Binding Value, Source={StaticResource Palette.Muted}}" />
-    <SolidColorBrush x:Key="BonePadBorder" Color="{Binding Value, Source={StaticResource Palette.Muted}}" />
     <SolidColorBrush x:Key="BoneGridLine" Color="{Binding Value, Source={StaticResource Palette.Muted}}" />
-    <SolidColorBrush x:Key="BoneRail" Color="{Binding Value, Source={StaticResource Palette.Muted}}" />
     <SolidColorBrush x:Key="Accent" Color="{Binding Value, Source={StaticResource Palette.Accent}}" />
     <SolidColorBrush x:Key="BorderBrush" Color="{Binding Value, Source={StaticResource Palette.Border}}" />
     <SolidColorBrush x:Key="NavyBorder" Color="{Binding Value, Source={StaticResource Palette.Border}}" />

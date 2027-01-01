@@ -6,18 +6,35 @@
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{DynamicResource WindowBackground}" Foreground="{DynamicResource PrimaryText}">
     <StackPanel Margin="22">
-        <controls:ColorWheelControl x:Name="Wheel" Width="260" Height="260" HueOnly="True" Focusable="True"
-                                   ColourChanged="OnHueChanged" AutomationProperties.Name="{DynamicResource loc_View_AccentColorPickerWindow_AccentHue}" />
-        <Border Height="30" Margin="0,16,0,12" Background="{DynamicResource Accent}"
-                BorderBrush="{DynamicResource SwatchBorder}" BorderThickness="1" CornerRadius="3" />
-        <TextBlock Text="{DynamicResource loc_View_AccentColorPickerWindow_ChooseAHue}" Foreground="{DynamicResource SecondaryText}" />
+        <controls:ColorWheelControl x:Name="Wheel" Width="260" Height="260" Focusable="True"
+                                   ColourChanged="OnColourChanged" AutomationProperties.Name="{DynamicResource loc_View_AccentColorPickerWindow_AccentHue}" />
+        <TextBlock Text="{DynamicResource loc_View_AccentColorPickerWindow_ChooseAHue}" Foreground="{DynamicResource SecondaryText}"
+                   TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,12" />
+        <DockPanel>
+            <TextBlock Text="{DynamicResource loc_View_HdrColorPickerWindow_BRIGHTNESS}" Style="{StaticResource FieldLabel}"
+                       VerticalAlignment="Center" Margin="0,0,10,0" />
+            <TextBlock DockPanel.Dock="Right" Width="42" TextAlignment="Right" VerticalAlignment="Center"
+                       Text="{Binding Value, ElementName=BrightnessSlider, StringFormat={}{0:0%}}" />
+            <Slider x:Name="BrightnessSlider" Style="{StaticResource EditorSlider}" Minimum="0" Maximum="1"
+                    SmallChange="0.01" LargeChange="0.1" ValueChanged="OnColourChanged"
+                    AutomationProperties.Name="{DynamicResource loc_View_HdrColorPickerWindow_BRIGHTNESS}" />
+        </DockPanel>
+        <DockPanel Margin="0,12,0,0">
+            <TextBox x:Name="HexTextBox" DockPanel.Dock="Right" Width="94" FontSize="13"
+                     TextChanged="OnHexChanged" AutomationProperties.Name="{DynamicResource loc_View_HdrColorPickerWindow_HEX}" />
+            <TextBlock DockPanel.Dock="Right" Text="{DynamicResource loc_View_HdrColorPickerWindow_HEX}"
+                       Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="14,0,8,0" />
+            <Border x:Name="PreviewSwatch" MinHeight="30" Background="{DynamicResource Accent}"
+                    BorderBrush="{DynamicResource SwatchBorder}" BorderThickness="1" CornerRadius="3" />
+        </DockPanel>
         <TextBlock x:Name="StatusText" TextWrapping="Wrap" Foreground="{DynamicResource WarningText}" Margin="0,6,0,0" />
         <Grid Margin="0,16,0,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <Button x:Name="ResetButton" Content="{DynamicResource loc_View_AccentColorPickerWindow_Reset}" Click="OnReset" HorizontalAlignment="Left" Padding="10,6" />
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="{DynamicResource loc_Common_Cancel}" IsCancel="True" Margin="0,0,6,0" Padding="10,6" />
-                <Button x:Name="ApplyButton" Content="{DynamicResource loc_View_AccentColorPickerWindow_Apply}" IsDefault="True" Click="OnApply" Padding="10,6" />
+                <Button x:Name="ApplyButton" Content="{DynamicResource loc_View_AccentColorPickerWindow_Apply}"
+                        IsDefault="True" Click="OnApply" Padding="12,6" />
             </StackPanel>
         </Grid>
     </StackPanel>

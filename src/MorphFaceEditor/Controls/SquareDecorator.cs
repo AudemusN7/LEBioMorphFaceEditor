@@ -12,21 +12,16 @@ public sealed class SquareDecorator : Decorator
             return new Size();
         }
 
-        var side = double.IsInfinity(constraint.Width)
-            ? Math.Max(Child.DesiredSize.Width, Child.DesiredSize.Height)
-            : constraint.Width;
-        if (double.IsNaN(side) || side <= 0)
-        {
-            side = 196;
-        }
+        var side = Math.Min(constraint.Width, constraint.Height);
+        if (!double.IsFinite(side)) side = 196;
         Child.Measure(new Size(side, side));
         return new Size(side, side);
     }
 
     protected override Size ArrangeOverride(Size arrangeSize)
     {
-        var side = arrangeSize.Width;
-        Child?.Arrange(new Rect(0, 0, side, side));
-        return new Size(side, side);
+        var side = Math.Min(arrangeSize.Width, arrangeSize.Height);
+        Child?.Arrange(new Rect((arrangeSize.Width - side) / 2, (arrangeSize.Height - side) / 2, side, side));
+        return arrangeSize;
     }
 }

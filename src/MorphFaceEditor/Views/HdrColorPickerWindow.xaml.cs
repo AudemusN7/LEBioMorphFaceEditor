@@ -150,8 +150,9 @@ public partial class HdrColorPickerWindow : Window
     private void UpdateSwatch()
     {
         var value = Value;
-        PreviewSwatch.Background = new SolidColorBrush(Color.FromArgb(
-            byte.MaxValue, ToByte(value.X), ToByte(value.Y), ToByte(value.Z)));
+        var colour = Color.FromRgb(ToByte(value.X), ToByte(value.Y), ToByte(value.Z));
+        PreviewSwatch.Background = new SolidColorBrush(colour);
+        PreviewHeading.Foreground = PreviewCaption.Foreground = ThemeManager.ContrastingText(colour);
     }
 
     private void OnHexKeyDown(object sender, KeyEventArgs e)

@@ -7,6 +7,8 @@
     <!-- App - General/Welcome/Settings -->
     <!--localiser: {"Key":"loc_AccentColorPickerWindow_CouldNotSaveAccentColour","ReviewedHash":"0906BD1581885B60EED609D19FDD3E1A4877E437A6B5ECEF9BA352A286354757","DoNotTranslate":false,"Note":"Accent colour picker save error. {0} = the underlying save exception detail.","SourceHash":null}-->
     <system:String x:Key="loc_AccentColorPickerWindow_CouldNotSaveAccentColour" xml:space="preserve">Could not save accent colour: {0}</system:String>
+    <!--localiser: {"Key":"loc_AccentColorPickerWindow_CouldNotSaveHighlightColour","ReviewedHash":null,"DoNotTranslate":false,"Note":"Highlight colour picker save error. {0} is the underlying error message.","SourceHash":null}-->
+    <system:String x:Key="loc_AccentColorPickerWindow_CouldNotSaveHighlightColour" xml:space="preserve">Could not save the highlight colour. {0}</system:String>
     <!--localiser: {"Key":"loc_App_CleanupFailed","ReviewedHash":"E0D7B87EB4A95BB6B9FE18B5EBAF24AEA1E9F9554570845330CD3A33D85A31A4","DoNotTranslate":false,"Note":"Startup/exit cleanup warning. {0} = a newline\u002Dseparated list of application\u002Ddata cleanup failures.","SourceHash":null}-->
     <system:String x:Key="loc_App_CleanupFailed" xml:space="preserve">Some application data could not be removed:
 
@@ -41,6 +43,12 @@
     <system:String x:Key="loc_Settings_AccentColour" xml:space="preserve">Accent Colour</system:String>
     <!--localiser: {"Key":"loc_Settings_AccentTooltip","ReviewedHash":"F7EF3CB41DA4F14273E1701C796FC2395F3112E1C297155DD94FF8AB15E9CAA9","DoNotTranslate":false,"Note":"","SourceHash":null}-->
     <system:String x:Key="loc_Settings_AccentTooltip" xml:space="preserve">Choose an accent colour for the UI</system:String>
+    <!--localiser: {"Key":"loc_Settings_HighlightColour","ReviewedHash":null,"DoNotTranslate":false,"Note":"Second theme colour, used for selections and active controls.","SourceHash":null}-->
+    <system:String x:Key="loc_Settings_HighlightColour" xml:space="preserve">Highlight Colour</system:String>
+    <!--localiser: {"Key":"loc_Settings_HighlightTooltip","ReviewedHash":null,"DoNotTranslate":false,"Note":"Tooltip for the highlight colour swatch in Settings.","SourceHash":null}-->
+    <system:String x:Key="loc_Settings_HighlightTooltip" xml:space="preserve">Choose a colour for selections, open menus and controls being dragged</system:String>
+    <!--localiser: {"Key":"loc_Settings_MassEffectFonts","ReviewedHash":null,"DoNotTranslate":false,"Note":"Checkbox for using Mass Effect fonts across all themes.","SourceHash":null}-->
+    <system:String x:Key="loc_Settings_MassEffectFonts" xml:space="preserve">Mass Effect Fonts</system:String>
     <!--localiser: {"Key":"loc_Settings_ClearConfirmation","ReviewedHash":"C317A2E743A133172FFBC2AC0B292A69B92C62F0D2409D2420771B764719BA87","DoNotTranslate":false,"Note":"","SourceHash":null}-->
     <system:String x:Key="loc_Settings_ClearConfirmation" xml:space="preserve">This will remove all editor preferences, logs, temporary workspace files and mesh/texture databases from AppData and nothing else. The editor will close after checking for unsaved work.
 
@@ -98,6 +106,18 @@ Preferences will need to be reapplied when the editor reopens. Databases will al
     <system:String x:Key="loc_Settings_ThemeDark" xml:space="preserve">Dark</system:String>
     <!--localiser: {"Key":"loc_Settings_ThemeLight","ReviewedHash":"DBCD5E7BB7A0F538810DE44C3EFBD813037EE3FA358747BB71FA58E157AF45F7","DoNotTranslate":false,"Note":"","SourceHash":null}-->
     <system:String x:Key="loc_Settings_ThemeLight" xml:space="preserve">Light</system:String>
+    <!--localiser: {"Key":"loc_Settings_ThemeMassEffect","ReviewedHash":null,"DoNotTranslate":false,"Note":"Default theme inspired by the first Mass Effect game.","SourceHash":null}-->
+    <system:String x:Key="loc_Settings_ThemeMassEffect" xml:space="preserve">Mass Effect (Default)</system:String>
+    <!--localiser: {"Key":"loc_Settings_ThemeCerberus","ReviewedHash":null,"DoNotTranslate":false,"Note":"Theme named after the Cerberus organisation in Mass Effect 2.","SourceHash":null}-->
+    <system:String x:Key="loc_Settings_ThemeCerberus" xml:space="preserve">Cerberus</system:String>
+    <!--localiser: {"Key":"loc_Settings_ThemeAlliance","ReviewedHash":null,"DoNotTranslate":false,"Note":"Theme named after the Systems Alliance in Mass Effect 3.","SourceHash":null}-->
+    <system:String x:Key="loc_Settings_ThemeAlliance" xml:space="preserve">Systems Alliance</system:String>
+    <!--localiser: {"Key":"loc_Settings_ThemeGameAdaptive","ReviewedHash":null,"DoNotTranslate":false,"Note":"Automatically uses the theme for the workspace's game and keeps the last theme when no workspace is open.","SourceHash":null}-->
+    <system:String x:Key="loc_Settings_ThemeGameAdaptive" xml:space="preserve">Game Adaptive</system:String>
+    <!--localiser: {"Key":"loc_Settings_ThemeCustom","ReviewedHash":null,"DoNotTranslate":false,"Note":"{0} is the theme name. Shown when its accent or highlight colour has been customised.","SourceHash":null}-->
+    <system:String x:Key="loc_Settings_ThemeCustom" xml:space="preserve">{0} (Custom)</system:String>
+    <!--localiser: {"Key":"loc_Settings_ThemeMassEffectCustom","ReviewedHash":null,"DoNotTranslate":false,"Note":"Replaces Mass Effect (Default) when its colours have been customised.","SourceHash":null}-->
+    <system:String x:Key="loc_Settings_ThemeMassEffectCustom" xml:space="preserve">Mass Effect (Custom)</system:String>
     <!--localiser: {"Key":"loc_Settings_ThemeSaveFailed","ReviewedHash":"89DAAA6B7F1080E59DC672C8288D42083DC939240C5F49BE6BFF61FD634176BB","DoNotTranslate":false,"Note":"Theme settings save error. {0} = underlying save exception detail.","SourceHash":null}-->
     <system:String x:Key="loc_Settings_ThemeSaveFailed" xml:space="preserve">Could not save your theme: {0}</system:String>
     <!--localiser: {"Key":"loc_Settings_GamePaths","ReviewedHash":"FFE2F6415DDD02902308C6193566BCC091256E004D6279FFE7B7DF27E344D9F8","DoNotTranslate":false,"Note":"","SourceHash":null}-->
@@ -120,12 +140,16 @@ Preferences will need to be reapplied when the editor reopens. Databases will al
     <system:String x:Key="loc_Settings_Title" xml:space="preserve">Settings</system:String>
     <!--localiser: {"Key":"loc_Settings_ZipFilter","ReviewedHash":"A53DDCA302769B11A232C0ABAF099BBE52FF14139E5C4F760EB3759FFC7659BF","DoNotTranslate":false,"Note":"Windows file\u002Dpicker filter. Translate descriptive labels only; preserve wildcard patterns, extensions and '|' separators.","SourceHash":null}-->
     <system:String x:Key="loc_Settings_ZipFilter" xml:space="preserve">ZIP archive (*.zip)|*.zip</system:String>
-    <!--localiser: {"Key":"loc_View_AccentColorPickerWindow_AccentHue","ReviewedHash":"0115E8FEC476899ACB5FBAE8C8B8AED3E5C61E99F41A255FE8FE3BFCA169B0E2","DoNotTranslate":false,"Note":"","SourceHash":null}-->
-    <system:String x:Key="loc_View_AccentColorPickerWindow_AccentHue" xml:space="preserve">Accent hue</system:String>
+    <!--localiser: {"Key":"loc_View_AccentColorPickerWindow_AccentHue","ReviewedHash":null,"DoNotTranslate":false,"Note":"Accessible name for the accent colour wheel.","SourceHash":null}-->
+    <system:String x:Key="loc_View_AccentColorPickerWindow_AccentHue" xml:space="preserve">Accent hue and saturation</system:String>
+    <!--localiser: {"Key":"loc_View_AccentColorPickerWindow_HighlightHue","ReviewedHash":null,"DoNotTranslate":false,"Note":"Accessible name for the highlight colour wheel.","SourceHash":null}-->
+    <system:String x:Key="loc_View_AccentColorPickerWindow_HighlightHue" xml:space="preserve">Highlight hue and saturation</system:String>
     <!--localiser: {"Key":"loc_View_AccentColorPickerWindow_Apply","ReviewedHash":"31E392D1C0378BECA611DE66C0F4C71CBA29159905CC54242D9BDDEE5B23D851","DoNotTranslate":false,"Note":"","SourceHash":null}-->
     <system:String x:Key="loc_View_AccentColorPickerWindow_Apply" xml:space="preserve">Apply</system:String>
-    <!--localiser: {"Key":"loc_View_AccentColorPickerWindow_ChooseAHue","ReviewedHash":"4665FEAD3D59BBA715415C41F155F53635981F9BF43F79D012B73063E1A64D1E","DoNotTranslate":false,"Note":"","SourceHash":null}-->
-    <system:String x:Key="loc_View_AccentColorPickerWindow_ChooseAHue" xml:space="preserve">Choose a hue</system:String>
+    <!--localiser: {"Key":"loc_View_AccentColorPickerWindow_ChooseAHue","ReviewedHash":null,"DoNotTranslate":false,"Note":"Usage hint below the colour wheel. Brightness has its own slider.","SourceHash":null}-->
+    <system:String x:Key="loc_View_AccentColorPickerWindow_ChooseAHue" xml:space="preserve">Choose hue and saturation on the wheel.</system:String>
+    <!--localiser: {"Key":"loc_View_AccentColorPickerWindow_InvalidHex","ReviewedHash":null,"DoNotTranslate":false,"Note":"Validation message for the six-digit RGB field. Keep #79E3FD as an example.","SourceHash":null}-->
+    <system:String x:Key="loc_View_AccentColorPickerWindow_InvalidHex" xml:space="preserve">Enter six hex digits, like #79E3FD.</system:String>
     <!--localiser: {"Key":"loc_View_AccentColorPickerWindow_Reset","ReviewedHash":"DAEE7606B339F3C339076FE2C9F372A3FF40C8EE896005D829C7481B64CA5303","DoNotTranslate":false,"Note":"","SourceHash":null}-->
     <system:String x:Key="loc_View_AccentColorPickerWindow_Reset" xml:space="preserve">Reset</system:String>
     <!--localiser: {"Key":"loc_View_EditorMessageWindow_No","ReviewedHash":"1EA442A134B2A184BD5D40104401F2A37FBC09CCF3F4BC9DA161C6099BE3691D","DoNotTranslate":false,"Note":"","SourceHash":null}-->

@@ -23,15 +23,16 @@
                     <ColumnDefinition Width="80" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Image x:Name="ProgramIconImage"
-                       Source="pack://application:,,,/MorphFaceEditor;component/ico_256.png"
-                       Width="64" Height="64"
-                       HorizontalAlignment="Left" VerticalAlignment="Top"
-                       Stretch="Uniform" />
+                <Border Width="64" Height="64" CornerRadius="9" Background="{DynamicResource LogoBacking}"
+                        HorizontalAlignment="Left" VerticalAlignment="Top">
+                    <Image x:Name="ProgramIconImage"
+                           Source="pack://application:,,,/MorphFaceEditor;component/ico_256.png"
+                           Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                </Border>
                 <StackPanel Grid.Column="1">
                     <TextBlock Text="{DynamicResource loc_View_FirstRunWelcomeWindow_WelcomeToBioMorphFaceEditor}"
-                               FontSize="22" FontWeight="SemiBold" />
-                    <TextBlock Margin="0,0,0,0"
+                               FontSize="17" FontFamily="{DynamicResource HeadingFont}" TextWrapping="Wrap" />
+                    <TextBlock Margin="0,5,0,0"
                                Foreground="{DynamicResource SecondaryText}"
                                FontSize="13" TextWrapping="Wrap"
                                Text="{DynamicResource loc_View_FirstRunWelcomeWindow_InspectEditConvertAndExportMassEffectLegendaryEditionBi}" />
@@ -55,7 +56,7 @@
                     </Grid.RowDefinitions>
                     <TextBlock Text="{DynamicResource loc_View_FirstRunWelcomeWindow_RECOMMENDEDBUILDYOURTEXTUREDATABASES}"
                                Foreground="{DynamicResource Accent}"
-                               FontSize="11" FontWeight="SemiBold" />
+                               FontSize="10.5" FontFamily="{DynamicResource HeadingFont}" TextWrapping="Wrap" />
                     <TextBlock Grid.Row="1" Margin="0,8,0,0"
                                Foreground="{DynamicResource SecondaryText}"
                                FontSize="13" TextWrapping="Wrap"
@@ -67,7 +68,7 @@
                 </Grid>
             </Border>
 
-            <Button Margin="0,14,0,0" HorizontalAlignment="Right"
+            <Button Style="{StaticResource FeaturedActionButton}" Margin="0,14,0,0" HorizontalAlignment="Right"
                     Content="{DynamicResource loc_View_FirstRunWelcomeWindow_BuildMeshTextureDatabases}" MinWidth="220"
                     Click="OnBuildTextureDatabases" />
         </StackPanel>

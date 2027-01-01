@@ -62,6 +62,17 @@ public partial class MainWindow : Window
     {
         if (WorkspaceLayout.ActualWidth <= 0) return;
 
+        // At eight mesh slots, leave room for wrapped categories and their controls.
+        if (MaterialAssignments.IsVisible)
+        {
+            var available = FeaturePanel.ActualHeight - RandomisationControls.DesiredSize.Height
+                - AttachmentMeshPanel.DesiredSize.Height;
+            // Keep at least one assignment accessible, reserving 200 DIPs for tabs and editing.
+            var limit = Math.Max(88, available - 200);
+            if (Math.Abs(MaterialAssignments.MaxHeight - limit) > .5)
+                MaterialAssignments.MaxHeight = limit;
+        }
+
         // Auto-sized columns include the current language's labels/check boxes.
         // Reserve useful slider space as well as space for the editor heading.
         var controlsWidth = RandomisationControls.ColumnDefinitions
@@ -294,6 +305,24 @@ public partial class MainWindow : Window
             item.IsSelected = true;
             item.Focus();
         }
+    }
+
+    private void OnBoneAvailabilityUpdated(object sender, DataTransferEventArgs e)
+    {
+        // Disabling a selected tab leaves its content on screen. Only switch for a
+        // missing rig, not when the entire pane is briefly disabled during a load.
+        if (e.TargetObject == BonesTab && BonesTab.IsSelected && _viewModel.Editor?.CanEditBones != true)
+            FeaturesTab.IsSelected = true;
+    }
+
+    private void OnBoneSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (sender is not ListBox { IsVisible: true, SelectedItem: { } bone } list || e.OriginalSource != list) return;
+        // Let the previous row collapse before revealing the expanded controls once.
+        _ = list.Dispatcher.InvokeAsync(() =>
+        {
+            if (list.IsVisible && ReferenceEquals(list.SelectedItem, bone)) list.ScrollIntoView(bone);
+        }, System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     private void OnBoneHeaderMouseLeftButtonDown(object sender, MouseButtonEventArgs e)

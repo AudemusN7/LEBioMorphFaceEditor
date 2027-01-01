@@ -290,7 +290,8 @@ public sealed class MaterialEditingSession
         ArgumentNullException.ThrowIfNull(baseMaterials);
         ArgumentNullException.ThrowIfNull(attachmentMaterials);
         var materials = MergeMaterialSets(baseMaterials, attachmentMaterials);
-        var scoped = HasScopedMaterials(baseMaterials);
+        // A custom mesh may have a scoped hair attachment before any slot is assigned.
+        var scoped = HasScopedMaterials(materials);
         var defaultScalars = BuildDefaultScalars(materials, firstWins, scoped);
         var defaultVectors = BuildDefaultVectors(materials, firstWins, scoped);
         var scalars = RebaseValues(defaultScalars, _scalars, _editedScalars,
@@ -310,7 +311,7 @@ public sealed class MaterialEditingSession
         _baseMaterials = surface.BaseMaterials;
         _attachmentMaterials = surface.AttachmentMaterials;
         _originalMaterials = surface.OriginalMaterials;
-        _hasScopedMaterials = HasScopedMaterials(_baseMaterials);
+        _hasScopedMaterials = HasScopedMaterials(_originalMaterials);
         _defaultScalars = surface.DefaultScalars;
         _defaultVectors = surface.DefaultVectors;
         _scalars.Clear();

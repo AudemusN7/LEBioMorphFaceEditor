@@ -27,6 +27,7 @@
             </Grid.ColumnDefinitions>
             <Border Background="{DynamicResource PanelBackground}" CornerRadius="5" Padding="8">
                 <ListBox ItemsSource="{Binding FilteredChoices}" SelectedItem="{Binding SelectedChoice}"
+                         ItemContainerStyle="{StaticResource BrowserRow}"
                          BorderThickness="0" Background="Transparent"
                          HorizontalContentAlignment="Stretch"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -34,7 +35,8 @@
                         <GroupStyle>
                             <GroupStyle.HeaderTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding Name}" Style="{StaticResource FieldLabel}"
+                                    <TextBlock Text="{Binding Name}" FontFamily="{DynamicResource HeadingFont}" FontSize="12"
+                                               Foreground="{DynamicResource Accent}" TextWrapping="Wrap"
                                                Margin="5,12,5,5" />
                                 </DataTemplate>
                             </GroupStyle.HeaderTemplate>
@@ -52,7 +54,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="14" />
+                                <TextBlock Text="{Binding DisplayName}" FontFamily="{DynamicResource ControlFont}" FontSize="14" TextTrimming="CharacterEllipsis" />
                                 <Border Grid.Column="1" CornerRadius="3" Padding="7,3" Margin="8,0,2,0"
                                         MinWidth="92" HorizontalAlignment="Right">
                                     <Border.Style>

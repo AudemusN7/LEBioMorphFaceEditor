@@ -296,6 +296,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _ => Path.GetFileName(PackagePath)!
     };
     public string PackageDisplayName => IsDirty ? $"{PackageName} *" : PackageName;
+    internal MorphFaceGame? WorkspaceGame => _workspace?.Game;
     public string? WorkspaceGameIcon => _workspace is { Game: not MorphFaceGame.Unsupported }
         ? $"pack://application:,,,/MorphFaceEditor;component/Assets/GameIcons/{_workspace.Game}.png" : null;
     public bool HasWorkspace => _workspace is not null;
@@ -1323,7 +1324,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             };
             var prepared = PrepareAttachmentScene(editor, source, attachments, detachedPreview);
             _suppressMaterialPreview = true;
-            if (prepared.Surface is not null) editor.Material.ApplyMaterialSurface(prepared.Surface);
+            editor.Material.ApplyMaterialSurface(prepared.Surface);
             _loadedFace = prepared.Face;
             PreviewSceneReady?.Invoke(prepared.Scene, false);
             Status = changedSlot.Value is null
@@ -1431,7 +1432,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         return attachments;
     }
 
-    private (LoadedMorphFace Face, HeadPreviewScene Scene, PreparedMaterialSurface? Surface) PrepareAttachmentScene(
+    private (LoadedMorphFace Face, HeadPreviewScene Scene, PreparedMaterialSurface Surface) PrepareAttachmentScene(
         FaceEditorViewModel editor,
         LoadedMorphFace source,
         IReadOnlyList<LoadedAttachment?> attachments,
@@ -1441,15 +1442,16 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             .Select(attachment => attachment.Materials)
             .Append(ResolveMeshMaterials(_preservedOtherMeshAssets, source.Materials))
             .Aggregate(ResolvedHeadMaterialSet.Empty, MergeMaterials);
-        var surface = detachedPreview ? null : editor.Material.PrepareAttachmentMaterials(attachmentMaterials);
+        // Detached hair shares the Human controls even with no assigned head material.
+        // Other preview attachments must not introduce controls or become custom slots.
+        var editable = detachedPreview ? DetachedHairMaterials(attachments[0]) : attachmentMaterials;
+        var surface = editor.Material.PrepareAttachmentMaterials(editable);
         var face = source with
         {
             HairMesh = attachments[0]?.Mesh,
             OtherMeshes = attachments.Skip(1).OfType<LoadedAttachment>()
                 .Select(attachment => attachment.Mesh).Concat(_preservedOtherMeshAssets).ToArray(),
-            Materials = surface?.Materials ?? MergeMaterials(
-                editor.Material.Materials,
-                ApplyDetachedAttachmentHairColour(attachmentMaterials, editor.Material.Materials))
+            Materials = detachedPreview ? MergeMaterials(attachmentMaterials, surface.Materials) : surface.Materials
         };
         // Topology, skinning and the effective materials are validated together.
         // Hover uses this same candidate without publishing its material controls.
@@ -1493,9 +1495,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             ? loaded.OtherMeshes
             : Enumerable.Repeat(loaded.HairMesh, 1).Concat(loaded.OtherMeshes);
         var attachmentMaterials = ResolveMeshMaterials(attachmentMeshes, loaded.Materials);
-        return MergeMaterials(
-            editorMaterials,
-            ApplyDetachedAttachmentHairColour(attachmentMaterials, editorMaterials));
+        return MergeMaterials(attachmentMaterials, editorMaterials);
     }
 
     private ResolvedHeadMaterialSet ApplyAlignmentScars(
@@ -1537,38 +1537,16 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase));
     }
 
-    private static ResolvedHeadMaterialSet ApplyDetachedAttachmentHairColour(
-        ResolvedHeadMaterialSet attachmentMaterials,
-        ResolvedHeadMaterialSet editorMaterials)
+    private static ResolvedHeadMaterialSet DetachedHairMaterials(LoadedAttachment? hair)
     {
-        const string parameter = "HED_Hair_Colour_Vector";
-        var selected = editorMaterials.Materials.Values
-            .Where(material => material.Supports(parameter, MaterialParameterKind.Vector))
-            .Select(material => material.Vectors.TryGetValue(parameter, out var value)
-                ? (Found: true, Value: value)
-                : (Found: false, Value: default(System.Numerics.Vector4)))
-            .FirstOrDefault(value => value.Found);
-        if (!selected.Found)
-        {
-            return attachmentMaterials;
-        }
-
-        return new ResolvedHeadMaterialSet(attachmentMaterials.Materials.Values
-            .Select(material =>
+        if (hair is null) return ResolvedHeadMaterialSet.Empty;
+        return new ResolvedHeadMaterialSet(hair.Materials.Materials.Values
+            .Where(material => material.Family is HeadMaterialFamily.Hair or HeadMaterialFamily.MaskedHair)
+            .ToDictionary(material => material.Key, material => material with
             {
-                if (material.Family is not (HeadMaterialFamily.Hair or HeadMaterialFamily.MaskedHair) ||
-                    !material.Supports(parameter, MaterialParameterKind.Vector))
-                {
-                    return material;
-                }
-                var vectors = new Dictionary<string, System.Numerics.Vector4>(
-                    material.Vectors, StringComparer.OrdinalIgnoreCase)
-                {
-                    [parameter] = selected.Value
-                };
-                return material with { Vectors = vectors };
-            })
-            .ToDictionary(material => material.Key, StringComparer.OrdinalIgnoreCase));
+                ParameterScopeKey = "human",
+                ParameterScopeLabel = Loc.Text("loc_Services_CustomTemplate_HumanScope")
+            }, StringComparer.OrdinalIgnoreCase));
     }
 
     private async Task SaveExistingCommandAsync() =>
@@ -1926,6 +1904,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         OnPropertyChanged(nameof(PackagePath));
         OnPropertyChanged(nameof(PackageName));
+        OnPropertyChanged(nameof(WorkspaceGame));
         OnPropertyChanged(nameof(WorkspaceGameIcon));
         OnPropertyChanged(nameof(HasWorkspace));
         OnPropertyChanged(nameof(IsDetachedMeshWorkspace));

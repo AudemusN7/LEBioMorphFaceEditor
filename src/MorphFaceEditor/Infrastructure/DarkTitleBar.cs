@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Shell;
 
 namespace MorphFaceEditor.Infrastructure;
 
@@ -16,6 +17,18 @@ public static class DarkTitleBar
     public static void Apply(Window window)
     {
         ArgumentNullException.ThrowIfNull(window);
+        if (window is not MainWindow)
+        {
+            var edge = window.ResizeMode is ResizeMode.CanResize or ResizeMode.CanResizeWithGrip ? 5 : 0;
+            window.SetResourceReference(Window.TemplateProperty, "DialogWindowTemplate");
+            WindowChrome.SetWindowChrome(window, new WindowChrome
+            {
+                CaptionHeight = 32 - edge,
+                ResizeBorderThickness = new Thickness(edge),
+                GlassFrameThickness = new Thickness(1),
+                UseAeroCaptionButtons = false
+            });
+        }
         window.SourceInitialized += (_, _) =>
         {
             var handle = new WindowInteropHelper(window).Handle;

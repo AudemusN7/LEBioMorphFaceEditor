@@ -5,6 +5,7 @@
     <!-- App - General/Welcome/Settings -->
     <!--localiser: {"Key":"loc_AccentColorPickerWindow_CouldNotSaveAccentColour","ReviewedHash":null,"DoNotTranslate":false,"Note":"Accent colour picker save error. {0} = the underlying save exception detail.","SourceHash":null}-->
     <system:String x:Key="loc_AccentColorPickerWindow_CouldNotSaveAccentColour" xml:space="preserve">无法保存强调色：{0}</system:String>
+    <system:String x:Key="loc_AccentColorPickerWindow_CouldNotSaveHighlightColour" xml:space="preserve">无法保存高亮色。{0}</system:String>
     <!--localiser: {"Key":"loc_App_CleanupFailed","ReviewedHash":null,"DoNotTranslate":false,"Note":"Startup/exit cleanup warning. {0} = a newline\u002Dseparated list of application\u002Ddata cleanup failures.","SourceHash":null}-->
     <system:String x:Key="loc_App_CleanupFailed" xml:space="preserve">部分应用数据无法移除：
 
@@ -33,6 +34,9 @@
     <system:String x:Key="loc_FirstRunWelcomeWindow_TutorialUnavailable" xml:space="preserve">教程不可用</system:String>
     <system:String x:Key="loc_Settings_AccentColour" xml:space="preserve">强调色</system:String>
     <system:String x:Key="loc_Settings_AccentTooltip" xml:space="preserve">选择界面强调色</system:String>
+    <system:String x:Key="loc_Settings_HighlightColour" xml:space="preserve">高亮色</system:String>
+    <system:String x:Key="loc_Settings_HighlightTooltip" xml:space="preserve">选择选中项、已打开菜单和拖动中控件的颜色</system:String>
+    <system:String x:Key="loc_Settings_MassEffectFonts" xml:space="preserve">Mass Effect 字体</system:String>
     <system:String x:Key="loc_Settings_ClearConfirmation" xml:space="preserve">此操作仅会移除 AppData 中的编辑器偏好设置、日志、临时工作区文件及网格/纹理数据库。编辑器将在检查未保存的工作后关闭。
 
 重新打开编辑器后，需要重新设置偏好。也需要重建数据库，才能恢复部分功能。</system:String>
@@ -68,15 +72,23 @@
     <system:String x:Key="loc_Settings_Theme" xml:space="preserve">主题</system:String>
     <system:String x:Key="loc_Settings_ThemeDark" xml:space="preserve">深色</system:String>
     <system:String x:Key="loc_Settings_ThemeLight" xml:space="preserve">浅色</system:String>
+    <system:String x:Key="loc_Settings_ThemeMassEffect" xml:space="preserve">Mass Effect（默认）</system:String>
+    <system:String x:Key="loc_Settings_ThemeCerberus" xml:space="preserve">塞伯鲁斯</system:String>
+    <system:String x:Key="loc_Settings_ThemeAlliance" xml:space="preserve">星系联盟</system:String>
+    <system:String x:Key="loc_Settings_ThemeGameAdaptive" xml:space="preserve">跟随游戏</system:String>
+    <system:String x:Key="loc_Settings_ThemeCustom" xml:space="preserve">{0}（自定义）</system:String>
+    <system:String x:Key="loc_Settings_ThemeMassEffectCustom" xml:space="preserve">Mass Effect（自定义）</system:String>
     <!--localiser: {"Key":"loc_Settings_ThemeSaveFailed","ReviewedHash":null,"DoNotTranslate":false,"Note":"Theme settings save error. {0} = underlying save exception detail.","SourceHash":null}-->
     <system:String x:Key="loc_Settings_ThemeSaveFailed" xml:space="preserve">无法保存主题：{0}</system:String>
     <system:String x:Key="loc_Settings_ThemeSystem" xml:space="preserve">跟随系统</system:String>
     <system:String x:Key="loc_Settings_Title" xml:space="preserve">设置</system:String>
     <!--localiser: {"Key":"loc_Settings_ZipFilter","ReviewedHash":null,"DoNotTranslate":false,"Note":"Windows file\u002Dpicker filter. Translate descriptive labels only; preserve wildcard patterns, extensions and '|' separators.","SourceHash":null}-->
     <system:String x:Key="loc_Settings_ZipFilter" xml:space="preserve">ZIP 压缩包 (*.zip)|*.zip</system:String>
-    <system:String x:Key="loc_View_AccentColorPickerWindow_AccentHue" xml:space="preserve">强调色色相</system:String>
+    <system:String x:Key="loc_View_AccentColorPickerWindow_AccentHue" xml:space="preserve">强调色的色相和饱和度</system:String>
+    <system:String x:Key="loc_View_AccentColorPickerWindow_HighlightHue" xml:space="preserve">高亮色的色相和饱和度</system:String>
     <system:String x:Key="loc_View_AccentColorPickerWindow_Apply" xml:space="preserve">应用</system:String>
-    <system:String x:Key="loc_View_AccentColorPickerWindow_ChooseAHue" xml:space="preserve">选择色相</system:String>
+    <system:String x:Key="loc_View_AccentColorPickerWindow_ChooseAHue" xml:space="preserve">在色轮上选择色相和饱和度。</system:String>
+    <system:String x:Key="loc_View_AccentColorPickerWindow_InvalidHex" xml:space="preserve">请输入六位十六进制数，例如 #79E3FD。</system:String>
     <system:String x:Key="loc_View_AccentColorPickerWindow_Reset" xml:space="preserve">重置</system:String>
     <system:String x:Key="loc_View_EditorMessageWindow_No" xml:space="preserve">否</system:String>
     <system:String x:Key="loc_View_FirstRunWelcomeWindow_BuildMeshTextureDatabases" xml:space="preserve">构建网格/纹理数据库</system:String>

@@ -1,12 +1,15 @@
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace MorphFaceEditor.Controls;
 
 public sealed class ColorWheelControl : FrameworkElement
 {
-    public bool HueOnly { get; set; }
+    private static readonly Lazy<ImageBrush> Spectrum = new(CreateSpectrum);
+    private bool _settingPoint;
+
     public static readonly DependencyProperty HueProperty = DependencyProperty.Register(
         nameof(Hue), typeof(double), typeof(ColorWheelControl),
         new FrameworkPropertyMetadata(0d, FrameworkPropertyMetadataOptions.AffectsRender, OnColourChanged, CoerceHue));
@@ -46,44 +49,53 @@ public sealed class ColorWheelControl : FrameworkElement
         return new Size(size, size);
     }
 
+    // Sample the same HSV coordinates used for picking. A shared, frozen disc
+    // avoids seams between wedges and rebuilding the spectrum during a drag.
+    private static ImageBrush CreateSpectrum()
+    {
+        const int size = 512;
+        var pixels = new byte[size * size * 4];
+        for (var y = 0; y < size; y++)
+        for (var x = 0; x < size; x++)
+        {
+            var (hue, saturation) = Coordinates(x + .5 - size / 2, y + .5 - size / 2, size / 2);
+            var colour = FromHsv(hue, saturation, 1);
+            var offset = (y * size + x) * 4;
+            pixels[offset] = colour.B;
+            pixels[offset + 1] = colour.G;
+            pixels[offset + 2] = colour.R;
+        }
+        var brush = new ImageBrush(BitmapSource.Create(size, size, 96, 96, PixelFormats.Bgr32, null, pixels, size * 4));
+        brush.Freeze();
+        return brush;
+    }
+
     protected override void OnRender(DrawingContext drawingContext)
     {
         base.OnRender(drawingContext);
         var center = new Point(ActualWidth / 2, ActualHeight / 2);
         var radius = Math.Max(0, Math.Min(ActualWidth, ActualHeight) / 2 - 3);
-        var displayBrightness = Math.Clamp(Brightness, 0, 1);
-        for (var degree = 0; degree < 360; degree += 2)
-        {
-            var start = PointOnCircle(center, radius, degree - 1);
-            var end = PointOnCircle(center, radius, degree + 1.2);
-            var geometry = new StreamGeometry();
-            using (var context = geometry.Open())
-            {
-                context.BeginFigure(center, true, true);
-                context.LineTo(start, true, false);
-                context.ArcTo(end, new Size(radius, radius), 0, false, SweepDirection.Clockwise, true, false);
-            }
-            geometry.Freeze();
-            var edge = FromHsv(degree, 1, displayBrightness);
-            var centerColor = FromHsv(degree, 0, displayBrightness);
-            var brush = new LinearGradientBrush(centerColor, edge, center, PointOnCircle(center, radius, degree))
-            {
-                // The points above are device coordinates. Relative mapping interprets
-                // values such as 122 as 12,200%, producing the white pinwheel wedges.
-                MappingMode = BrushMappingMode.Absolute
-            };
-            brush.Freeze();
-            drawingContext.DrawGeometry(brush, null, geometry);
-        }
+        drawingContext.DrawEllipse(Brushes.Black, null, center, radius, radius);
+        drawingContext.PushOpacity(Math.Clamp(Brightness, 0, 1));
+        drawingContext.DrawEllipse(Spectrum.Value, null, center, radius, radius);
+        drawingContext.Pop();
 
         drawingContext.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(180, 255, 255, 255)), 1), center, radius, radius);
         var selected = PointOnCircle(center, radius * Saturation, Hue);
-        drawingContext.DrawEllipse(Brushes.Transparent, new Pen(Brushes.White, 2), selected, 6, 6);
-        drawingContext.DrawEllipse(null, new Pen(Brushes.Black, 1), selected, 7, 7);
+        var ring = IsMouseCaptured ? TryFindResource("Highlight") as Brush : null;
+        drawingContext.DrawEllipse(null, new Pen(Brushes.Black, 1), selected, 7.5, 7.5);
+        drawingContext.DrawEllipse(null, new Pen(ring ?? Brushes.White, IsMouseCaptured ? 3 : 2), selected, 6, 6);
+    }
+
+    protected override void OnIsMouseCapturedChanged(DependencyPropertyChangedEventArgs e)
+    {
+        base.OnIsMouseCapturedChanged(e);
+        InvalidateVisual();
     }
 
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
+        if (Focusable) Focus();
         CaptureMouse();
         SetFromPoint(e.GetPosition(this));
         e.Handled = true;
@@ -113,18 +125,28 @@ public sealed class ColorWheelControl : FrameworkElement
         var x = point.X - ActualWidth / 2;
         var y = point.Y - ActualHeight / 2;
         var radius = Math.Max(1, Math.Min(ActualWidth, ActualHeight) / 2 - 3);
-        if (!HueOnly) Saturation = Math.Clamp(Math.Sqrt(x * x + y * y) / radius, 0, 1);
+        var (hue, saturation) = Coordinates(x, y, radius);
+        if (hue == Hue && saturation == Saturation) return;
+        _settingPoint = true;
+        try { Saturation = saturation; Hue = hue; }
+        finally { _settingPoint = false; }
+        ColourChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private static (double Hue, double Saturation) Coordinates(double x, double y, double radius)
+    {
         var degrees = Math.Atan2(y, x) * 180 / Math.PI;
-        Hue = degrees < 0 ? degrees + 360 : degrees;
+        return (degrees < 0 ? degrees + 360 : degrees, Math.Min(1, Math.Sqrt(x * x + y * y) / radius));
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        if (HueOnly && e.Key is Key.Left or Key.Right or Key.Up or Key.Down)
+        if (e.Key is Key.Left or Key.Right or Key.Up or Key.Down)
         {
             var direction = e.Key is Key.Left or Key.Down ? -1 : 1;
-            var hue = Hue + direction * (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? 10 : 1);
-            Hue = (hue % 360 + 360) % 360;
+            var step = direction * (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? 10 : 1);
+            if (e.Key is Key.Left or Key.Right) Hue = (Hue + step + 360) % 360;
+            else Saturation = Math.Clamp(Saturation + step / 100d, 0, 1);
             e.Handled = true;
         }
         base.OnKeyDown(e);
@@ -167,8 +189,11 @@ public sealed class ColorWheelControl : FrameworkElement
         return (hue, max == 0 ? 0 : delta / max, max);
     }
 
-    private static void OnColourChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e) =>
-        ((ColorWheelControl)sender).ColourChanged?.Invoke(sender, EventArgs.Empty);
+    private static void OnColourChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
+    {
+        var wheel = (ColorWheelControl)sender;
+        if (!wheel._settingPoint) wheel.ColourChanged?.Invoke(sender, EventArgs.Empty);
+    }
 
     private static object CoerceHue(DependencyObject sender, object value) => Math.Clamp((double)value, 0, 359.999);
     private static object CoerceUnit(DependencyObject sender, object value) => Math.Clamp((double)value, 0, 1);

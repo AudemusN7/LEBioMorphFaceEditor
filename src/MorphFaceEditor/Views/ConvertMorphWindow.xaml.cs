@@ -1,3 +1,4 @@
+using MorphFaceEditor.Controls;
 using MorphFaceEditor.Core.Domain;
 using System.IO;
 using System.Windows;
@@ -58,7 +59,7 @@ public partial class ConvertMorphWindow : Window
     private void OnBrowse(object sender, RoutedEventArgs e)
     {
         var dialog = CreatePackageOpenDialog(Loc.Text("loc_ConvertMorphWindow_ChooseExistingDestinationPcc"));
-        if (dialog.ShowDialog(this) == true)
+        if (dialog.ShowFromButton(this, sender) == true)
         {
             DestinationBox.Text = dialog.FileName;
         }
@@ -83,7 +84,7 @@ public partial class ConvertMorphWindow : Window
                 InitialDirectory = Path.GetDirectoryName(_sourcePackagePath),
                 OverwritePrompt = false
             };
-            if (ronDialog.ShowDialog(this) != true) return;
+            if (ronDialog.ShowFromButton(this, sender) != true) return;
             if (IsSource(ronDialog.FileName) || File.Exists(ronDialog.FileName))
             {
                 ValidationText.Text = Loc.Text("loc_PlayerConversion_ChooseNewFile");
@@ -126,7 +127,7 @@ public partial class ConvertMorphWindow : Window
             InitialDirectory = Path.GetDirectoryName(_sourcePackagePath),
             OverwritePrompt = false
         };
-        if (outputDialog.ShowDialog(this) != true)
+        if (outputDialog.ShowFromButton(this, sender) != true)
         {
             return;
         }

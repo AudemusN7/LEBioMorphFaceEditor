@@ -5,6 +5,7 @@
     <!-- App - General/Welcome/Settings -->
     <!--localiser: {"Key":"loc_AccentColorPickerWindow_CouldNotSaveAccentColour","ReviewedHash":null,"DoNotTranslate":false,"Note":"Accent colour picker save error. {0} = the underlying save exception detail.","SourceHash":null}-->
     <system:String x:Key="loc_AccentColorPickerWindow_CouldNotSaveAccentColour" xml:space="preserve">アクセントカラーを保存できませんでした: {0}</system:String>
+    <system:String x:Key="loc_AccentColorPickerWindow_CouldNotSaveHighlightColour" xml:space="preserve">ハイライトカラーを保存できませんでした。{0}</system:String>
     <!--localiser: {"Key":"loc_App_CleanupFailed","ReviewedHash":null,"DoNotTranslate":false,"Note":"Startup/exit cleanup warning. {0} = a newline\u002Dseparated list of application\u002Ddata cleanup failures.","SourceHash":null}-->
     <system:String x:Key="loc_App_CleanupFailed" xml:space="preserve">一部のアプリケーションデータを削除できませんでした:
 
@@ -33,6 +34,9 @@
     <system:String x:Key="loc_FirstRunWelcomeWindow_TutorialUnavailable" xml:space="preserve">チュートリアルを利用できません</system:String>
     <system:String x:Key="loc_Settings_AccentColour" xml:space="preserve">アクセントカラー</system:String>
     <system:String x:Key="loc_Settings_AccentTooltip" xml:space="preserve">UI のアクセントカラーを選択</system:String>
+    <system:String x:Key="loc_Settings_HighlightColour" xml:space="preserve">ハイライトカラー</system:String>
+    <system:String x:Key="loc_Settings_HighlightTooltip" xml:space="preserve">選択項目、開いているメニュー、ドラッグ中のコントロールの色を選択</system:String>
+    <system:String x:Key="loc_Settings_MassEffectFonts" xml:space="preserve">Mass Effect のフォント</system:String>
     <system:String x:Key="loc_Settings_ClearConfirmation" xml:space="preserve">AppData からエディター設定、ログ、一時ワークスペースファイル、メッシュ／テクスチャデータベースを削除します。それ以外は削除されません。未保存の作業を確認した後、エディターを終了します。
 
 エディターを再起動したら、設定を適用し直してください。一部の機能を使うにはデータベースの再構築も必要です。</system:String>
@@ -68,15 +72,23 @@
     <system:String x:Key="loc_Settings_Theme" xml:space="preserve">テーマ</system:String>
     <system:String x:Key="loc_Settings_ThemeDark" xml:space="preserve">ダーク</system:String>
     <system:String x:Key="loc_Settings_ThemeLight" xml:space="preserve">ライト</system:String>
+    <system:String x:Key="loc_Settings_ThemeMassEffect" xml:space="preserve">Mass Effect（デフォルト）</system:String>
+    <system:String x:Key="loc_Settings_ThemeCerberus" xml:space="preserve">サーベラス</system:String>
+    <system:String x:Key="loc_Settings_ThemeAlliance" xml:space="preserve">連合</system:String>
+    <system:String x:Key="loc_Settings_ThemeGameAdaptive" xml:space="preserve">ゲームに合わせる</system:String>
+    <system:String x:Key="loc_Settings_ThemeCustom" xml:space="preserve">{0}（カスタム）</system:String>
+    <system:String x:Key="loc_Settings_ThemeMassEffectCustom" xml:space="preserve">Mass Effect（カスタム）</system:String>
     <!--localiser: {"Key":"loc_Settings_ThemeSaveFailed","ReviewedHash":null,"DoNotTranslate":false,"Note":"Theme settings save error. {0} = underlying save exception detail.","SourceHash":null}-->
     <system:String x:Key="loc_Settings_ThemeSaveFailed" xml:space="preserve">テーマを保存できませんでした: {0}</system:String>
     <system:String x:Key="loc_Settings_ThemeSystem" xml:space="preserve">システム設定に従う</system:String>
     <system:String x:Key="loc_Settings_Title" xml:space="preserve">設定</system:String>
     <!--localiser: {"Key":"loc_Settings_ZipFilter","ReviewedHash":null,"DoNotTranslate":false,"Note":"Windows file\u002Dpicker filter. Translate descriptive labels only; preserve wildcard patterns, extensions and '|' separators.","SourceHash":null}-->
     <system:String x:Key="loc_Settings_ZipFilter" xml:space="preserve">ZIP アーカイブ (*.zip)|*.zip</system:String>
-    <system:String x:Key="loc_View_AccentColorPickerWindow_AccentHue" xml:space="preserve">アクセント色相</system:String>
+    <system:String x:Key="loc_View_AccentColorPickerWindow_AccentHue" xml:space="preserve">アクセントカラーの色相と彩度</system:String>
+    <system:String x:Key="loc_View_AccentColorPickerWindow_HighlightHue" xml:space="preserve">ハイライトカラーの色相と彩度</system:String>
     <system:String x:Key="loc_View_AccentColorPickerWindow_Apply" xml:space="preserve">適用</system:String>
-    <system:String x:Key="loc_View_AccentColorPickerWindow_ChooseAHue" xml:space="preserve">色相を選択</system:String>
+    <system:String x:Key="loc_View_AccentColorPickerWindow_ChooseAHue" xml:space="preserve">色相環で色相と彩度を選択します。</system:String>
+    <system:String x:Key="loc_View_AccentColorPickerWindow_InvalidHex" xml:space="preserve">#79E3FD のように 6 桁の 16 進数を入力してください。</system:String>
     <system:String x:Key="loc_View_AccentColorPickerWindow_Reset" xml:space="preserve">リセット</system:String>
     <system:String x:Key="loc_View_EditorMessageWindow_No" xml:space="preserve">いいえ</system:String>
     <system:String x:Key="loc_View_FirstRunWelcomeWindow_BuildMeshTextureDatabases" xml:space="preserve">メッシュ／テクスチャデータベースを作成</system:String>

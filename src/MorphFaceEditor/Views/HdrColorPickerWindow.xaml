@@ -25,7 +25,7 @@
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Slider x:Name="IntensitySlider" Orientation="Vertical" Minimum="1" Maximum="8"
+                <Slider Style="{StaticResource EditorSlider}" x:Name="IntensitySlider" Orientation="Vertical" Minimum="1" Maximum="8"
                         HorizontalAlignment="Center" Width="24"
                         ValueChanged="OnWheelChanged" Margin="0,8,0,2"
                         ToolTip="{DynamicResource loc_View_HdrColorPickerWindow_HDRIntensityMultiplier18}"
@@ -38,8 +38,9 @@
             <Border x:Name="PreviewSwatch" Grid.Column="2" Margin="16,8,0,8" BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1" CornerRadius="4">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <TextBlock Text="{DynamicResource loc_View_HdrColorPickerWindow_LIVEPREVIEW}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                    <TextBlock x:Name="PreviewCaption" Text="{DynamicResource loc_View_HdrColorPickerWindow_HDRValuesArePreserved}" Foreground="{DynamicResource OnColourText}" FontSize="11" Margin="0,5,0,0" />
+                    <TextBlock x:Name="PreviewHeading" Text="{DynamicResource loc_View_HdrColorPickerWindow_LIVEPREVIEW}" FontSize="13" FontFamily="{DynamicResource HeadingFont}"
+                               HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                    <TextBlock x:Name="PreviewCaption" Text="{DynamicResource loc_View_HdrColorPickerWindow_HDRValuesArePreserved}" FontSize="11" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
         </Grid>
@@ -50,7 +51,7 @@
                 <ColumnDefinition Width="72" />
             </Grid.ColumnDefinitions>
             <TextBlock Text="{DynamicResource loc_View_HdrColorPickerWindow_BRIGHTNESS}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" />
-            <Slider x:Name="BrightnessSlider" Grid.Column="1" Minimum="0" Maximum="1"
+            <Slider Style="{StaticResource EditorSlider}" x:Name="BrightnessSlider" Grid.Column="1" Minimum="0" Maximum="1"
                     VerticalAlignment="Center" ValueChanged="OnWheelChanged" />
             <TextBlock Grid.Column="2" Text="{Binding ElementName=BrightnessSlider, Path=Value, StringFormat={}{0:F3}}"
                        HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryText}" />
@@ -66,20 +67,20 @@
                 <RowDefinition Height="42" /><RowDefinition x:Name="AlphaRow" Height="42" />
                 <RowDefinition Height="42" />
             </Grid.RowDefinitions>
-            <TextBlock Text="{DynamicResource loc_View_HdrColorPickerWindow_R}" VerticalAlignment="Center" Foreground="#FF786F" />
-            <Slider x:Name="RedSlider" Grid.Column="1" Minimum="0" Maximum="1"
+            <TextBlock Text="{DynamicResource loc_View_HdrColorPickerWindow_R}" FontFamily="{DynamicResource ControlFont}" VerticalAlignment="Center" Foreground="#FF786F" />
+            <Slider Style="{StaticResource EditorSlider}" x:Name="RedSlider" Grid.Column="1" Minimum="0" Maximum="1"
                     VerticalAlignment="Center" ValueChanged="OnRgbChanged" />
             <TextBox Grid.Column="2" Text="{Binding ElementName=RedSlider, Path=Value, StringFormat={}{0:F4}, UpdateSourceTrigger=PropertyChanged}" Margin="8,7,0,7" />
-            <TextBlock Grid.Row="1" Text="{DynamicResource loc_View_HdrColorPickerWindow_G}" VerticalAlignment="Center" Foreground="#65D98B" />
-            <Slider x:Name="GreenSlider" Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="1"
+            <TextBlock Grid.Row="1" Text="{DynamicResource loc_View_HdrColorPickerWindow_G}" FontFamily="{DynamicResource ControlFont}" VerticalAlignment="Center" Foreground="#65D98B" />
+            <Slider Style="{StaticResource EditorSlider}" x:Name="GreenSlider" Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="1"
                     VerticalAlignment="Center" ValueChanged="OnRgbChanged" />
             <TextBox Grid.Row="1" Grid.Column="2" Text="{Binding ElementName=GreenSlider, Path=Value, StringFormat={}{0:F4}, UpdateSourceTrigger=PropertyChanged}" Margin="8,7,0,7" />
-            <TextBlock Grid.Row="2" Text="{DynamicResource loc_View_HdrColorPickerWindow_B}" VerticalAlignment="Center" Foreground="#68A8FF" />
-            <Slider x:Name="BlueSlider" Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="1"
+            <TextBlock Grid.Row="2" Text="{DynamicResource loc_View_HdrColorPickerWindow_B}" FontFamily="{DynamicResource ControlFont}" VerticalAlignment="Center" Foreground="#68A8FF" />
+            <Slider Style="{StaticResource EditorSlider}" x:Name="BlueSlider" Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="1"
                     VerticalAlignment="Center" ValueChanged="OnRgbChanged" />
             <TextBox Grid.Row="2" Grid.Column="2" Text="{Binding ElementName=BlueSlider, Path=Value, StringFormat={}{0:F4}, UpdateSourceTrigger=PropertyChanged}" Margin="8,7,0,7" />
-            <TextBlock Grid.Row="3" Text="{DynamicResource loc_View_HdrColorPickerWindow_A}" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryText}" />
-            <Slider x:Name="AlphaSlider" Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="1"
+            <TextBlock Grid.Row="3" Text="{DynamicResource loc_View_HdrColorPickerWindow_A}" FontFamily="{DynamicResource ControlFont}" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryText}" />
+            <Slider Style="{StaticResource EditorSlider}" x:Name="AlphaSlider" Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="1"
                     VerticalAlignment="Center" ValueChanged="OnRgbChanged" />
             <TextBox Grid.Row="3" Grid.Column="2" Text="{Binding ElementName=AlphaSlider, Path=Value, StringFormat={}{0:F4}, UpdateSourceTrigger=PropertyChanged}" Margin="8,7,0,7" />
             <TextBlock Grid.Row="4" Text="{DynamicResource loc_View_HdrColorPickerWindow_HEX}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" />
@@ -91,7 +92,8 @@
             <Button x:Name="ResetBackgroundButton" Content="{DynamicResource loc_View_HdrColorPickerWindow_UseThemeDefault}" MinWidth="132"
                     Margin="0,0,16,0" Click="OnResetBackground" Visibility="Collapsed" />
             <Button Content="{DynamicResource loc_Common_Cancel}" IsCancel="True" MinWidth="84" Margin="0,0,8,0" />
-            <Button Content="{DynamicResource loc_View_AccentColorPickerWindow_Apply}" IsDefault="True" MinWidth="84" Click="OnApply" />
+            <Button Content="{DynamicResource loc_View_AccentColorPickerWindow_Apply}"
+                    IsDefault="True" MinWidth="84" Padding="12,7" Click="OnApply" />
         </StackPanel>
     </Grid>
 </Window>

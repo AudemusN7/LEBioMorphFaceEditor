@@ -16,19 +16,19 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <TextBlock x:Name="DescriptionText" Text="{DynamicResource loc_View_ConvertMorphWindow_ConvertSliderValuesFinalSkeletonResidualsAndCompatibleM}"
-                   TextWrapping="Wrap" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,15" />
-        <StackPanel Grid.Row="1" Margin="0,0,0,13">
-            <TextBlock Text="{DynamicResource loc_View_ConvertMorphWindow_TARGETGAME}" Style="{StaticResource FieldLabel}" />
-            <controls:GameSelector x:Name="TargetGameSelector" Margin="0,8,0,0"
+                   TextWrapping="Wrap" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,18" />
+        <StackPanel Grid.Row="1" Margin="0,0,0,7">
+            <TextBlock Text="{DynamicResource loc_View_ConvertMorphWindow_TARGETGAME}" Style="{StaticResource FileFieldHeading}" />
+            <controls:GameSelector x:Name="TargetGameSelector" Margin="0,10,0,0"
                                    AutomationProperties.Name="{DynamicResource loc_View_ConvertMorphWindow_TARGETGAME}" />
         </StackPanel>
-        <Grid x:Name="PackageDestinationPanel" Grid.Row="2">
+        <Grid x:Name="PackageDestinationPanel" Grid.Row="2" Margin="0,12,0,0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <TextBlock Text="{DynamicResource loc_View_ConvertMorphWindow_EXISTINGDESTINATIONPCCOPTIONAL}" Style="{StaticResource FieldLabel}" />
-            <Grid Grid.Row="1" Margin="0,5,0,0">
+            <TextBlock Text="{DynamicResource loc_View_ConvertMorphWindow_EXISTINGDESTINATIONPCCOPTIONAL}" Style="{StaticResource FileFieldHeading}" />
+            <Grid Grid.Row="1" Margin="0,9,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -47,7 +47,7 @@
             <TextBlock x:Name="ValidationText" Foreground="{DynamicResource ValidationForeground}" FontSize="11"
                        Margin="0,8,0,0" TextWrapping="Wrap" />
         </StackPanel>
-        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
             <Button Content="{DynamicResource loc_Common_Cancel}" IsCancel="True" MinWidth="84" Margin="0,0,8,0" />
             <Button Content="{DynamicResource loc_View_ConvertMorphWindow_ConvertMorph}" IsDefault="True" MinWidth="120" Click="OnConvert" />
         </StackPanel>

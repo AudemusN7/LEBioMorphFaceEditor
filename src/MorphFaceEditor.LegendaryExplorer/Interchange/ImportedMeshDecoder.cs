@@ -117,14 +117,32 @@ public static class ImportedMeshDecoder
         };
     }
 
+    // UModel 1589 can round accessor bounds one ULP inward despite valid binary positions.
+    internal static ModelRoot LoadGltf(string path) =>
+        ModelRoot.Load(path, new ReadSettings { Validation = ValidationMode.Skip });
+
     private static ImportedMeshAsset ReadGltf(string path)
     {
-        var model = ModelRoot.Load(path, new ReadSettings { Validation = ValidationMode.Skip });
-        var nodes = model.DefaultScene?.VisualChildren.SelectMany(Flatten).Where(n => n.Mesh is not null)
-            .Distinct().Select(n => (Node?)n).ToList() ?? [];
-        if (nodes.Count == 0)
-            nodes.Add(null); // A mesh without a scene is still a valid detached asset.
+        var model = LoadGltf(path);
+        return TryReadLexHead(path, model) ?? DecodeGltf(path, model, MeshNodes(model));
+    }
 
+    private static Node[] MeshNodes(ModelRoot model) =>
+        model.DefaultScene?.VisualChildren.SelectMany(Flatten).Where(n => n.Mesh is not null).Distinct().ToArray() ?? [];
+
+    internal static ImportedMeshAsset? TryReadLexHead(string path, ModelRoot model)
+    {
+        if (model.Asset.Generator?.StartsWith("Legendary Explorer ", StringComparison.Ordinal) != true)
+            return null;
+
+        var head = LexGltfHead.Select(MeshNodes(model));
+        if (head is null) return null;
+        var decoded = DecodeGltf(path, model, [head]);
+        return LexGltfHead.RestoreVertexOrder(head.Mesh, decoded);
+    }
+
+    private static ImportedMeshAsset DecodeGltf(string path, ModelRoot model, Node[] nodes)
+    {
         var positions = new List<Vector3>();
         var normals = new List<Vector3>();
         var tangents = new List<Vector4>();
@@ -145,7 +163,8 @@ public static class ImportedMeshDecoder
         var streamOffsets = new Dictionary<string, int>(StringComparer.Ordinal);
         var streams = new List<(int Offset, int Count)>();
 
-        foreach (var node in nodes)
+        // A mesh without a scene is still a valid detached asset.
+        foreach (var node in nodes.DefaultIfEmpty())
         {
             var world = node?.WorldMatrix ?? Matrix4x4.Identity;
             if (!Matrix4x4.Invert(world, out var inverse)) throw new InvalidDataException("glTF node has a non-invertible transform.");

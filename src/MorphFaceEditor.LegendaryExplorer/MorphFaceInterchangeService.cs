@@ -10,7 +10,6 @@ using MorphFaceEditor.Core.Deformation;
 using MorphFaceEditor.Core.Domain;
 using MorphFaceEditor.LegendaryExplorer.Interchange;
 using SharpGLTF.Schema2;
-using SharpGLTF.Validation;
 using BinarySkeletalMesh = LegendaryExplorerCore.Unreal.BinaryConverters.SkeletalMesh;
 
 namespace MorphFaceEditor.LegendaryExplorer;
@@ -283,13 +282,26 @@ public sealed class MorphFaceInterchangeService
         {
             throw new FileNotFoundException("Imported morph mesh was not found.", path);
         }
-        var project = Path.GetExtension(path).ToLowerInvariant() switch
+        Func<MeshPositionReference, IReadOnlyList<MorphMeshPositionCandidate>> project;
+        var extension = Path.GetExtension(path).ToLowerInvariant();
+        if (extension is ".gltf" or ".glb")
         {
-            ".psk" or ".pskx" => ReadPsk(path),
-            ".gltf" or ".glb" => ReadGltf(path),
-            _ => throw new NotSupportedException(
-                "Morph mesh import supports PSK/PSKX and glTF/GLB files.")
-        };
+            var model = ImportedMeshDecoder.LoadGltf(path);
+            if (ImportedMeshDecoder.TryReadLexHead(path, model) is { } head)
+            {
+                // LEX already baked the pose. A neighbouring MFE sidecar belongs
+                // to a different export, even when it names the same base head.
+                return template => MorphMeshTopologyMatcher.Match(head, template) is { } match
+                    ? [new MorphMeshPositionCandidate(match.CoordinateSystem, match.CanonicalOrderPositions)]
+                    : [];
+            }
+            project = ReadGltf(model);
+        }
+        else if (extension is ".psk" or ".pskx")
+            project = ReadPsk(path);
+        else
+            throw new NotSupportedException("Morph mesh import supports PSK/PSKX and glTF/GLB files.");
+
         var sidecar = ReadVertexMapSidecar(path);
         return baseHead => ApplyVertexMapSidecar(sidecar,
             project(new MeshPositionReference(baseHead.Positions, baseHead.RenderData?.TextureCoordinates)),
@@ -700,11 +712,11 @@ public sealed class MorphFaceInterchangeService
         };
     }
 
-    private static Func<MeshPositionReference, IReadOnlyList<MorphMeshPositionCandidate>> ReadGltf(string path)
+    private static Func<MeshPositionReference, IReadOnlyList<MorphMeshPositionCandidate>> ReadGltf(string path) =>
+        ReadGltf(ImportedMeshDecoder.LoadGltf(path));
+
+    private static Func<MeshPositionReference, IReadOnlyList<MorphMeshPositionCandidate>> ReadGltf(ModelRoot model)
     {
-        // UModel build 1589 occasionally rounds accessor min/max metadata one ULP
-        // inward. The binary position data is valid, so bypass schema bounds checks.
-        var model = ModelRoot.Load(path, new ReadSettings { Validation = ValidationMode.Skip });
         var streams = model.LogicalMeshes
             .SelectMany(mesh => mesh.Primitives)
             .Select(primitive => new VertexStream(

@@ -10,7 +10,11 @@ Dev builds use unique tags such as `1.1.0.1-beta.0123456789ab`, combining the nu
 
 ## Pipeline
 
-`.github/workflows/release.yml` runs on a GitHub-hosted Windows runner with the SDK in `global.json`. It verifies pinned dependencies, rejects native Debug runtime imports, publishes the editor, copies the README and user documentation, and checks every ZIP entry against its source. Development tools, game packages, PDBs and the build licence are excluded. The archive, SHA-256 checksum and source manifest are retained as workflow artifacts.
+`.github/workflows/release.yml` runs on a GitHub-hosted Windows runner with the SDK in `global.json`. Both stable and beta ZIPs contain only `MorphFaceEditor.exe` at the root. The [README and guides](../README.md#documentation) stay on GitHub. Users still need the .NET 10 Desktop Runtime for Windows x64.
+
+Release publishing bundles the managed libraries and runtime configuration into the EXE. .NET extracts `TexConverter.dll` and `CompressionWrappers.dll` into its per-user cache at launch. Ordinary development builds keep their existing output layout.
+
+`Build-Release.ps1` checks the SDK's bundle inputs for pinned dependencies, assembly versions, allowed resources and the desktop runtime requirement. It rejects native Debug runtime imports, development tools, game packages, PDBs and the build licence. `New-ReleaseArchive.ps1` rejects extra publish files and verifies the archived EXE against the published file by SHA-256. The workflow retains the ZIP, checksum and source manifest separately.
 
 The GitHub release starts as a draft. Nexus receives the same ZIP with the main file category, archives the previous version and updates the mod version. After Nexus succeeds, GitHub publishes the release and marks it latest. Release runs queue rather than cancel an active upload. Old version numbers are rejected to prevent accidental downgrades. Give every resulting main commit a new four-part version. Stable GitHub tags use the bare version, such as `1.1.0.1`, so Mod Manager can parse them. ZIP names keep the existing `MorphFaceEditor-v` prefix.
 

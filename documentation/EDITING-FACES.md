@@ -10,7 +10,7 @@ The controls offered depend on the face and the workspace. If a control isn't av
 
 The **Features** tab is divided into categories for different parts of the face. For example, under **Eyes** you'll find sliders for the shape of the eyes as well as settings like **Iris Colour**. Exactly what's available depends on whose face you're editing.
 
-For human faces, **Hair** includes supported hair shape controls alongside its colour and texture settings. Choose the hair mesh with the selector above Features before changing its texture: switching meshes clears the previous hair texture override so the new hair can use its own. This change can be undone. Available controls depend on the face and hair.
+On a human face, choose a hairstyle with **Hair Mesh** near the top of **Features**, then open the **Hair** category below it to adjust the shape, colour and textures. Switching meshes clears the previous hair texture override so the new hair can use its own. You can undo that change. The available controls depend on the face and hair.
 
 Values can be changed by dragging a slider, opening a colour wheel, or using a texture dropdown, with the result shown in the preview. For more precise adjustments, a number can be typed into the box beside it. A value can also be changed with the scroll wheel over the number box: the normal step is 0.1, holding **Ctrl** changes it by 1, and holding **Shift** changes it by 10. God help you if you hold Shift.
 
@@ -60,7 +60,7 @@ The preview is there to help you inspect your work as you go:
 - **Front**, **¾ View** and **Side** return the camera to those views. **Background** opens a colour picker for the preview background. To restore the background for your current interface theme, click **Use theme default**, then **Apply**.
 - The **Material** menu offers **Shaded**, **Unlit** and **Diagnostic** views. Shaded is useful for normal inspection; Unlit shows the face without the preview lighting, while Diagnostic uses colours to distinguish material families.
 - The lighting preset icons at the upper-left of the preview offer **Studio**, **High Contrast**, **Warm Interior**, **Cool Night** and **Cinematic**. A face can look quite different under each, so it's useful to check more than one. **Post Processing** toggles the preview's presentation effects, and **Wireframe** shows the mesh structure.
-- **Hair / Accessory** shows or hides the resolved attachment in the preview. This checkbox doesn't remove or replace the mesh. The actual selection can be changed using the hair or accessory mesh controls above the Features tab.
+- **Hair / Accessory** shows or hides attachments in the preview. To change what the face actually wears, open **Features → Hair / Accessory Meshes**.
 - **LOD** selects which level of detail is shown in the preview. Some LODs are marked **static**, and morph controls may be unavailable for a selected LOD or for features that don't affect it. Choosing an LOD changes the view; it doesn't by itself edit or export the face.
 
 MFE uses the game's own material shaders, but it can't replicate the exact lighting used in each game. Try rotating the head under a couple of different lights to see how the skin, hair and makeup react. It's still worth checking the result in game. Changing the lighting or camera in MFE won't affect anything you save or export.
@@ -79,7 +79,7 @@ On an LE2 or LE3 Shepard, the bar on the right lets you [preview all five stages
 
 The **Bones** tab is for more advanced adjustments and can be left alone while learning the normal Features controls. It is available only where the face has a suitable rig.
 
-A bone can be moved in 3D space using a puck controller. Dragging the puck moves the bone up/down/left/right, while the scroll wheel moves the bone forward/backward.
+Click a bone's name to open its controls. Drag the puck to move the bone left, right, up or down. To move it forwards or backwards, drag **Depth (X +/-)** below the pad or click the pad and use the scroll wheel over it. A single click selects the pad without moving the bone. Press **Escape** or click elsewhere to go back to scrolling the list.
 
 A selected bone's **Reset** restores that bone to its original loaded position; it doesn't reset the whole face. Bone edits can also be undone.
 

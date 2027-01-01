@@ -89,7 +89,9 @@ So if you want a blue tattoo on an Asari's chin, you can quite happily have a re
 
 Vorcha have a single tattoo layer and don't use a region mask for it.
 
-![Asari markings preview beside tattoo pattern and region channel controls](images/asari-tattoo-channels.png)
+For a look at both layers working together, open `sta20_asari_councilor` in **LE1 GlobalMorphs.pcc** and go to **Features → Markings**. The Asari Councillor uses the red channel for her first pattern and the green channel for her second. Both use the same purple **Tattoo Colour**. Try changing it and watch the markings on her forehead and chin change together.
+
+![The LE1 Asari Councillor with her original face markings and both sets of tattoo controls visible under Markings](images/asari-tattoo-channels.png)
 
 ### Krogan
 
@@ -126,7 +128,7 @@ Some textures pack several kinds of information into different channels. A diffu
 
 The dropdown can be searched by texture name, full path, source package or origin. Thumbnails are shown in the list, with a larger preview and source information on hover.
 
-Hovering over a choice temporarily previews it on the face. Clicking it or pressing **Enter** keeps the selection; **Escape** or closing the picker cancels the temporary preview. The list can also be resized if more room is needed by expanding the Face Editor pane.
+Hover over a choice to preview it on the face. Click or press **Enter** to keep it, or press **Escape** to cancel. Drag the little handle at the top of the list upwards to see more rows. If the texture names are getting cut off, widen the Face Editor pane.
 
 The **Show all physical sources** checkbox reveals the available instances of a texture's path, including installed, manually added and open-package sources. It's useful when the same texture exists in several places, such as a vanilla copy and a modded one.
 
@@ -151,7 +153,7 @@ Loose DDS or PNG files can't be added here. The texture needs to be a Texture2D 
 
 ## Hair and accessories
 
-The selectors above the Features and Bones tabs change the face's hair and accessory mesh references. They can be searched by name, path or source package, with temporary previews on hover. The choice is kept with a click or **Enter**, and cancelled with **Escape**. **None** removes the selected attachment from the slot.
+Open **Features → Hair / Accessory Meshes** and choose **Hair Mesh** or **Other Mesh**. Search by name, path or source package and hover over a choice to preview it. Click or press **Enter** to keep it, or press **Escape** to cancel. **None** removes the attachment from that slot.
 
 The **Hair / Accessory** checkbox above the preview only shows or hides the attachment there. It doesn't remove the selected hair from the saved face.
 

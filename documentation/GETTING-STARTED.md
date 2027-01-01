@@ -2,10 +2,10 @@
 
 MFE is a Windows application for Mass Effect Legendary Edition. You'll need the game installed as MFE uses its meshes and textures. If you're setting it up for the first time, check the [requirements](../README.md#requirements) first.
 
-1. Extract the complete MFE download from GitHub or Nexus into a folder. Keep the files together.
-2. Run **MorphFaceEditor.exe**.
+1. Install the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) for Windows **x64** if you haven't already.
+2. Download the ZIP from [GitHub Releases](https://github.com/AudemusN7/LEBioMorphFaceEditor/releases) or [Nexus Mods](https://www.nexusmods.com/masseffectlegendaryedition/mods/3477). Extract **MorphFaceEditor.exe** into a folder of your choice and run it.
 3. On the welcome screen, click **Build Mesh/Texture Databases**.
-4. Click **Rebuild** beside the game you'll be editing, or **Rebuild All** for all detected games. Once the scan finishes, close the database window to reach the editor.
+4. Click **Rebuild** beside the game you'll be editing, or **Rebuild All** for all detected games. Once your game shows a green dot and **Ready**, close the database window to reach the editor.
 
 The databases let MFE find the head meshes, textures and hair in your installed games and mods. Scanning leaves your game files alone. If you're only editing your LE2 Shepard, for example, you only need to scan LE2.
 
@@ -15,24 +15,25 @@ If the scan missed a particular mesh or texture, you can [add it manually](MATER
 
 ![First-run welcome screen with Build Mesh/Texture Databases](images/first-run-welcome.png)
 
-![Mesh/Texture Databases with Rebuild, Rescan Mods and Add Custom Asset](images/mesh-texture-databases.png)
+![Mesh/Texture Databases after a scan, with LE1, LE2 and LE3 all showing Ready](images/mesh-texture-databases.png)
 
 ## Settings
 
 Open **File → Settings** to change the editor's appearance, language and game directory.
 
 - Choose a **Language**, then restart MFE for the change to take effect.
-- Choose **System**, **Light** or **Dark** under **Theme**. System follows your Windows theme.
-- Select the **Accent Colour** swatch to choose a colour for the interface.
+- **Theme** starts on **Mass Effect (Default)** for a fresh install. You can also choose **Cerberus**, **Systems Alliance**, **Dark** or **Light**. If you'd rather make it more dynamic, **Game Adaptive** switches to Mass Effect for LE1, Cerberus for LE2 and Systems Alliance for LE3.
+- Click the swatch beside **Accent Colour** or **Highlight Colour** to customise the current theme. Pick a colour on the wheel and adjust the brightness, or type a six-digit HEX value. **Apply** keeps the change. To get the original colour back, click **Reset**, then **Apply**. Each preset remembers its own colours, including when Game Adaptive switches between them.
+- Untick **Mass Effect Fonts** if you prefer a more stock Windows font. You can do this with any theme.
 - Under **Game Paths**, use **Browse** or enter the Mass Effect Legendary Edition folder if MFE hasn't found the right installation. Choose the main folder containing `Game\Launcher\MassEffectLauncher.exe`. A browsed path is applied immediately; a typed path is applied when you press Enter, click away or close Settings.
 
 If you change to another installation, rebuild the databases for the games you use through **Mesh/Texture Databases**. The previous installation's automatically found assets won't be used with the new game directory.
 
-![Settings with language, theme, accent colour and troubleshooting options](images/settings.png)
+![Settings with the default Mass Effect theme, accent and highlight colours, font option, game directory and troubleshooting tools](images/settings.png)
 
 ## Updates
 
-MFE checks GitHub for a newer release when it starts. If one is available, click **Update Available** in the status bar to open its release page and download it. Updates aren't installed automatically.
+MFE checks GitHub for a newer release when it starts. If one is available, click **Update Available** in the status bar to open its release page and download the ZIP. Close MFE, then replace **MorphFaceEditor.exe** with the new copy. If your old version came with separate DLLs, extract the new EXE into a fresh folder.
 
 ## Where's my Shepard?
 
@@ -54,7 +55,7 @@ If you've downloaded a headmorph or a preset, you can open that through **File �
 | **MFE morph or material preset** (`.ron`) | Just the face shape sliders or just the appearance settings. You can apply either to a compatible face. |
 | **Gibbed headmorph** (`.me2headmorph`, `.me3headmorph`) | A headmorph previously exported from the legacy ME2/ME3 Gibbed save editors. These can be imported for LE2 and LE3, respectively. |
 | **PCC** (`.pcc`) | A game package containing NPC faces. Those faces can be edited and saved directly in the package or exported to another file. |
-| **Custom mesh** (`.gltf`, `.glb`, `.psk`, `.pskx`) | A mesh that can be assigned head materials and previewed with your chosen settings. The result can be exported to PCC, or its material settings exported to an MFE RON. This is an advanced workflow. |
+| **Head mesh** (`.gltf`, `.glb`, `.psk`, `.pskx`) | Recognised [Shepard heads](PLAYER-FACES.md#import-a-sculpted-player-head) open in the Player workspace. For other meshes, use the [Custom Mesh Workspace](CUSTOM-MESHES.md) to assign materials, preview the result and export a PCC or material preset. |
 
 For NPC work, the mod page also has **Global Morphs** packages, with every face from each game collected into one file. These are opened just like any other PCC containing faces.
 
@@ -84,9 +85,7 @@ The **Bones** tab is for advanced editing and can be left alone while you're get
 
 ### Colours and materials
 
-Colour swatches can be selected to open the colour picker. Other material sliders control things like shine and the strength of particular effects. The available settings depend on the face being edited.
-
-For a first go, try changing **Iris Colour**. Click **Edit** beside the colour, pick something gloriously unsubtle and have a look at the preview. **Apply** keeps it and **Cancel** puts it back.
+For a first go, open **Features → Eyes** and scroll down to **Iris Colour**. Click **Edit** beside the colour, pick something gloriously unsubtle and have a look at the preview. **Apply** keeps it and **Cancel** puts it back.
 
 ### Textures
 
@@ -94,7 +93,7 @@ The **Textures** sections contain choices for the relevant part of the face. A d
 
 ### Hair and accessories
 
-Hair and accessory meshes can be changed using the selectors above the Features and Bones tabs. For human faces, the **Hair** category in Features brings together supported hair shape, colour and texture controls. The controls offered depend on the face and hair being used.
+Open **Features** and look under **Hair / Accessory Meshes** to change the hairstyle or accessory. For human faces, the **Hair** category below the selectors brings together the shape, colour and texture controls available for that face and hairstyle.
 
 Choose the hair mesh before adjusting its texture. Changing the hair mesh clears the previous hair texture override, so the replacement can use its own texture; the change can be undone. The **Hair / Accessory** checkbox above the preview only controls whether attachments are shown there; the selected hair isn't removed when it's unticked.
 

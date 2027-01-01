@@ -113,11 +113,13 @@ Use these in the **Bones** tab when bone editing is available. This is an advanc
 | Control | Action |
 | --- | --- |
 | Click a bone's name/header | Show its controls. Click it again to collapse them. |
-| Left-drag in the puck's square pad | Move the bone left/right and up/down (**Y/Z**). |
-| Scroll wheel over the pad | Adjust depth (**X**) in steps of **0.1**. |
-| **Ctrl + Scroll wheel** over the pad | Adjust depth in steps of **1**. |
-| **Shift + Scroll wheel** over the pad | Adjust depth in steps of **10**. |
-| Drag the **Depth (X)** control below the pad | Adjust depth directly. |
+| Click the pad | Select it for wheel edits without moving the bone. |
+| Left-drag in the pad | Move the bone left/right and up/down (**Y/Z**). |
+| Scroll wheel over the selected pad | Adjust depth (**X**) in steps of **0.1**. |
+| **Ctrl + Scroll wheel** over the selected pad | Adjust depth in steps of **1**. |
+| **Shift + Scroll wheel** over the selected pad | Adjust depth in steps of **10**. |
+| **Escape** or click outside the pad | Deselect the pad so the wheel scrolls the list again. |
+| Drag **Depth (X +/-)** below the pad | Adjust depth directly. |
 | Click the bone's **Reset** | Restore that bone to its original loaded position. |
 
 ![Bone movement puck, depth slider, numeric coordinates and Reset](images/bone-controls.png)

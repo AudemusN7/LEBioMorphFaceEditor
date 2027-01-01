@@ -11,11 +11,11 @@ For the normal editing and camera controls, see [Editing Faces](EDITING-FACES.md
 1. The **Mesh/Texture Database** for the game you'll be using should be built first. Setup is covered in [Getting Started](GETTING-STARTED.md).
 2. Import your mesh through **File → Open File** (Ctrl+O), or drag it onto the window. **PSK**, **PSKX**, **glTF** and **GLB** files are supported.
 3. Select your target LE game when prompted, then enter a name for your imported mesh.
-4. Your mesh will open in a **Custom Mesh Workspace**. It'll look fairly lifeless at this point. That's normal. The material slots all start out as **Unassigned**.
+4. If you see **Custom Mesh Workspace** at the top, the mesh will look fairly lifeless at this point. That's normal. The material slots all start out as **Unassigned**.
 
 If your `.gltf` came with a `.bin` file, keep them together. The `.bin` contains the actual mesh data. If you exported the head from MFE, keep the matching `.mfe.json` file alongside it too.
 
-If MFE recognises a [Player head](PLAYER-FACES.md), it may open it as a Player morph instead.
+If MFE recognises the mesh as a [Player head](PLAYER-FACES.md#import-a-sculpted-player-head), it'll open in the Player workspace instead. You can skip the material assignments below.
 
 The game supports up to four bone influences per vertex. If an imported PSK has more, MFE warns you and keeps and normalises the four strongest weights for those vertices. The resting shape stays the same, but the mesh may deform differently when the face animates. Recognised Player heads use the game's original rig and weights instead. In either case, the original PSK isn't changed.
 

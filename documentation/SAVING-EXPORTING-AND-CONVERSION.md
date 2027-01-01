@@ -93,7 +93,7 @@ Custom Mesh workspaces use a different PCC export: **Save Mesh and Materials to 
 2. Choose an output folder and complete the export. MFE exports the head and any available hair and accessories; these are separate meshes, with hair and accessories in their own folders.
 3. Keep the files and folders together, including the head's `.mfe.json` sidecar and any glTF `.bin` files beside their meshes.
 
-The sidecar holds head information that the mesh file alone can't preserve. Its name follows the mesh filename: for example, `MyHead.gltf` has `MyHead.gltf.mfe.json` beside it. Keep those names paired if you move or rename the files.
+The sidecar holds head information that the mesh file alone can't preserve. For example, `MyHead.gltf` has `MyHead.gltf.mfe.json` beside it. Keep those names paired if you move or rename the files. If you're bringing a sculpt back into MFE, see [Import a sculpted Player head](PLAYER-FACES.md#import-a-sculpted-player-head).
 
 The textured options also write `.materials.json` information and texture images. PSK exports include `.mat` files and TGA textures; glTF uses PNG for supported diffuse and normal bindings, with other maps in TGA. These material files approximate the game materials for modelling tools. Packed maps and some effects may need manual setup in your modelling tool.
 
@@ -121,9 +121,11 @@ For Shepard in a Player workspace, you can convert straight to a new Player RON.
 
 Conversion writes the output PCC directly. It adds a converted face to an existing destination rather than changing an actor's assignment, and it doesn't switch the editor to that destination. Choose a different file from the source PCC.
 
-![Convert Morph with target game choices and an optional existing destination](images/convert-morph-dialog.png)
+In this example, we're converting an LE1 Asari to LE2. We've left the destination blank so MFE will create a new PCC.
 
-![Successful conversion report with source and target profiles, transferred sliders, materials and LODs](images/conversion-report.png)
+![Convert Morph with LE2 selected and the optional destination left blank](images/convert-morph-dialog.png)
+
+![The conversion report confirms that all 52 non-zero sliders transferred and three destination LODs were baked](images/conversion-report.png)
 
 ### Check the result
 

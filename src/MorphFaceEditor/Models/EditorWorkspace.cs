@@ -40,6 +40,8 @@ internal sealed class EditorWorkspace : IDisposable
     public ImportedMeshAsset? Mesh { get; private init; }
     public ImportedFaceFile? ImportedFile { get; set; }
     public Dictionary<string, MorphFaceGeometryMode> GeometryModes { get; } = new(StringComparer.OrdinalIgnoreCase);
+    // ImportedFile follows the latest import, but earlier mesh faces can be reopened in the sidebar.
+    public HashSet<string> PlayerMeshFacePaths { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     // A native Save can be current while its disposable PCC still holds an older editing projection.
     public bool CareerDraftPendingInPackage { get; set; }

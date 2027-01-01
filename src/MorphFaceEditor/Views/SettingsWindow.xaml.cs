@@ -1,12 +1,14 @@
+using MorphFaceEditor.Controls;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using Microsoft.Win32;
 using MorphFaceEditor.Infrastructure;
 using MorphFaceEditor.LegendaryExplorer;
 using MorphFaceEditor.ViewModels;
-using ThemeMode = MorphFaceEditor.Infrastructure.ThemeMode;
+using EditorThemeMode = MorphFaceEditor.Infrastructure.ThemeMode;
 
 namespace MorphFaceEditor.Views;
 
@@ -33,9 +35,17 @@ public partial class SettingsWindow : Window
         GameDirectoryPath.Text = _savedGameDirectoryText;
         LanguageSelector.ItemsSource = LanguageOption.All;
         UpdateLanguageSelection();
+        ThemeSelector.ItemsSource = new[]
+        {
+            ThemeChoice(EditorThemeMode.MassEffect, "loc_Settings_ThemeMassEffect"),
+            ThemeChoice(EditorThemeMode.Cerberus, "loc_Settings_ThemeCerberus"),
+            ThemeChoice(EditorThemeMode.Alliance, "loc_Settings_ThemeAlliance"),
+            ThemeChoice(EditorThemeMode.GameAdaptive, "loc_Settings_ThemeGameAdaptive"),
+            ThemeChoice(EditorThemeMode.Dark, "loc_Settings_ThemeDark"),
+            ThemeChoice(EditorThemeMode.Light, "loc_Settings_ThemeLight")
+        };
         _themes = themes;
         ThemeSelector.IsEnabled = themes is not null;
-        AccentColourButton.IsEnabled = themes is not null;
         if (themes is not null)
         {
             themes.Changed += OnThemeChanged;
@@ -57,7 +67,7 @@ public partial class SettingsWindow : Window
         _updatingLanguage = false;
     }
 
-    private void OnLanguageSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    private void OnLanguageSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_updatingLanguage || _preferences is null || LanguageSelector.SelectedItem is not LanguageOption selected) return;
         try
@@ -72,26 +82,63 @@ public partial class SettingsWindow : Window
         }
     }
 
+    private readonly Dictionary<EditorThemeMode, string> _themeLabels = new();
+
+    private ComboBoxItem ThemeChoice(EditorThemeMode mode, string labelKey)
+    {
+        var label = Loc.Text(labelKey);
+        _themeLabels.Add(mode, label);
+        return new ComboBoxItem { Tag = mode, Content = label };
+    }
+
     private void OnThemeChanged(object? sender, EventArgs e) => UpdateThemeSelection();
     private void UpdateThemeSelection()
     {
+        if (_themes is null) return;
         _updatingTheme = true;
-        ThemeSelector.SelectedIndex = (int)_themes!.Mode;
+        // Old System preferences display the current Windows palette until a preset is chosen.
+        var selected = _themes.Mode == EditorThemeMode.System ? _themes.EffectiveMode : _themes.Mode;
+        foreach (ComboBoxItem item in ThemeSelector.Items)
+        {
+            var mode = (EditorThemeMode)item.Tag;
+            var label = _themeLabels[mode];
+            if (_themes.IsCustom(mode == selected ? _themes.Mode : mode))
+                label = mode == EditorThemeMode.MassEffect
+                    ? Loc.Text("loc_Settings_ThemeMassEffectCustom")
+                    : Loc.Format("loc_Settings_ThemeCustom", label);
+            if (Equals(item.Content, label)) continue;
+            // WPF caches the closed selector's text until the selection changes.
+            if (item.IsSelected) ThemeSelector.SelectedIndex = -1;
+            item.Content = label;
+        }
+        ThemeSelector.SelectedValue = selected;
+        MassEffectFontsCheckBox.IsChecked = _themes.UseMassEffectFonts;
         _updatingTheme = false;
     }
-    private void OnThemeSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    private void OnMassEffectFontsChanged(object sender, RoutedEventArgs e)
     {
-        if (_updatingTheme || _themes is null || ThemeSelector.SelectedIndex < 0) return;
-        try { _themes.SetMode((ThemeMode)ThemeSelector.SelectedIndex); }
+        if (_updatingTheme || _themes is null) return;
+        try { _themes.SetMassEffectFonts(MassEffectFontsCheckBox.IsChecked == true); }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            UpdateThemeSelection();
+            OperationStatus.Text = Loc.Format("loc_Settings_ThemeSaveFailed", UserFacingMessageFormatter.Format(exception));
+        }
+    }
+    private void OnThemeSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_updatingTheme || _themes is null || ThemeSelector.SelectedValue is not EditorThemeMode mode) return;
+        try { _themes.SetMode(mode); }
         catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException)
         {
             UpdateThemeSelection();
             OperationStatus.Text = Loc.Format("loc_Settings_ThemeSaveFailed", UserFacingMessageFormatter.Format(exception));
         }
     }
-    private void OnAccentColourClick(object sender, RoutedEventArgs e)
+    private void OnColourClick(object sender, RoutedEventArgs e)
     {
-        if (_themes is not null) _ = new AccentColorPickerWindow(_themes) { Owner = this }.ShowDialog();
+        if (_themes is null) return;
+        _ = new AccentColorPickerWindow(_themes, highlight: sender == HighlightColourButton) { Owner = this }.ShowFromButton(sender);
     }
 
     private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
@@ -113,7 +160,7 @@ public partial class SettingsWindow : Window
             InitialDirectory = Directory.Exists(GameDirectoryPath.Text) ? GameDirectoryPath.Text : null,
             Multiselect = false
         };
-        if (dialog.ShowDialog(this) != true) return;
+        if (dialog.ShowFromButton(this, sender) != true) return;
         GameDirectoryPath.Text = dialog.FolderName;
         SaveGameDirectory();
     }
@@ -181,7 +228,7 @@ public partial class SettingsWindow : Window
             OverwritePrompt = true,
             FileName = $"MFE-Diagnostics-{DateTime.Now:yyyyMMdd-HHmmss}.zip"
         };
-        if (dialog.ShowDialog(this) != true) return;
+        if (dialog.ShowFromButton(this, sender) != true) return;
         SetOperating(true);
         OperationStatus.Text = Loc.Text("loc_Settings_CollectingLogs");
         try
@@ -190,13 +237,13 @@ public partial class SettingsWindow : Window
             OperationStatus.Text = Loc.Format("loc_Settings_ExportedFiles", result.Entries.Count);
             _ = new EditorMessageWindow(Loc.Text("loc_Settings_ExportedTitle"), Loc.Format("loc_Settings_SavedTo", result.Path) +
                 (result.Warnings.Count > 0 ? "\n\n" + string.Join("\n", result.Warnings) : ""))
-                { Owner = this }.ShowDialog();
+                { Owner = this }.ShowFromButton(sender);
         }
         catch (Exception exception)
         {
             OperationStatus.Text = Loc.Text("loc_Settings_ExportFailed");
             _ = new EditorMessageWindow(Loc.Text("loc_Settings_ExportFailedTitle"), UserFacingMessageFormatter.Format(exception))
-                { Owner = this }.ShowDialog();
+                { Owner = this }.ShowFromButton(sender);
         }
         finally { SetOperating(false); }
     }
@@ -207,7 +254,7 @@ public partial class SettingsWindow : Window
         var confirmation = new EditorMessageWindow(Loc.Text("loc_Settings_ClearQuestion"),
             Loc.Text("loc_Settings_ClearConfirmation"),
             confirmation: true, primaryLabel: Loc.Text("loc_Settings_ClearExit"), secondaryLabel: Loc.Text("loc_Common_Cancel")) { Owner = this };
-        if (confirmation.ShowDialog() != true) return;
+        if (confirmation.ShowFromButton(sender) != true) return;
         SetOperating(true);
         try
         {
@@ -226,7 +273,6 @@ public partial class SettingsWindow : Window
         ClearDataButton.IsEnabled = !operating;
         CloseButton.IsEnabled = !operating;
         ThemeSelector.IsEnabled = !operating && _themes is not null;
-        AccentColourButton.IsEnabled = !operating && _themes is not null;
         LanguageSelector.IsEnabled = !operating;
         GameDirectoryPath.IsEnabled = !operating;
         BrowseGameDirectoryButton.IsEnabled = !operating;

@@ -1,7 +1,17 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="DarkColours.xaml" /></ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="MassEffectColours.xaml" /></ResourceDictionary.MergedDictionaries>
+    <!-- The standalone Localiser shares control templates, but keeps its Windows typeface. -->
+    <FontFamily x:Key="ControlFont">Segoe UI</FontFamily>
+    <FontFamily x:Key="HeadingFont">Segoe UI</FontFamily>
     <SolidColorBrush x:Key="WindowBackground" Color="{StaticResource Default.Window}" />
+    <SolidColorBrush x:Key="OnAccent" Color="{StaticResource Default.Window}" />
+    <SolidColorBrush x:Key="OnHighlight" Color="{StaticResource Default.Window}" />
+    <SolidColorBrush x:Key="NavigationButtonBackground" Color="{StaticResource Default.NavigationButton}" />
+    <SolidColorBrush x:Key="OpenBackground" Color="{StaticResource Default.OpenBackground}" />
+    <SolidColorBrush x:Key="OpenText" Color="{StaticResource Default.OpenText}" />
+    <SolidColorBrush x:Key="OpenBorder" Color="{StaticResource Default.Highlight}" />
+    <SolidColorBrush x:Key="Highlight" Color="{StaticResource Default.Highlight}" />
     <SolidColorBrush x:Key="InputBackground" Color="{StaticResource Default.Window}" />
     <SolidColorBrush x:Key="PanelBackground" Color="{StaticResource Default.Panel}" />
     <SolidColorBrush x:Key="RaisedBackground" Color="{StaticResource Default.Raised}" />

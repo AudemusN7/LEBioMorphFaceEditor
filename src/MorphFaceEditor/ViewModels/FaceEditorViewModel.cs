@@ -104,7 +104,8 @@ public sealed class FaceEditorViewModel : ObservableObject, IDisposable
         MorphFaceGame? playerRandomisationGame = null,
         bool customMaterialRegistryAvailable = false,
         bool isTextureRegistryPending = false,
-        PcsavHeadMorphWorkspace? headImportHistory = null)
+        PcsavHeadMorphWorkspace? headImportHistory = null,
+        bool hideMorphControls = false)
     {
         _session = session;
         _references = references;
@@ -141,7 +142,7 @@ public sealed class FaceEditorViewModel : ObservableObject, IDisposable
             .Select(lod => lod.LodIndex)
             .ToHashSet();
         Features = session.Evaluation.Resolution.Features
-            .Where(_ => !ignoresAuthoredGeometry)
+            .Where(_ => !ignoresAuthoredGeometry && !hideMorphControls)
             .Select(feature => new MorphFeatureEditorViewModel(
                 session,
                 MorphFeatureLodMetadata.MarkLodCoverage(

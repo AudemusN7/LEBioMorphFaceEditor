@@ -11,7 +11,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <StackPanel Margin="0,0,0,12">
-            <TextBlock Text="{DynamicResource loc_View_ThemeDebugWindow_LIVETHEMEPALETTE}" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" />
+            <TextBlock Text="{DynamicResource loc_View_ThemeDebugWindow_LIVETHEMEPALETTE}" Foreground="{DynamicResource Accent}" FontFamily="{DynamicResource HeadingFont}" FontSize="11" />
             <TextBlock Text="{DynamicResource loc_View_ThemeDebugWindow_ClickASwatchToEditLinkedRolesUpdateTogetherCancelRestor}"
                        Foreground="{DynamicResource SecondaryText}" TextWrapping="Wrap" Margin="0,6,0,0" />
         </StackPanel>
@@ -27,7 +27,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,10,0">
                                     <TextBlock Text="{Binding Group}" Foreground="{DynamicResource MutedText}" FontSize="10" />
-                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="0,2,0,0" />
+                                    <TextBlock Text="{Binding Name}" FontFamily="{DynamicResource ControlFont}" Margin="0,2,0,0" />
                                     <TextBlock Text="{Binding Roles}" Foreground="{DynamicResource SecondaryText}"
                                                FontSize="10" TextWrapping="Wrap" Margin="0,3,0,0" />
                                 </StackPanel>

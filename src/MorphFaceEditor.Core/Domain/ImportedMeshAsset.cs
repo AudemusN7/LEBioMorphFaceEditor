@@ -40,6 +40,10 @@ public sealed record ImportedMeshAsset(
     /// <summary>Source points whose excess bone weights were limited to four during import.</summary>
     public int ReducedBoneInfluencePointCount { get; init; }
 
+    /// <summary>The exporter supplied a complete vertex permutation, restored during import.
+    /// This alone does not establish correspondence with a game mesh.</summary>
+    public bool RestoredOriginalVertexOrder { get; init; }
+
     public bool HasCompleteTextureCoordinates =>
         TextureCoordinates?.Length == Positions.Length && TextureCoordinatesAreComplete;
 

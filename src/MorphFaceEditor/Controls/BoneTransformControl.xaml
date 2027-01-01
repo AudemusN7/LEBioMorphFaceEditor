@@ -4,42 +4,85 @@
              xmlns:controls="clr-namespace:MorphFaceEditor.Controls"
              Focusable="False"
              HorizontalAlignment="Stretch">
-    <Grid SizeChanged="OnControlSizeChanged">
+    <UserControl.Resources>
+        <Style x:Key="DirectionLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Padding" Value="5,2" />
+            <Setter Property="Background" Value="{DynamicResource BonePadBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryText}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="DepthIndicator" TargetType="Shape">
+            <Setter Property="Fill" Value="{DynamicResource Accent}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsMouseCaptured, ElementName=DepthTrack}" Value="True">
+                    <Setter Property="Fill" Value="{DynamicResource Highlight}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+    <Grid>
         <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="26" />
         </Grid.RowDefinitions>
 
-        <controls:SquareDecorator HorizontalAlignment="Stretch">
-            <Border x:Name="Pad"
+        <controls:SquareDecorator>
+            <controls:ChamferedBorder x:Name="Pad" Chamfer="10"
+                    Focusable="True" KeyboardNavigation.IsTabStop="False"
+                    LostKeyboardFocus="OnPadLostFocus" PreviewKeyDown="OnPadKeyDown"
                     Background="{DynamicResource BonePadBackground}"
-                    BorderBrush="{DynamicResource BonePadBorder}"
-                    BorderThickness="1"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                     Cursor="Cross"
                     MouseLeftButtonDown="OnPadMouseLeftButtonDown"
                     MouseMove="OnPadMouseMove"
                     MouseLeftButtonUp="OnPadMouseLeftButtonUp"
                     PreviewMouseWheel="OnPadMouseWheel">
-                <Grid Margin="1" ClipToBounds="True">
-                    <Rectangle Width="1" HorizontalAlignment="Center" Fill="{DynamicResource BoneGridLine}" />
-                    <Rectangle Height="1" VerticalAlignment="Center" Fill="{DynamicResource BoneGridLine}" />
-                    <TextBlock Text="{DynamicResource loc_View_BoneTransformControl_UpZ}" Foreground="{DynamicResource MutedText}" FontSize="9"
-                               HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,5,0,0" />
-                    <TextBlock Text="{DynamicResource loc_View_BoneTransformControl_DownZ}" Foreground="{DynamicResource MutedText}" FontSize="9"
-                               HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,5" />
-                    <TextBlock Text="{DynamicResource loc_View_BoneTransformControl_LeftY}" Foreground="{DynamicResource MutedText}" FontSize="9"
-                               HorizontalAlignment="Left" VerticalAlignment="Center" Margin="5,0,0,0" />
-                    <TextBlock Text="{DynamicResource loc_View_BoneTransformControl_RightY}" Foreground="{DynamicResource MutedText}" FontSize="9"
-                               HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,5,0" />
-                    <Canvas x:Name="PuckCanvas" IsHitTestVisible="False">
-                        <Ellipse x:Name="Puck"
-                                 Width="20" Height="20"
-                                 Fill="{DynamicResource Accent}"
-                                 Stroke="{DynamicResource PuckOutline}"
-                                 StrokeThickness="2" />
+                <Grid Margin="1" IsHitTestVisible="False" SnapsToDevicePixels="True">
+                    <Rectangle Width="1" Fill="{DynamicResource BoneGridLine}" Opacity=".4" />
+                    <Rectangle Height="1" Fill="{DynamicResource BoneGridLine}" Opacity=".4" />
+                    <TextBlock Text="{DynamicResource loc_View_BoneTransformControl_UpZ}" Style="{StaticResource DirectionLabel}"
+                               VerticalAlignment="Top" Margin="0,5,0,0" />
+                    <TextBlock Text="{DynamicResource loc_View_BoneTransformControl_DownZ}" Style="{StaticResource DirectionLabel}"
+                               VerticalAlignment="Bottom" Margin="0,0,0,5" />
+                    <TextBlock Text="{DynamicResource loc_View_BoneTransformControl_LeftY}" Style="{StaticResource DirectionLabel}"
+                               HorizontalAlignment="Left" Margin="5,0,0,0" />
+                    <TextBlock Text="{DynamicResource loc_View_BoneTransformControl_RightY}" Style="{StaticResource DirectionLabel}"
+                               HorizontalAlignment="Right" Margin="0,0,5,0" />
+                    <Canvas x:Name="PuckCanvas" SizeChanged="OnControlSizeChanged">
+                        <Viewbox x:Name="Puck" Width="40" Height="40" SnapsToDevicePixels="False">
+                            <Grid Width="48" Height="48">
+                                <Ellipse Fill="{DynamicResource BonePadBackground}" />
+                                <!-- Four arcs leave the axes visible around a precise centre point. -->
+                                <Path x:Name="PuckRing" StrokeThickness="3"
+                                      Data="M28,3.4 A21,21 0 0 1 44.6,20 M44.6,28 A21,21 0 0 1 28,44.6
+                                            M20,44.6 A21,21 0 0 1 3.4,28 M3.4,20 A21,21 0 0 1 20,3.4">
+                                    <Path.Style>
+                                        <Style TargetType="Path">
+                                            <Setter Property="Stroke" Value="{DynamicResource Accent}" />
+                                            <Setter Property="Fill" Value="{DynamicResource ActiveTab}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsPadSelected, RelativeSource={RelativeSource AncestorType=controls:BoneTransformControl}}" Value="True">
+                                                    <Setter Property="Stroke" Value="{DynamicResource Highlight}" />
+                                                    <Setter Property="Fill" Value="{DynamicResource OpenBackground}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsMouseCaptured, ElementName=DepthTrack}" Value="True">
+                                                    <Setter Property="Stroke" Value="{DynamicResource Highlight}" />
+                                                    <Setter Property="Fill" Value="{DynamicResource OpenBackground}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Path.Style>
+                                </Path>
+                                <Ellipse Margin="7" Fill="{Binding Fill, ElementName=PuckRing}"
+                                         Stroke="{Binding Stroke, ElementName=PuckRing}" StrokeThickness="1" />
+                                <Ellipse Margin="18" Fill="{Binding Stroke, ElementName=PuckRing}" />
+                            </Grid>
+                        </Viewbox>
                     </Canvas>
                 </Grid>
-            </Border>
+            </controls:ChamferedBorder>
         </controls:SquareDecorator>
 
         <Grid Grid.Row="1" Margin="0,8,0,0">
@@ -47,17 +90,32 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <TextBlock Text="{DynamicResource loc_View_BoneTransformControl_DepthX}" Foreground="{DynamicResource SecondaryText}" FontSize="10"
-                       Margin="0,0,8,0" VerticalAlignment="Center" />
-            <Grid x:Name="DepthTrack" Grid.Column="1" Height="18"
+            <TextBlock Text="{DynamicResource loc_View_BoneTransformControl_DepthX}" Foreground="{DynamicResource SecondaryText}"
+                       FontFamily="{DynamicResource ControlFont}" FontSize="13" Margin="0,0,12,0" VerticalAlignment="Center" />
+            <Grid x:Name="DepthTrack" Grid.Column="1" Height="21" Background="Transparent"
                   Cursor="SizeWE"
                   MouseLeftButtonDown="OnDepthMouseLeftButtonDown"
                   MouseMove="OnDepthMouseMove"
                   MouseLeftButtonUp="OnDepthMouseLeftButtonUp">
-                <Rectangle Height="2" Fill="{DynamicResource BoneRail}" VerticalAlignment="Center" />
-                <Rectangle Width="1" Height="10" Fill="{DynamicResource MutedText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                <Canvas x:Name="DepthCanvas" IsHitTestVisible="False">
-                    <Rectangle x:Name="DepthThumb" Canvas.Top="3" Width="3" Height="12" Fill="{DynamicResource Accent}" />
+                <Rectangle Height="3">
+                    <Rectangle.Style>
+                        <Style TargetType="Rectangle">
+                            <Setter Property="Fill" Value="{DynamicResource BorderBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsMouseCaptured, ElementName=DepthTrack}" Value="True">
+                                    <Setter Property="Fill" Value="{DynamicResource OpenBackground}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Rectangle.Style>
+                </Rectangle>
+                <Canvas x:Name="DepthCanvas" IsHitTestVisible="False" SizeChanged="OnControlSizeChanged">
+                    <Rectangle x:Name="DepthFill" Canvas.Top="9" Height="3" Style="{StaticResource DepthIndicator}" />
+                </Canvas>
+                <Rectangle Width="1" Height="11" Fill="{DynamicResource MutedText}" IsHitTestVisible="False" />
+                <Canvas IsHitTestVisible="False">
+                    <Path x:Name="DepthThumb" Canvas.Top="3" Width="9" Height="15" Data="M0,0 H9 V11 L5,15 H0 Z"
+                          Style="{StaticResource DepthIndicator}" />
                 </Canvas>
             </Grid>
         </Grid>

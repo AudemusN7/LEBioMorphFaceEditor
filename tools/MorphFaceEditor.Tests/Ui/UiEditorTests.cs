@@ -23,6 +23,7 @@ internal static class UiEditorTests
     [
         new("continuous controls complete captured edits on rebind capture focus and unload", ContinuousControlLifetimesKeepCapturedEdits),
         new("bone pointer and wheel gestures retain captured edits through rebind unload and timeout", BoneControlLifetimesKeepHistory),
+        new("bone puck scales across the full depth bar without clamping authored X", BonePuckTracksDepth),
         new("bone numeric textbox rejects non-finite Enter before a wheel gesture", BoneNumericTextRejectsNonFinite),
         new("bound slider ranges preserve Cursed imported and replayed authored values", AuthoredValuesKeepCurrentSliderRanges),
         new("morph controls disable when the selected LOD has no target geometry", MorphControlsDisableForTargetlessLod),
@@ -209,10 +210,25 @@ internal static class UiEditorTests
         var pad = (Border)control.FindName("Pad");
         void Pointer(RoutedEvent routedEvent) => pad.RaiseEvent(
             new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left) { RoutedEvent = routedEvent });
-        void Wheel() => pad.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, Environment.TickCount, 120)
-            { RoutedEvent = Mouse.PreviewMouseWheelEvent });
+        void Wheel(bool handled)
+        {
+            var args = new MouseWheelEventArgs(Mouse.PrimaryDevice, Environment.TickCount, 120)
+                { RoutedEvent = Mouse.PreviewMouseWheelEvent };
+            pad.RaiseEvent(args);
+            TestAssert.Equal(handled, args.Handled);
+        }
+        void SelectPad()
+        {
+            Pointer(UIElement.MouseLeftButtonDownEvent);
+            Pointer(UIElement.MouseLeftButtonUpEvent);
+        }
 
+        Wheel(handled: false);
+        TestAssert.True(!first.IsDirty && !first.UndoCommand.CanExecute(null),
+            "Scrolling over an unselected pad edited the bone.");
         Pointer(UIElement.MouseLeftButtonDownEvent);
+        Wheel(handled: true);
+        TestAssert.True(firstBone.X.Value > 0, "Scrolling while holding the puck did not adjust depth.");
         firstBone.X.Value = 0.25f;
         firstBone.Y.Value = -0.5f;
         firstBone.Z.Value = 0.75f;
@@ -226,7 +242,12 @@ internal static class UiEditorTests
 
         Pointer(UIElement.MouseLeftButtonUpEvent);
         TestAssert.True(!second.UndoCommand.CanExecute(null), "A stale pointer release edited the replacement bone.");
-        Wheel();
+        Wheel(handled: false);
+        SelectPad();
+        TestAssert.True(!second.IsDirty && !second.UndoCommand.CanExecute(null),
+            "Rebinding retained puck selection or clicking the pad authored an edit.");
+        Wheel(handled: true);
+        TestAssert.True(secondBone.X.Value > 0, "Scrolling after releasing the selected puck did not adjust depth.");
         control.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
         TestAssert.True(second.UndoCommand.CanExecute(null), "Unloading did not complete the replacement bone gesture.");
         second.UndoCommand.Execute(null);
@@ -234,8 +255,11 @@ internal static class UiEditorTests
             "Unloading did not complete the replacement bone gesture.");
 
         control.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
-        Wheel();
-        Wheel();
+        Wheel(handled: false);
+        TestAssert.True(!second.IsDirty, "Reloading the pad retained its wheel selection.");
+        SelectPad();
+        Wheel(handled: true);
+        Wheel(handled: true);
         await Task.Delay(550);
         TestAssert.True(second.UndoCommand.CanExecute(null), "The bone wheel idle timer did not complete its edit.");
         second.UndoCommand.Execute(null);
@@ -244,6 +268,82 @@ internal static class UiEditorTests
             "Wheel timeout did not retain one complete authored action.");
         control.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
     }));
+
+    private static void BonePuckTracksDepth() => WpfTestDispatcher.Invoke(() =>
+    {
+        using var reader = new MorphFacePackageReader();
+        using var editor = CreateEditor(reader);
+        var bone = editor.BoneTransforms.Single(value => value.BoneName == "root");
+        var control = new BoneTransformControl { DataContext = bone };
+        var canvas = (Canvas)control.FindName("PuckCanvas");
+        var puck = (FrameworkElement)control.FindName("Puck");
+        var rail = (Canvas)control.FindName("DepthCanvas");
+        var thumb = (FrameworkElement)control.FindName("DepthThumb");
+        var entry = new TextBox { DataContext = bone.X };
+        entry.SetBinding(TextBox.TextProperty, new Binding(nameof(BoneAxisEditorViewModel.Value))
+            { Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.LostFocus });
+        // Keep the loaded range even when a typed value extends the editable bounds.
+        var minimum = bone.X.Minimum;
+        var span = bone.X.Maximum - minimum;
+
+        double AtDepth(float fraction)
+        {
+            var value = minimum + fraction * span;
+            var expected = new Vector3(value, bone.Y.Value, bone.Z.Value);
+            entry.Text = value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            entry.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
+            control.UpdateLayout();
+            TestAssert.Equal(expected, editor.CreateDraft().FinalSkeleton.Single(b => b.BoneName == "root").Translation);
+            TestAssert.Equal(value, bone.X.Value);
+            var travel = rail.ActualWidth - thumb.ActualWidth;
+            TestAssert.True(travel > 0, "The depth bar had no usable width.");
+            TestAssert.Near(Math.Clamp(fraction, 0, 1), (float)(Canvas.GetLeft(thumb) / travel), .002f);
+            var left = Canvas.GetLeft(puck);
+            var top = Canvas.GetTop(puck);
+            TestAssert.True(left >= 0 && top >= 0 && left + puck.Width <= canvas.ActualWidth &&
+                top + puck.Height <= canvas.ActualHeight, $"The puck escaped the pad at depth {value}.");
+            return puck.Width;
+        }
+
+        double previousMax = 0;
+        foreach (var width in new[] { 560, 800 })
+        {
+            control.Measure(new Size(width, double.PositiveInfinity));
+            control.Arrange(new Rect(0, 0, width, control.DesiredSize.Height));
+            var sizes = new[] { 0f, .25f, .5f, .75f, 1f }.Select(AtDepth).ToArray();
+            TestAssert.True(sizes[^1] > previousMax, "The puck size did not respond to the wider depth bar.");
+            previousMax = sizes[^1];
+            for (var i = 1; i < sizes.Length; i++)
+            {
+                TestAssert.True(sizes[i] > sizes[i - 1], $"The puck stopped scaling at step {i} of 4 at width {width}.");
+                TestAssert.Near((float)(sizes[0] + (sizes[^1] - sizes[0]) * i / 4), (float)sizes[i], 1);
+            }
+            TestAssert.Equal(sizes[0], AtDepth(-1));
+            TestAssert.Equal(sizes[^1], AtDepth(2));
+            TestAssert.Equal(sizes[2], AtDepth(.5f));
+            TestAssert.Near((float)(canvas.ActualWidth / 2), (float)(Canvas.GetLeft(puck) + puck.Width / 2), 1);
+            TestAssert.Near((float)(canvas.ActualHeight / 2), (float)(Canvas.GetTop(puck) + puck.Height / 2), 1);
+        }
+
+        bone.Y.Value = bone.Y.Minimum;
+        bone.Z.Value = bone.Z.Maximum;
+        AtDepth(1);
+        bone.Y.Value = bone.Y.Maximum;
+        bone.Z.Value = bone.Z.Minimum;
+        var largest = AtDepth(1);
+        var pad = (Border)control.FindName("Pad");
+        var beforeClick = editor.CreateDraft();
+        foreach (var action in new[] { UIElement.MouseLeftButtonDownEvent, UIElement.MouseLeftButtonUpEvent })
+            pad.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
+                { RoutedEvent = action });
+        TestAssert.True(MorphFaceEditorStateComparer.Equals(beforeClick, editor.CreateDraft()),
+            "Clicking to enable wheel input moved the bone.");
+        pad.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, Environment.TickCount, 120)
+            { RoutedEvent = Mouse.PreviewMouseWheelEvent });
+        TestAssert.True(bone.X.Value > minimum + span, "The wheel stopped at the visual depth limit.");
+        TestAssert.Equal(largest, puck.Width);
+        control.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
+    });
 
     private static void BoneNumericTextRejectsNonFinite() => WpfTestDispatcher.Invoke(() => RunWithDispatcher(async () =>
     {

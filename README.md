@@ -27,6 +27,8 @@ MFE uses meshes and textures from your installed games and mods. Game assets are
 
 ## Documentation
 
+The release ZIP contains only **MorphFaceEditor.exe**. The guides live here on GitHub.
+
 If you just want to give Shepard a new haircut or fix that nose you only noticed halfway through Eden Prime, start with [Getting Started](documentation/GETTING-STARTED.md) and [Player Faces](documentation/PLAYER-FACES.md).
 
 | Guide | Level |
@@ -43,7 +45,7 @@ If you just want to give Shepard a new haircut or fix that nose you only noticed
 
 ## Launching the editor
 
-1. Extract the complete release archive into a folder. Keep its files together.
+1. Extract **MorphFaceEditor.exe** from the release ZIP into a folder of your choice.
 2. Run **MorphFaceEditor.exe**.
 3. On the welcome screen, click **Build Mesh/Texture Databases**.
 4. Click **Rebuild** beside the game you need, or **Rebuild All** for all detected games. Close the database window once the scan finishes.

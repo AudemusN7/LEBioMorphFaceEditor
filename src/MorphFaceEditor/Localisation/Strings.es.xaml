@@ -5,6 +5,7 @@
     <!-- App - General/Welcome/Settings -->
     <!--localiser: {"Key":"loc_AccentColorPickerWindow_CouldNotSaveAccentColour","ReviewedHash":null,"DoNotTranslate":false,"Note":"Accent colour picker save error. {0} = the underlying save exception detail.","SourceHash":null}-->
     <system:String x:Key="loc_AccentColorPickerWindow_CouldNotSaveAccentColour" xml:space="preserve">No se pudo guardar el color de acento: {0}</system:String>
+    <system:String x:Key="loc_AccentColorPickerWindow_CouldNotSaveHighlightColour" xml:space="preserve">No se pudo guardar el color de resaltado. {0}</system:String>
     <!--localiser: {"Key":"loc_App_CleanupFailed","ReviewedHash":null,"DoNotTranslate":false,"Note":"Startup/exit cleanup warning. {0} = a newline\u002Dseparated list of application\u002Ddata cleanup failures.","SourceHash":null}-->
     <system:String x:Key="loc_App_CleanupFailed" xml:space="preserve">No se pudieron quitar algunos datos de la aplicación:
 
@@ -33,6 +34,9 @@
     <system:String x:Key="loc_FirstRunWelcomeWindow_TutorialUnavailable" xml:space="preserve">Tutorial no disponible</system:String>
     <system:String x:Key="loc_Settings_AccentColour" xml:space="preserve">Color de acento</system:String>
     <system:String x:Key="loc_Settings_AccentTooltip" xml:space="preserve">Elige un color de acento para la interfaz</system:String>
+    <system:String x:Key="loc_Settings_HighlightColour" xml:space="preserve">Color de resaltado</system:String>
+    <system:String x:Key="loc_Settings_HighlightTooltip" xml:space="preserve">Elige un color para las selecciones, los menús abiertos y los controles al arrastrarlos</system:String>
+    <system:String x:Key="loc_Settings_MassEffectFonts" xml:space="preserve">Fuentes de Mass Effect</system:String>
     <system:String x:Key="loc_Settings_ClearConfirmation" xml:space="preserve">Esta acción eliminará las preferencias del editor, los registros, los archivos temporales del espacio de trabajo y las bases de datos de mallas y texturas de AppData, y nada más. El editor se cerrará después de comprobar si hay cambios sin guardar.
 
 Tendrás que volver a configurar las preferencias al abrir de nuevo el editor. También tendrás que reconstruir las bases de datos para recuperar algunas funciones.</system:String>
@@ -68,15 +72,23 @@ Tendrás que volver a configurar las preferencias al abrir de nuevo el editor. T
     <system:String x:Key="loc_Settings_Theme" xml:space="preserve">Tema</system:String>
     <system:String x:Key="loc_Settings_ThemeDark" xml:space="preserve">Oscuro</system:String>
     <system:String x:Key="loc_Settings_ThemeLight" xml:space="preserve">Claro</system:String>
+    <system:String x:Key="loc_Settings_ThemeMassEffect" xml:space="preserve">Mass Effect (predeterminado)</system:String>
+    <system:String x:Key="loc_Settings_ThemeCerberus" xml:space="preserve">Cerberus</system:String>
+    <system:String x:Key="loc_Settings_ThemeAlliance" xml:space="preserve">Alianza de Sistemas</system:String>
+    <system:String x:Key="loc_Settings_ThemeGameAdaptive" xml:space="preserve">Según el juego</system:String>
+    <system:String x:Key="loc_Settings_ThemeCustom" xml:space="preserve">{0} (personalizado)</system:String>
+    <system:String x:Key="loc_Settings_ThemeMassEffectCustom" xml:space="preserve">Mass Effect (personalizado)</system:String>
     <!--localiser: {"Key":"loc_Settings_ThemeSaveFailed","ReviewedHash":null,"DoNotTranslate":false,"Note":"Theme settings save error. {0} = underlying save exception detail.","SourceHash":null}-->
     <system:String x:Key="loc_Settings_ThemeSaveFailed" xml:space="preserve">No se pudo guardar el tema: {0}</system:String>
     <system:String x:Key="loc_Settings_ThemeSystem" xml:space="preserve">Sistema</system:String>
     <system:String x:Key="loc_Settings_Title" xml:space="preserve">Configuración</system:String>
     <!--localiser: {"Key":"loc_Settings_ZipFilter","ReviewedHash":null,"DoNotTranslate":false,"Note":"Windows file\u002Dpicker filter. Translate descriptive labels only; preserve wildcard patterns, extensions and '|' separators.","SourceHash":null}-->
     <system:String x:Key="loc_Settings_ZipFilter" xml:space="preserve">Archivo ZIP (*.zip)|*.zip</system:String>
-    <system:String x:Key="loc_View_AccentColorPickerWindow_AccentHue" xml:space="preserve">Tono de acento</system:String>
+    <system:String x:Key="loc_View_AccentColorPickerWindow_AccentHue" xml:space="preserve">Tono y saturación del color de acento</system:String>
+    <system:String x:Key="loc_View_AccentColorPickerWindow_HighlightHue" xml:space="preserve">Tono y saturación del color de resaltado</system:String>
     <system:String x:Key="loc_View_AccentColorPickerWindow_Apply" xml:space="preserve">Aplicar</system:String>
-    <system:String x:Key="loc_View_AccentColorPickerWindow_ChooseAHue" xml:space="preserve">Elegir un tono</system:String>
+    <system:String x:Key="loc_View_AccentColorPickerWindow_ChooseAHue" xml:space="preserve">Elige tono y saturación en la rueda.</system:String>
+    <system:String x:Key="loc_View_AccentColorPickerWindow_InvalidHex" xml:space="preserve">Introduce seis dígitos hexadecimales, como #79E3FD.</system:String>
     <system:String x:Key="loc_View_AccentColorPickerWindow_Reset" xml:space="preserve">Restablecer</system:String>
     <system:String x:Key="loc_View_EditorMessageWindow_No" xml:space="preserve">No</system:String>
     <system:String x:Key="loc_View_FirstRunWelcomeWindow_BuildMeshTextureDatabases" xml:space="preserve">Crear bases de datos de mallas y texturas</system:String>

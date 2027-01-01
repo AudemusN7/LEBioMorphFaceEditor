@@ -11,8 +11,8 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <TextBlock x:Name="HeadingText" Foreground="{DynamicResource Accent}" FontSize="12"
-                   FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock x:Name="HeadingText" Foreground="{DynamicResource Accent}" FontSize="11"
+                   FontFamily="{DynamicResource HeadingFont}" TextWrapping="Wrap" />
         <TextBlock x:Name="MessageText" Grid.Row="1" Margin="0,13,0,22"
                    Foreground="{DynamicResource SecondaryText}" FontSize="13"
                    TextWrapping="Wrap" />

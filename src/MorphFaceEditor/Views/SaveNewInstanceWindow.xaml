@@ -6,7 +6,7 @@
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource WindowBackground}"
         Foreground="{DynamicResource PrimaryText}">
-    <Grid Margin="20">
+    <Grid Margin="20,18">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -14,14 +14,14 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <TextBlock Text="{DynamicResource loc_View_SaveNewInstanceWindow_ExportTheSelectedMorphAndItsRequiredAssetsWhilePreservi}"
-                   TextWrapping="Wrap" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,16" />
+                   TextWrapping="Wrap" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,20" />
         <Grid Grid.Row="1">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <TextBlock Text="{DynamicResource loc_View_ConvertMorphWindow_EXISTINGDESTINATIONPCCOPTIONAL}" Style="{StaticResource FieldLabel}" />
-            <Grid Grid.Row="1" Margin="0,5,0,0">
+            <TextBlock Text="{DynamicResource loc_View_ConvertMorphWindow_EXISTINGDESTINATIONPCCOPTIONAL}" Style="{StaticResource FileFieldHeading}" />
+            <Grid Grid.Row="1" Margin="0,9,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -31,8 +31,8 @@
             </Grid>
         </Grid>
         <TextBlock x:Name="ValidationText" Grid.Row="2" Foreground="{DynamicResource ValidationForeground}" FontSize="11"
-                   Margin="0,8,0,0" TextWrapping="Wrap" />
-        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                   VerticalAlignment="Center" TextWrapping="Wrap" />
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Content="{DynamicResource loc_Common_Cancel}" IsCancel="True" MinWidth="84" Margin="0,0,8,0" />
             <Button Content="{DynamicResource loc_View_SaveNewInstanceWindow_Save}" IsDefault="True" MinWidth="112" Click="OnSave" />
         </StackPanel>

@@ -1,3 +1,4 @@
+using MorphFaceEditor.Controls;
 using MorphFaceEditor.Core.Domain;
 using System.IO;
 using Microsoft.Win32;
@@ -15,7 +16,7 @@ public sealed class WpfEditorDialogService : IEditorDialogService
     public bool ConfirmCreateCareerMorph(string name) => new EditorMessageWindow(
         Loc.Text("loc_View_MainWindow_OpenPackage"), Loc.Format("loc_Pcsav_ConfirmCreate", name),
         confirmation: true, primaryLabel: Loc.Text("loc_StandaloneImportGameWindow_Continue"),
-        secondaryLabel: Loc.Text("loc_Common_Cancel")) { Owner = Application.Current.MainWindow }.ShowDialog() == true;
+        secondaryLabel: Loc.Text("loc_Common_Cancel")) { Owner = Application.Current.MainWindow }.ShowFromButton() == true;
 
     public string? ChooseSaveAsFile(string sourcePath)
     {
@@ -27,16 +28,16 @@ public sealed class WpfEditorDialogService : IEditorDialogService
             InitialDirectory = Path.GetDirectoryName(sourcePath),
             Filter = $"{extension.TrimStart('.').ToUpperInvariant()} (*{extension})|*{extension}"
         };
-        return dialog.ShowDialog() == true ? dialog.FileName : null;
+        return dialog.ShowFromButton() == true ? dialog.FileName : null;
     }
     public bool ConfirmDeleteCareerMorph(string name) => new EditorMessageWindow(
         Loc.Text("loc_View_MainWindow_DeleteMorph"), Loc.Format("loc_Pcsav_ConfirmDelete", name),
         confirmation: true, primaryLabel: Loc.Text("loc_View_MainWindow_DeleteMorph"),
-        secondaryLabel: Loc.Text("loc_Common_Cancel")) { Owner = Application.Current.MainWindow }.ShowDialog() == true;
+        secondaryLabel: Loc.Text("loc_Common_Cancel")) { Owner = Application.Current.MainWindow }.ShowFromButton() == true;
     public MeshSaveChoice? ChooseMeshSaveFormat()
     {
         var window = new MeshSaveFormatWindow { Owner = Application.Current.MainWindow };
-        return window.ShowDialog() == true ? window.Choice : null;
+        return window.ShowFromButton() == true ? window.Choice : null;
     }
     private readonly TextureRegistrySettingsViewModel _textureRegistrySettings;
     private readonly TextureCatalogService _textureCatalog;
@@ -57,7 +58,7 @@ public sealed class WpfEditorDialogService : IEditorDialogService
             Multiselect = false,
             InitialDirectory = Directory.Exists(initialDirectory) ? initialDirectory : null
         };
-        return dialog.ShowDialog() == true ? dialog.FileName : null;
+        return dialog.ShowFromButton() == true ? dialog.FileName : null;
     }
 
     public MorphPackageSaveRequest? ChooseMorphPackageDestination(string suggestedFileName, string sourcePackagePath)
@@ -66,7 +67,7 @@ public sealed class WpfEditorDialogService : IEditorDialogService
         {
             Owner = Application.Current.MainWindow
         };
-        return window.ShowDialog() == true ? window.Request : null;
+        return window.ShowFromButton() == true ? window.Request : null;
     }
 
     public string? ChooseMeshPackageDestination(string suggestedFileName, string sourceMeshPath)
@@ -83,7 +84,7 @@ public sealed class WpfEditorDialogService : IEditorDialogService
                 ? Path.GetDirectoryName(sourceMeshPath)
                 : null
         };
-        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
+        return dialog.ShowFromButton(Application.Current.MainWindow) == true ? dialog.FileName : null;
     }
 
     public MorphConversionSaveRequest? ChooseMorphConversionDestination(
@@ -95,7 +96,7 @@ public sealed class WpfEditorDialogService : IEditorDialogService
         {
             Owner = Application.Current.MainWindow
         };
-        return window.ShowDialog() == true ? window.Request : null;
+        return window.ShowFromButton() == true ? window.Request : null;
     }
 
     public MorphConversionSaveRequest? ChoosePlayerMorphConversionDestination(
@@ -106,7 +107,7 @@ public sealed class WpfEditorDialogService : IEditorDialogService
         {
             Owner = Application.Current.MainWindow
         };
-        return window.ShowDialog() == true ? window.Request : null;
+        return window.ShowFromButton() == true ? window.Request : null;
     }
 
     public string? ChooseCloneName(string suggestedName, IReadOnlyCollection<string> existingObjectNames)
@@ -115,7 +116,7 @@ public sealed class WpfEditorDialogService : IEditorDialogService
         {
             Owner = Application.Current.MainWindow
         };
-        return window.ShowDialog() == true ? window.ObjectName : null;
+        return window.ShowFromButton() == true ? window.ObjectName : null;
     }
 
     public string? ChooseMorphImportFile(string? initialDirectory = null)
@@ -128,7 +129,7 @@ public sealed class WpfEditorDialogService : IEditorDialogService
             Multiselect = false,
             InitialDirectory = Directory.Exists(initialDirectory) ? initialDirectory : null
         };
-        return dialog.ShowDialog() == true ? dialog.FileName : null;
+        return dialog.ShowFromButton() == true ? dialog.FileName : null;
     }
 
     public string? ChooseWorkspaceFile(string? initialDirectory = null)
@@ -141,13 +142,13 @@ public sealed class WpfEditorDialogService : IEditorDialogService
             Multiselect = false,
             InitialDirectory = Directory.Exists(initialDirectory) ? initialDirectory : null
         };
-        return dialog.ShowDialog() == true ? dialog.FileName : null;
+        return dialog.ShowFromButton() == true ? dialog.FileName : null;
     }
 
     public NewPlayerMorphChoice? ChooseNewPlayerMorph()
     {
         var window = new StandaloneImportGameWindow(newPlayerMode: true) { Owner = Application.Current.MainWindow };
-        return window.ShowDialog() == true && window.SelectedGame is { } game
+        return window.ShowFromButton() == true && window.SelectedGame is { } game
             ? new NewPlayerMorphChoice(game, window.SelectedSex) : null;
     }
 
@@ -155,7 +156,7 @@ public sealed class WpfEditorDialogService : IEditorDialogService
     {
         var window = new StandaloneImportGameWindow(newNpcMode: true, textureCatalog: _textureCatalog)
         { Owner = Application.Current.MainWindow };
-        return window.ShowDialog() == true && window.SelectedGame is { } game && window.SelectedNpcArchetype is { } archetype
+        return window.ShowFromButton() == true && window.SelectedGame is { } game && window.SelectedNpcArchetype is { } archetype
             ? new NewNpcMorphChoice(game, archetype) : null;
     }
 
@@ -163,7 +164,7 @@ public sealed class WpfEditorDialogService : IEditorDialogService
     {
         var window = new StandaloneImportGameWindow(materialImportMode: true, importGame: game)
         { Owner = Application.Current.MainWindow };
-        return window.ShowDialog() == true && window.SelectedGame is { } selectedGame
+        return window.ShowFromButton() == true && window.SelectedGame is { } selectedGame
             ? new NewPlayerMorphChoice(selectedGame, window.SelectedSex) : null;
     }
 
@@ -171,7 +172,7 @@ public sealed class WpfEditorDialogService : IEditorDialogService
     {
         var window = new CloneMorphWindow(suggestedName, [], importMode: true, newNpcMode: true)
         { Owner = Application.Current.MainWindow };
-        return window.ShowDialog() == true ? window.ObjectName : null;
+        return window.ShowFromButton() == true ? window.ObjectName : null;
     }
 
     public MorphFaceGame? ChooseStandaloneImportGame()
@@ -180,7 +181,7 @@ public sealed class WpfEditorDialogService : IEditorDialogService
         {
             Owner = Application.Current.MainWindow
         };
-        return window.ShowDialog() == true ? window.SelectedGame : null;
+        return window.ShowFromButton() == true ? window.SelectedGame : null;
     }
 
     public RonImportDestinationChoice? ChooseRonImportDestination(
@@ -192,7 +193,7 @@ public sealed class WpfEditorDialogService : IEditorDialogService
         {
             Owner = Application.Current.MainWindow
         };
-        return window.ShowDialog() == true && window.Destination is { } destination
+        return window.ShowFromButton() == true && window.Destination is { } destination
             ? new RonImportDestinationChoice(destination, window.SelectedNpcArchetypeKey)
             : null;
     }
@@ -201,7 +202,7 @@ public sealed class WpfEditorDialogService : IEditorDialogService
     {
         var window = new CloneMorphWindow(suggestedName, existingObjectNames, importMode: true, newPlayerMode: true)
         { Owner = Application.Current.MainWindow };
-        return window.ShowDialog() == true ? window.ObjectName : null;
+        return window.ShowFromButton() == true ? window.ObjectName : null;
     }
 
     public string? ChooseStandaloneMorphName(
@@ -212,7 +213,7 @@ public sealed class WpfEditorDialogService : IEditorDialogService
         {
             Owner = Application.Current.MainWindow
         };
-        return window.ShowDialog() == true ? window.ObjectName : null;
+        return window.ShowFromButton() == true ? window.ObjectName : null;
     }
 
     public string? ChooseRonExportFile(string suggestedFileName, string? initialDirectory = null)
@@ -227,7 +228,7 @@ public sealed class WpfEditorDialogService : IEditorDialogService
             FileName = suggestedFileName,
             InitialDirectory = Directory.Exists(initialDirectory) ? initialDirectory : null
         };
-        return dialog.ShowDialog() == true ? dialog.FileName : null;
+        return dialog.ShowFromButton() == true ? dialog.FileName : null;
     }
 
     public string? ChooseMaterialImportFile(bool tse, string? initialDirectory = null)
@@ -239,7 +240,7 @@ public sealed class WpfEditorDialogService : IEditorDialogService
             InitialDirectory = Directory.Exists(initialDirectory) ? initialDirectory : null,
             Multiselect = false
         };
-        return dialog.ShowDialog() == true ? dialog.FileName : null;
+        return dialog.ShowFromButton() == true ? dialog.FileName : null;
     }
 
     public string? ChooseMaterialExportFile(bool tse, string suggestedFileName, string? initialDirectory = null)
@@ -252,7 +253,7 @@ public sealed class WpfEditorDialogService : IEditorDialogService
             FileName = suggestedFileName,
             InitialDirectory = Directory.Exists(initialDirectory) ? initialDirectory : null
         };
-        return dialog.ShowDialog() == true ? dialog.FileName : null;
+        return dialog.ShowFromButton() == true ? dialog.FileName : null;
     }
 
     public string? ChooseMeshExportDirectory(string? initialDirectory = null)
@@ -263,7 +264,7 @@ public sealed class WpfEditorDialogService : IEditorDialogService
             InitialDirectory = Directory.Exists(initialDirectory) ? initialDirectory : null,
             Multiselect = false
         };
-        return dialog.ShowDialog() == true ? dialog.FolderName : null;
+        return dialog.ShowFromButton() == true ? dialog.FolderName : null;
     }
 
     public ActorAssignmentCandidate? ChooseActorAssignment(
@@ -274,7 +275,7 @@ public sealed class WpfEditorDialogService : IEditorDialogService
         {
             Owner = Application.Current.MainWindow
         };
-        return window.ShowDialog() == true ? window.SelectedCandidate : null;
+        return window.ShowFromButton() == true ? window.SelectedCandidate : null;
     }
 
     public bool ConfirmDeleteMorph(string facePath, bool hasReferences = false) =>
@@ -288,7 +289,7 @@ public sealed class WpfEditorDialogService : IEditorDialogService
             secondaryLabel: Loc.Text("loc_Common_Cancel"))
         {
             Owner = Application.Current.MainWindow
-        }.ShowDialog() == true;
+        }.ShowFromButton() == true;
 
     public UnsavedChangesChoice ConfirmUnsavedChanges(
         string assetPath,
@@ -298,7 +299,7 @@ public sealed class WpfEditorDialogService : IEditorDialogService
         {
             Owner = Application.Current.MainWindow
         };
-        _ = window.ShowDialog();
+        _ = window.ShowFromButton();
         return window.Choice;
     }
 
@@ -316,17 +317,17 @@ public sealed class WpfEditorDialogService : IEditorDialogService
             secondaryLabel: Loc.Text("loc_WpfEditorDialogService_KeepCurrent"))
         {
             Owner = Application.Current.MainWindow
-        }.ShowDialog() == true;
+        }.ShowFromButton() == true;
 
     public void ShowInformation(string title, string message) =>
         _ = new EditorMessageWindow(title, message)
         {
             Owner = Application.Current.MainWindow
-        }.ShowDialog();
+        }.ShowFromButton();
 
     public void ShowTextureRegistrySettings() =>
         _ = new TextureRegistrySettingsWindow(_textureRegistrySettings)
         {
             Owner = Application.Current.MainWindow
-        }.ShowDialog();
+        }.ShowFromButton();
 }

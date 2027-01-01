@@ -102,6 +102,24 @@ public static class MorphMeshTopologyMatcher
         SkeletalMeshLod canonical,
         IReadOnlyList<int> importedToCanonical)
     {
+        // LEX numbers materials by first use (e.g. LE3 HMF slots 3,1,0,2 become
+        // 0,1,2,3). Only translate those labels for an exact native index buffer
+        // with identical section ranges and a one-to-one slot correspondence.
+        var sections = canonical.Topology.Sections;
+        if (imported.RestoredOriginalVertexOrder && imported.Sections.Count == sections.Count &&
+            imported.Sections.Select(s => s.MaterialIndex).SequenceEqual(Enumerable.Range(0, sections.Count)) &&
+            sections.Select(s => s.MaterialIndex).Distinct().Count() == sections.Count &&
+            imported.Indices.SequenceEqual(canonical.RenderData!.Indices) &&
+            imported.Sections.Zip(sections).All(pair =>
+                pair.First.IndexStart == pair.Second.BaseIndex &&
+                pair.First.IndexCount == pair.Second.TriangleCount * 3))
+        {
+            imported = imported with
+            {
+                Sections = imported.Sections.Select((s, i) => s with { MaterialIndex = sections[i].MaterialIndex }).ToArray()
+            };
+        }
+
         var importedTriangles = ReadImportedTriangles(imported, importedToCanonical);
         var canonicalTriangles = ReadCanonicalTriangles(canonical);
         return importedTriangles is not null && canonicalTriangles is not null &&

@@ -40,7 +40,7 @@ internal static class TestCatalog
                 .. Le2PlayerMaterialRonIdentityTests.All],
             ["mesh"] = [.. CustomMeshTests.All,
                 .. ImportedSkeletalMeshWriterTests.All, .. CustomMeshPccMaterializerTests.All,
-                .. GltfInverseMorphTests.All, .. GltfTangentHandednessTests.All,
+                .. GltfInverseMorphTests.All, .. GltfTangentHandednessTests.All, .. LexGltfHeadTests.All,
                 .. PccTextureDependencyResolverTests.All],
             ["tooling"] = [.. NativeDependencyTests.All, .. LocaliserTests.All, .. RandomisationTests.Tooling, .. QaUtilityTests.All,
                 .. QaNpcEyeGraphCheckTests.All]

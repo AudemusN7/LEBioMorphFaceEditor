@@ -5,6 +5,7 @@
     <!-- App - General/Welcome/Settings -->
     <!--localiser: {"Key":"loc_AccentColorPickerWindow_CouldNotSaveAccentColour","ReviewedHash":"50F0B2EB6E749FB5C767C4470E90AB350EFEF48B2506AC5FA47AE1C41589E21C","DoNotTranslate":false,"Note":"Accent colour picker save error. {0} = the underlying save exception detail.","SourceHash":"0906BD1581885B60EED609D19FDD3E1A4877E437A6B5ECEF9BA352A286354757"}-->
     <system:String x:Key="loc_AccentColorPickerWindow_CouldNotSaveAccentColour" xml:space="preserve">Не удалось сохранить цветовой акцент: {0}</system:String>
+    <system:String x:Key="loc_AccentColorPickerWindow_CouldNotSaveHighlightColour" xml:space="preserve">Не удалось сохранить цвет выделения. {0}</system:String>
     <!--localiser: {"Key":"loc_App_CleanupFailed","ReviewedHash":"24BE59A99B397FD107638E16C8730F29CD4D8BFAFB3D8AAF93B05CED2467F56A","DoNotTranslate":false,"Note":"Startup/exit cleanup warning. {0} = a newline\u002Dseparated list of application\u002Ddata cleanup failures.","SourceHash":"E0D7B87EB4A95BB6B9FE18B5EBAF24AEA1E9F9554570845330CD3A33D85A31A4"}-->
     <system:String x:Key="loc_App_CleanupFailed" xml:space="preserve">Не удалось удалить некоторые данные приложения:
 
@@ -39,6 +40,9 @@
 <system:String x:Key="loc_Settings_AccentColour" xml:space="preserve">Цветовой акцент</system:String>
     <!--localiser: {"Key":"loc_Settings_AccentTooltip","ReviewedHash":"CF6E8199B572A88ACD58AA257C078737DD7C2787B6B39A54ECE025848BDECF23","DoNotTranslate":false,"Note":"","SourceHash":"F7EF3CB41DA4F14273E1701C796FC2395F3112E1C297155DD94FF8AB15E9CAA9"}-->
 <system:String x:Key="loc_Settings_AccentTooltip" xml:space="preserve">Выберите цветовой акцент интерфейса</system:String>
+    <system:String x:Key="loc_Settings_HighlightColour" xml:space="preserve">Цвет выделения</system:String>
+    <system:String x:Key="loc_Settings_HighlightTooltip" xml:space="preserve">Выберите цвет для выделенных элементов, открытых меню и перетаскиваемых элементов управления</system:String>
+    <system:String x:Key="loc_Settings_MassEffectFonts" xml:space="preserve">Шрифты Mass Effect</system:String>
     <!--localiser: {"Key":"loc_Settings_ClearConfirmation","ReviewedHash":"1056E93686B2D12373E5D0FBF4AD3B1F6BF367309036508C2EC4D13313537EC2","DoNotTranslate":false,"Note":"","SourceHash":"C317A2E743A133172FFBC2AC0B292A69B92C62F0D2409D2420771B764719BA87"}-->
 <system:String x:Key="loc_Settings_ClearConfirmation" xml:space="preserve">Будут удалены только настройки редактора, логи, временные файлы рабочей области и базы моделей и текстур из AppData. Перед закрытием редактор проверит, нет ли несохранённых изменений.
 
@@ -96,6 +100,12 @@
 <system:String x:Key="loc_Settings_ThemeDark" xml:space="preserve">Тёмная</system:String>
     <!--localiser: {"Key":"loc_Settings_ThemeLight","ReviewedHash":"F0CD3A6033724D440A2FF1059D729DA14367D1D985508FDF017BDF44F569B2F2","DoNotTranslate":false,"Note":"","SourceHash":"DBCD5E7BB7A0F538810DE44C3EFBD813037EE3FA358747BB71FA58E157AF45F7"}-->
 <system:String x:Key="loc_Settings_ThemeLight" xml:space="preserve">Светлая</system:String>
+    <system:String x:Key="loc_Settings_ThemeMassEffect" xml:space="preserve">Mass Effect (по умолчанию)</system:String>
+    <system:String x:Key="loc_Settings_ThemeCerberus" xml:space="preserve">"Цербер"</system:String>
+    <system:String x:Key="loc_Settings_ThemeAlliance" xml:space="preserve">Альянс систем</system:String>
+    <system:String x:Key="loc_Settings_ThemeGameAdaptive" xml:space="preserve">В зависимости от игры</system:String>
+    <system:String x:Key="loc_Settings_ThemeCustom" xml:space="preserve">{0} (изменено)</system:String>
+    <system:String x:Key="loc_Settings_ThemeMassEffectCustom" xml:space="preserve">Mass Effect (изменено)</system:String>
     <!--localiser: {"Key":"loc_Settings_ThemeSaveFailed","ReviewedHash":"FBDDF43561A7806945DC0AADFB4FB614260FDF9D139003DADBCA7919F78BB425","DoNotTranslate":false,"Note":"Theme settings save error. {0} = underlying save exception detail.","SourceHash":"89DAAA6B7F1080E59DC672C8288D42083DC939240C5F49BE6BFF61FD634176BB"}-->
     <system:String x:Key="loc_Settings_ThemeSaveFailed" xml:space="preserve">Не удалось сохранить тему: {0}</system:String>
     <!--localiser: {"Key":"loc_Settings_ThemeSystem","ReviewedHash":"3860F5977042BCEC19DC10FBCBCA475E5D150AB4BAF1444CE6CF367527FB93F8","DoNotTranslate":false,"Note":"","SourceHash":"6725E7BBCD28F3A8A586FA34BF191FD72DDE8B61756932CD3237C17A6F196F1A"}-->
@@ -104,12 +114,14 @@
 <system:String x:Key="loc_Settings_Title" xml:space="preserve">Настройки</system:String>
     <!--localiser: {"Key":"loc_Settings_ZipFilter","ReviewedHash":"A6865930D241094B994B29C0740D474A2D7E1A8BA887F924D68BCB36BDB950BC","DoNotTranslate":false,"Note":"Windows file\u002Dpicker filter. Translate descriptive labels only; preserve wildcard patterns, extensions and \u0027|\u0027 separators.","SourceHash":"A53DDCA302769B11A232C0ABAF099BBE52FF14139E5C4F760EB3759FFC7659BF"}-->
     <system:String x:Key="loc_Settings_ZipFilter" xml:space="preserve">ZIP-архив (*.zip)|*.zip</system:String>
-    <!--localiser: {"Key":"loc_View_AccentColorPickerWindow_AccentHue","ReviewedHash":"25F832F563719D0C3246B2CFDCB4D784E95DA5066250491C399C68EC633C2CA8","DoNotTranslate":false,"Note":"","SourceHash":"0115E8FEC476899ACB5FBAE8C8B8AED3E5C61E99F41A255FE8FE3BFCA169B0E2"}-->
-<system:String x:Key="loc_View_AccentColorPickerWindow_AccentHue" xml:space="preserve">Акцентный тон</system:String>
+    <!--localiser: {"Key":"loc_View_AccentColorPickerWindow_AccentHue","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":null}-->
+    <system:String x:Key="loc_View_AccentColorPickerWindow_AccentHue" xml:space="preserve">Оттенок и насыщенность акцентного цвета</system:String>
+    <system:String x:Key="loc_View_AccentColorPickerWindow_HighlightHue" xml:space="preserve">Оттенок и насыщенность цвета выделения</system:String>
     <!--localiser: {"Key":"loc_View_AccentColorPickerWindow_Apply","ReviewedHash":"E15F960D93EB4EE826D90C49A6609BC93D0F2E434E455A5A0CBE246F7146E428","DoNotTranslate":false,"Note":"","SourceHash":"31E392D1C0378BECA611DE66C0F4C71CBA29159905CC54242D9BDDEE5B23D851"}-->
 <system:String x:Key="loc_View_AccentColorPickerWindow_Apply" xml:space="preserve">Применить</system:String>
-    <!--localiser: {"Key":"loc_View_AccentColorPickerWindow_ChooseAHue","ReviewedHash":"18333AF9795AAA50BA2C45ECCA3725EBF4F2799E96F1A2D28C240B4AB515893A","DoNotTranslate":false,"Note":"","SourceHash":"4665FEAD3D59BBA715415C41F155F53635981F9BF43F79D012B73063E1A64D1E"}-->
-<system:String x:Key="loc_View_AccentColorPickerWindow_ChooseAHue" xml:space="preserve">Выбрать тон</system:String>
+    <!--localiser: {"Key":"loc_View_AccentColorPickerWindow_ChooseAHue","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":null}-->
+    <system:String x:Key="loc_View_AccentColorPickerWindow_ChooseAHue" xml:space="preserve">Выберите оттенок и насыщенность на круге.</system:String>
+    <system:String x:Key="loc_View_AccentColorPickerWindow_InvalidHex" xml:space="preserve">Введите шесть шестнадцатеричных цифр, например #79E3FD.</system:String>
     <!--localiser: {"Key":"loc_View_AccentColorPickerWindow_Reset","ReviewedHash":"407F871778D310700E1C7BD098BE9D25E40F39C764C7F4879C0EC1AA4CA8401A","DoNotTranslate":false,"Note":"","SourceHash":"DAEE7606B339F3C339076FE2C9F372A3FF40C8EE896005D829C7481B64CA5303"}-->
 <system:String x:Key="loc_View_AccentColorPickerWindow_Reset" xml:space="preserve">Сбросить</system:String>
     <!--localiser: {"Key":"loc_View_EditorMessageWindow_No","ReviewedHash":"43E5AB70F691A6A6391BE1DA21BC18C31C04892CEB19FDE88E44AD50C5EC9052","DoNotTranslate":false,"Note":"","SourceHash":"1EA442A134B2A184BD5D40104401F2A37FBC09CCF3F4BC9DA161C6099BE3691D"}-->

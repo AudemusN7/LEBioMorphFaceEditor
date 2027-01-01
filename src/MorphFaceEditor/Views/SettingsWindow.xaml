@@ -20,8 +20,9 @@
         </Style>
         <Style x:Key="SettingsHeading" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource Accent}" />
-            <Setter Property="FontSize" Value="15" />
-            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="FontFamily" Value="{DynamicResource HeadingFont}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
     </Window.Resources>
     <Grid Margin="22">
@@ -30,7 +31,7 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <TextBlock Text="{DynamicResource loc_Settings_Heading}" Foreground="{DynamicResource Accent}" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,18" />
+        <TextBlock Text="{DynamicResource loc_Settings_Heading}" Foreground="{DynamicResource Accent}" FontSize="17" FontFamily="{DynamicResource HeadingFont}" Margin="0,0,0,18" />
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel x:Name="SettingsSections">
                 <Border Style="{StaticResource SettingsSection}">
@@ -54,26 +55,43 @@
                 <Border Style="{StaticResource SettingsSection}">
                     <StackPanel>
                         <TextBlock Text="{DynamicResource loc_Settings_Theme}" Style="{StaticResource SettingsHeading}" />
-                        <ComboBox x:Name="ThemeSelector" Margin="0,12,0,0" SelectionChanged="OnThemeSelectionChanged" AutomationProperties.Name="{DynamicResource loc_Settings_Theme}">
-                            <ComboBoxItem Content="{DynamicResource loc_Settings_ThemeSystem}" />
-                            <ComboBoxItem Content="{DynamicResource loc_Settings_ThemeLight}" />
-                            <ComboBoxItem Content="{DynamicResource loc_Settings_ThemeDark}" />
-                        </ComboBox>
-                        <Grid Margin="0,14,0,0">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                            <TextBlock Text="{DynamicResource loc_Settings_AccentColour}" VerticalAlignment="Center" />
-                            <Button x:Name="AccentColourButton" Grid.Column="1" Click="OnAccentColourClick" Margin="12,0,0,0"
-                                    Padding="4" AutomationProperties.Name="{DynamicResource loc_Settings_AccentColour}" ToolTip="{DynamicResource loc_Settings_AccentTooltip}">
-                                <Border Width="56" Height="24" Background="{DynamicResource Accent}"
+                        <ComboBox x:Name="ThemeSelector" Margin="0,12,0,0" SelectedValuePath="Tag"
+                                  SelectionChanged="OnThemeSelectionChanged" AutomationProperties.Name="{DynamicResource loc_Settings_Theme}" />
+                        <Grid Margin="4,14,0,0" IsEnabled="{Binding IsEnabled, ElementName=ThemeSelector}">
+                            <!-- Keep the two gaps equal. At narrow widths let the swatches shrink together. -->
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="5*" MaxWidth="66" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="5*" MaxWidth="66" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{DynamicResource loc_Settings_AccentColour}" FontFamily="{DynamicResource ControlFont}"
+                                       MaxWidth="110" Margin="0,0,12,0" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <Button x:Name="AccentColourButton" Grid.Column="1" Click="OnColourClick" Padding="4" HorizontalContentAlignment="Stretch"
+                                    AutomationProperties.Name="{DynamicResource loc_Settings_AccentColour}" ToolTip="{DynamicResource loc_Settings_AccentTooltip}">
+                                <Border Height="24" Background="{DynamicResource Accent}"
                                         BorderBrush="{DynamicResource SwatchBorder}" BorderThickness="1" CornerRadius="2" />
                             </Button>
+                            <TextBlock Grid.Column="3" Text="{DynamicResource loc_Settings_HighlightColour}" FontFamily="{DynamicResource ControlFont}"
+                                       MaxWidth="134" Margin="0,0,12,0" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <Button x:Name="HighlightColourButton" Grid.Column="4" Click="OnColourClick" Padding="4" HorizontalContentAlignment="Stretch"
+                                    AutomationProperties.Name="{DynamicResource loc_Settings_HighlightColour}" ToolTip="{DynamicResource loc_Settings_HighlightTooltip}">
+                                <Border Height="24" Background="{DynamicResource Highlight}"
+                                        BorderBrush="{DynamicResource SwatchBorder}" BorderThickness="1" CornerRadius="2" />
+                            </Button>
+                            <CheckBox x:Name="MassEffectFontsCheckBox" Grid.Column="6" MinWidth="130"
+                                      Content="{DynamicResource loc_Settings_MassEffectFonts}"
+                                      Checked="OnMassEffectFontsChanged" Unchecked="OnMassEffectFontsChanged" />
                         </Grid>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource SettingsSection}">
                     <StackPanel>
                         <TextBlock Text="{DynamicResource loc_Settings_GamePaths}" Style="{StaticResource SettingsHeading}" />
-                        <TextBlock Text="{DynamicResource loc_Settings_LegendaryEditionDirectory}" Margin="0,12,0,8" />
+                        <TextBlock Text="{DynamicResource loc_Settings_LegendaryEditionDirectory}" FontFamily="{DynamicResource ControlFont}" Margin="0,12,0,8" />
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                             <TextBox x:Name="GameDirectoryPath" VerticalContentAlignment="Center"

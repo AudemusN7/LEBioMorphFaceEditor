@@ -5,6 +5,7 @@
     <!-- App - General/Welcome/Settings -->
     <!--localiser: {"Key":"loc_AccentColorPickerWindow_CouldNotSaveAccentColour","ReviewedHash":"DF81C157A3DADF0314728FC359277A2A380E163C66831BDB60D7A8D5DF1B0EBD","DoNotTranslate":false,"Note":"Accent colour picker save error. {0} = the underlying save exception detail.","SourceHash":"0906BD1581885B60EED609D19FDD3E1A4877E437A6B5ECEF9BA352A286354757"}-->
     <system:String x:Key="loc_AccentColorPickerWindow_CouldNotSaveAccentColour" xml:space="preserve">Nie udało się zapisać koloru akcentującego: {0}</system:String>
+    <system:String x:Key="loc_AccentColorPickerWindow_CouldNotSaveHighlightColour" xml:space="preserve">Nie udało się zapisać koloru podświetlenia. {0}</system:String>
     <!--localiser: {"Key":"loc_App_CleanupFailed","ReviewedHash":"077C3D64000B4314D9DBE9922BBF9B515856BF1D79628061D3CB9E8F75A72C62","DoNotTranslate":false,"Note":"Startup/exit cleanup warning. {0} = a newline\u002Dseparated list of application\u002Ddata cleanup failures.","SourceHash":"E0D7B87EB4A95BB6B9FE18B5EBAF24AEA1E9F9554570845330CD3A33D85A31A4"}-->
     <system:String x:Key="loc_App_CleanupFailed" xml:space="preserve">Nie udało się usunąć niektórych danych aplikacji:
 
@@ -39,6 +40,9 @@
 <system:String x:Key="loc_Settings_AccentColour" xml:space="preserve">Kolor akcentujący</system:String>
     <!--localiser: {"Key":"loc_Settings_AccentTooltip","ReviewedHash":"F3B0B21069261772CAA20A79F30BFCA3784325D4D6513C870D479681103969DB","DoNotTranslate":false,"Note":"","SourceHash":"F7EF3CB41DA4F14273E1701C796FC2395F3112E1C297155DD94FF8AB15E9CAA9"}-->
 <system:String x:Key="loc_Settings_AccentTooltip" xml:space="preserve">Wybierz kolor akcentujący interfejs</system:String>
+    <system:String x:Key="loc_Settings_HighlightColour" xml:space="preserve">Kolor podświetlenia</system:String>
+    <system:String x:Key="loc_Settings_HighlightTooltip" xml:space="preserve">Wybierz kolor zaznaczeń, otwartych menu i przeciąganych elementów sterujących</system:String>
+    <system:String x:Key="loc_Settings_MassEffectFonts" xml:space="preserve">Czcionki z Mass Effect</system:String>
     <!--localiser: {"Key":"loc_Settings_ClearConfirmation","ReviewedHash":"403FEE2F0C5B41A3E7537AA13AA6452C1022974B51599B232AE82DD42005385D","DoNotTranslate":false,"Note":"","SourceHash":"C317A2E743A133172FFBC2AC0B292A69B92C62F0D2409D2420771B764719BA87"}-->
 <system:String x:Key="loc_Settings_ClearConfirmation" xml:space="preserve">Ta operacja usunie wyłącznie preferencje edytora, dzienniki, tymczasowe pliki obszarów roboczych oraz bazy siatek 3D i tekstur z AppData. Edytor zamknie się po sprawdzeniu, czy nie ma niezapisanej pracy.
 
@@ -96,6 +100,12 @@ Po ponownym uruchomieniu edytora konieczne będzie ponowne zastosowanie ustawie�
 <system:String x:Key="loc_Settings_ThemeDark" xml:space="preserve">Ciemny</system:String>
     <!--localiser: {"Key":"loc_Settings_ThemeLight","ReviewedHash":"D5B6C135EAE8FD38701FC31292F1C587FB178791EC47834E9B43F4A2535577AA","DoNotTranslate":false,"Note":"","SourceHash":"DBCD5E7BB7A0F538810DE44C3EFBD813037EE3FA358747BB71FA58E157AF45F7"}-->
 <system:String x:Key="loc_Settings_ThemeLight" xml:space="preserve">Jasny</system:String>
+    <system:String x:Key="loc_Settings_ThemeMassEffect" xml:space="preserve">Mass Effect (domyślny)</system:String>
+    <system:String x:Key="loc_Settings_ThemeCerberus" xml:space="preserve">Cerberus</system:String>
+    <system:String x:Key="loc_Settings_ThemeAlliance" xml:space="preserve">Przymierze Układów</system:String>
+    <system:String x:Key="loc_Settings_ThemeGameAdaptive" xml:space="preserve">Dostosuj do gry</system:String>
+    <system:String x:Key="loc_Settings_ThemeCustom" xml:space="preserve">{0} (niestandardowy)</system:String>
+    <system:String x:Key="loc_Settings_ThemeMassEffectCustom" xml:space="preserve">Mass Effect (niestandardowy)</system:String>
     <!--localiser: {"Key":"loc_Settings_ThemeSaveFailed","ReviewedHash":"953BE2100EF29406C8E675BC2EF272AA07DB1893A1C7751F6F41CB90CECFDED7","DoNotTranslate":false,"Note":"Theme settings save error. {0} = underlying save exception detail.","SourceHash":"89DAAA6B7F1080E59DC672C8288D42083DC939240C5F49BE6BFF61FD634176BB"}-->
     <system:String x:Key="loc_Settings_ThemeSaveFailed" xml:space="preserve">Nie udało się zapisać wybranego motywu: {0}</system:String>
     <!--localiser: {"Key":"loc_Settings_ThemeSystem","ReviewedHash":"931EE13929052892F3297420AC2323D017CDD024DD4EFE388B05269B47CA3C5B","DoNotTranslate":false,"Note":"","SourceHash":"6725E7BBCD28F3A8A586FA34BF191FD72DDE8B61756932CD3237C17A6F196F1A"}-->
@@ -104,12 +114,14 @@ Po ponownym uruchomieniu edytora konieczne będzie ponowne zastosowanie ustawie�
 <system:String x:Key="loc_Settings_Title" xml:space="preserve">Ustawienia</system:String>
     <!--localiser: {"Key":"loc_Settings_ZipFilter","ReviewedHash":"84A963A92ED66E2BBDD78D2FAFA0FF15E1CA8CBCE0F1B629D12134A397A8C71C","DoNotTranslate":false,"Note":"Windows file\u002Dpicker filter. Translate descriptive labels only; preserve wildcard patterns, extensions and \u0027|\u0027 separators.","SourceHash":"A53DDCA302769B11A232C0ABAF099BBE52FF14139E5C4F760EB3759FFC7659BF"}-->
     <system:String x:Key="loc_Settings_ZipFilter" xml:space="preserve">Archiwum ZIP (*.zip)|*.zip</system:String>
-    <!--localiser: {"Key":"loc_View_AccentColorPickerWindow_AccentHue","ReviewedHash":"0116514B4B354386FD27CE18374FABB1E898CB1BBDADACFA6843C8F9B8DB5DBC","DoNotTranslate":false,"Note":"","SourceHash":"0115E8FEC476899ACB5FBAE8C8B8AED3E5C61E99F41A255FE8FE3BFCA169B0E2"}-->
-<system:String x:Key="loc_View_AccentColorPickerWindow_AccentHue" xml:space="preserve">Odcień akcentu</system:String>
+    <!--localiser: {"Key":"loc_View_AccentColorPickerWindow_AccentHue","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":null}-->
+    <system:String x:Key="loc_View_AccentColorPickerWindow_AccentHue" xml:space="preserve">Odcień i nasycenie koloru akcentującego</system:String>
+    <system:String x:Key="loc_View_AccentColorPickerWindow_HighlightHue" xml:space="preserve">Odcień i nasycenie koloru podświetlenia</system:String>
     <!--localiser: {"Key":"loc_View_AccentColorPickerWindow_Apply","ReviewedHash":"D9A362D1E2E0D6A253DF7FA947E1E0A1EA65E287FF1316612E3B9E5111F5CA0B","DoNotTranslate":false,"Note":"","SourceHash":"31E392D1C0378BECA611DE66C0F4C71CBA29159905CC54242D9BDDEE5B23D851"}-->
 <system:String x:Key="loc_View_AccentColorPickerWindow_Apply" xml:space="preserve">Zastosuj</system:String>
-    <!--localiser: {"Key":"loc_View_AccentColorPickerWindow_ChooseAHue","ReviewedHash":"ABDEE89EE9B672EFDCC5C24F9F83B121379A14538FA65B68F7F4511E6073E5A7","DoNotTranslate":false,"Note":"","SourceHash":"4665FEAD3D59BBA715415C41F155F53635981F9BF43F79D012B73063E1A64D1E"}-->
-<system:String x:Key="loc_View_AccentColorPickerWindow_ChooseAHue" xml:space="preserve">Wybierz odcień</system:String>
+    <!--localiser: {"Key":"loc_View_AccentColorPickerWindow_ChooseAHue","ReviewedHash":null,"DoNotTranslate":false,"Note":"","SourceHash":null}-->
+    <system:String x:Key="loc_View_AccentColorPickerWindow_ChooseAHue" xml:space="preserve">Wybierz odcień i nasycenie na kole barw.</system:String>
+    <system:String x:Key="loc_View_AccentColorPickerWindow_InvalidHex" xml:space="preserve">Wpisz sześć cyfr szesnastkowych, np. #79E3FD.</system:String>
     <!--localiser: {"Key":"loc_View_AccentColorPickerWindow_Reset","ReviewedHash":"E7734B1D34A763F30B2CA95D76AB2F39918F7916574250DE2AE4163E4FFF0B89","DoNotTranslate":false,"Note":"","SourceHash":"DAEE7606B339F3C339076FE2C9F372A3FF40C8EE896005D829C7481B64CA5303"}-->
 <system:String x:Key="loc_View_AccentColorPickerWindow_Reset" xml:space="preserve">Resetuj</system:String>
     <!--localiser: {"Key":"loc_View_EditorMessageWindow_No","ReviewedHash":"C38811A58A4B777B2810EBBBA51832194686CB5D13C3827F74645722E418E22E","DoNotTranslate":false,"Note":"","SourceHash":"1EA442A134B2A184BD5D40104401F2A37FBC09CCF3F4BC9DA161C6099BE3691D"}-->

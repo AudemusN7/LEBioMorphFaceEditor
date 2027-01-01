@@ -18,7 +18,7 @@ For setup and a tour of the editor, see [Getting Started](GETTING-STARTED.md).
 
 The **Features** tab groups the controls for the face. Morph sliders can be used to adjust its shape, while material sliders, colours and textures can be changed in the relevant categories. The available controls depend on the face being edited.
 
-Choose your hair and accessories above the tabs. Untick **Hair / Accessory** above the preview if you want to see what you're doing behind that fringe. Tick it again to bring the hair back.
+In **Features**, use **Hair Mesh** to pick a hairstyle and **Other Mesh** for accessories. Untick **Hair / Accessory** above the preview if you want to see what you're doing behind that fringe. Tick it again to bring the hair back.
 
 If MFE can't find a hairstyle or accessory from your save, it'll let you know. You can still edit the rest of the face. Leave the missing hair or accessory alone and MFE will keep your original choice in the save.
 
@@ -93,6 +93,16 @@ If you made your own versions of the same head for two games, MFE can use those 
 ```
 
 Choose your own folder name in place of `MyShepard`. Use `human-male` for a male head and `LE2.ron` for an LE2 reference. The folder groups the heads you intend as counterparts. MFE checks that the source reference and sliders reproduce the edited face before applying those edits to the target reference. A similar-looking head can still have different vertex positions and fail that check.
+
+## Import a sculpted Player head
+
+Open the **PSK**, **PSKX**, **glTF** or **GLB** through **File → Open File**. Choose the game the head was made for and give it a name. Keep any `.bin` file beside the `.gltf`.
+
+For a **Legendary Explorer** BioMorphFace glTF or GLB export, you can leave the hair, accessories and lower LODs in the scene. MFE looks for a single base head and reads its highest-detail mesh (LOD0). Choose the hair and accessories you want in **Features** afterwards. For a mesh exported by **MFE**, keep the matching [`.mfe.json` file](SAVING-EXPORTING-AND-CONVERSION.md#export-a-mesh-for-external-editing) with it.
+
+If MFE can match the mesh to Shepard's head, it keeps your sculpt and hides the face shape sliders. You can still edit materials and use **Bones** when the rig supports it. Right-click the face and choose **Export Morph Face** to [apply it to a career save](#apply-a-ron-to-a-career-save).
+
+If it opens in a [Custom Mesh Workspace](CUSTOM-MESHES.md) instead, check that you chose the right game and that your modelling tool hasn't changed the head's topology or vertex order.
 
 ## Create a new player face
 

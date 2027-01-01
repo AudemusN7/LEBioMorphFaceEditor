@@ -4,8 +4,8 @@ Start with the error message MFE gives you, then check the relevant section belo
 
 ## MFE won't start
 
-1. Extract the complete download into a folder. Keep the executable and its accompanying files together, and run **MorphFaceEditor.exe** from that folder.
-2. If Windows reports a missing .NET runtime, install the **Windows x64** version of the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0), then try again.
+1. Extract **MorphFaceEditor.exe** from the ZIP and run it from the folder you chose. It's the only file in the release ZIP.
+2. If Windows reports a missing .NET runtime, install the **.NET 10 Desktop Runtime** for **Windows x64** from [Microsoft's download page](https://dotnet.microsoft.com/en-us/download/dotnet/10.0), then try again.
 3. If MFE closes before you can reach Settings, look for the latest log in `%LocalAppData%\LE BioMorphFace Editor\Logs` and include it with your report.
 
 ## A game or database is unavailable
@@ -39,7 +39,9 @@ For a PCC, select a face and click **Load Selected Face**, double-click it, or p
 
 If you're editing a default Shepard, the PCSAV may not contain a custom headmorph. Accept the offer to create one if you want to start a custom face, then save the career when you're ready.
 
-For missing morph controls, check **LOD** above the preview and try **LOD0**. Some features don't affect every LOD. For a Custom Mesh Workspace with no material controls, assign its material slots first.
+If a slider seems to have no effect, check **LOD** above the preview and try **LOD 0**. Some features don't affect every LOD.
+
+If you [imported a sculpted Player head](PLAYER-FACES.md#import-a-sculpted-player-head), MFE keeps the shape you imported and hides the morph sliders. If you're in a **Custom Mesh Workspace** and can't see any material controls, [assign the material slots](CUSTOM-MESHES.md#assign-the-materials) first.
 
 If **Female Turian [TUF]** or **Female Batarian [BAF]** is missing from **New NPC Morph**, check that you have a compatible face installed for that game and use **Rescan Mods**. Some older heads only support material editing. See [Create a new NPC face](NPC-FACES.md#create-a-new-npc-face).
 

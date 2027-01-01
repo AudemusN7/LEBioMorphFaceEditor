@@ -9,7 +9,7 @@
             <Setter Property="Background" Value="{DynamicResource PanelBackground}" />
             <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
             <Setter Property="FontSize" Value="11" />
-            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontFamily" Value="{DynamicResource ControlFont}" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
             <Setter Property="BorderThickness" Value="0,0,1,1" />
             <Setter Property="Padding" Value="8,7" />
@@ -106,21 +106,6 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style TargetType="ToolTip">
-            <Setter Property="Background" Value="{DynamicResource PanelBackground}" />
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ToolTip">
-                        <Border Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
-                            <ContentPresenter />
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
     </Window.Resources>
     <Grid Margin="18">
         <Grid.RowDefinitions>
@@ -130,7 +115,8 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <StackPanel>
-            <TextBlock x:Name="Heading" FontSize="16" FontWeight="SemiBold" />
+            <TextBlock x:Name="Heading" FontSize="13" FontFamily="{DynamicResource HeadingFont}"
+                       Foreground="{DynamicResource Accent}" TextWrapping="Wrap" />
             <TextBlock x:Name="PackageLabel" Foreground="{DynamicResource SecondaryText}"
                        TextWrapping="Wrap" Margin="0,4,0,12" />
         </StackPanel>
@@ -158,31 +144,27 @@
                                 <TextBlock Text="{Binding InstancedPath}" TextTrimming="CharacterEllipsis"
                                            ToolTipOpening="OnAssetToolTipOpening">
                                     <TextBlock.ToolTip>
-                                        <Border Background="{DynamicResource PanelBackground}"
-                                                BorderBrush="{DynamicResource BorderBrush}"
-                                                BorderThickness="1" Padding="8">
-                                            <StackPanel MaxWidth="280">
-                                                <Image Source="{Binding PreviewAsset.Thumbnail}" Width="192" Height="192"
-                                                       Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
-                                                <TextBlock Text="{DynamicResource loc_View_ManualAssetSelectionWindow_LoadingPreview}" Foreground="{DynamicResource SecondaryText}"
-                                                           Margin="0,6,0,0">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
-                                                            <Setter Property="Visibility" Value="Collapsed" />
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding PreviewAsset.IsThumbnailLoading}" Value="True">
-                                                                    <Setter Property="Visibility" Value="Visible" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
-                                                <TextBlock Text="{Binding InstancedPath}" Foreground="{DynamicResource SecondaryText}"
-                                                           FontSize="10" Margin="0,6,0,0" TextWrapping="Wrap" />
-                                                <TextBlock Text="{Binding PreviewAsset.ThumbnailError}" Foreground="{DynamicResource ValidationForeground}"
-                                                           FontSize="10" Margin="0,4,0,0" TextWrapping="Wrap" />
-                                            </StackPanel>
-                                        </Border>
+                                        <StackPanel MaxWidth="280">
+                                            <Image Source="{Binding PreviewAsset.Thumbnail}" Width="192" Height="192"
+                                                   Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                            <TextBlock Text="{DynamicResource loc_View_ManualAssetSelectionWindow_LoadingPreview}" Foreground="{DynamicResource SecondaryText}"
+                                                       Margin="0,6,0,0">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding PreviewAsset.IsThumbnailLoading}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding InstancedPath}" Foreground="{DynamicResource SecondaryText}"
+                                                       FontSize="10" Margin="0,6,0,0" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding PreviewAsset.ThumbnailError}" Foreground="{DynamicResource ValidationForeground}"
+                                                       FontSize="10" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                        </StackPanel>
                                     </TextBlock.ToolTip>
                                 </TextBlock>
                             </DataTemplate>

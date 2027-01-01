@@ -1,3 +1,4 @@
+using MorphFaceEditor.Controls;
 using System.IO;
 using System.Windows;
 using Microsoft.Win32;
@@ -34,7 +35,7 @@ public partial class SaveMorphToPccWindow : Window
                 ? Path.GetDirectoryName(DestinationBox.Text)
                 : Path.GetDirectoryName(_sourcePackagePath)
         };
-        if (dialog.ShowDialog(this) == true)
+        if (dialog.ShowFromButton(this, sender) == true)
         {
             DestinationBox.Text = dialog.FileName;
         }
@@ -56,7 +57,7 @@ public partial class SaveMorphToPccWindow : Window
                 InitialDirectory = Path.GetDirectoryName(_sourcePackagePath),
                 OverwritePrompt = false
             };
-            if (dialog.ShowDialog(this) != true)
+            if (dialog.ShowFromButton(this, sender) != true)
             {
                 return;
             }

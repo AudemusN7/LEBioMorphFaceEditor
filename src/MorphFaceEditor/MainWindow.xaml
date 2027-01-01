@@ -2,6 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+        xmlns:vm="clr-namespace:MorphFaceEditor.ViewModels"
+        xmlns:services="clr-namespace:MorphFaceEditor.Services"
         xmlns:controls="clr-namespace:MorphFaceEditor.Controls"
         xmlns:infrastructure="clr-namespace:MorphFaceEditor.Infrastructure"
         infrastructure:WindowTitle.Caption="{DynamicResource loc_View_MainWindow_BioMorphFaceEditor}"
@@ -17,6 +19,10 @@
         Drop="OnFileDrop"
         KeyDown="OnWindowKeyDown"
         WindowStartupLocation="CenterScreen">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="27" ResizeBorderThickness="5" GlassFrameThickness="1"
+                      UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
     <Window.InputBindings>
         <KeyBinding Key="E" Modifiers="Control" Command="{Binding NewPlayerMorphCommand}" />
         <KeyBinding Key="N" Modifiers="Control" Command="{Binding NewNpcMorphCommand}" />
@@ -27,7 +33,29 @@
     </Window.InputBindings>
     <!-- Window resources keep editor-specific templates local; shared primitives live in EditorTheme.xaml. -->
     <Window.Resources>
+        <vm:EmptyFeatures x:Key="EmptyFeatures" />
+        <SolidColorBrush x:Key="NavyCaption" Color="{Binding Value, Source={StaticResource Palette.NavigationTop}}" />
         <sys:Double x:Key="ViewportControlWidth">60</sys:Double>
+        <Style TargetType="controls:SmallCaption">
+            <Setter Property="FontFamily" Value="{DynamicResource ControlFont}" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
+        </Style>
+        <Style x:Key="SectionActionButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="MinWidth" Value="76" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <controls:SmallCaption Text="{Binding}" Tracking=".065" />
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="PccContextAction" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsDetachedMeshWorkspace}" Value="True">
@@ -151,29 +179,13 @@
                                     <Track x:Name="PART_Track" Margin="0,2"
                                            Orientation="{TemplateBinding Orientation}">
                                         <Track.IncreaseRepeatButton>
-                                            <RepeatButton Style="{StaticResource AlignmentBarFill}">
-                                                <RepeatButton.Background>
-                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                        <GradientStop Color="#145584" Offset="0" />
-                                                        <GradientStop Color="#65D6FF" Offset="0.48" />
-                                                        <GradientStop Color="#1974AA" Offset="1" />
-                                                    </LinearGradientBrush>
-                                                </RepeatButton.Background>
-                                            </RepeatButton>
+                                            <RepeatButton Style="{StaticResource AlignmentBarFill}" Background="{DynamicResource ParagonRail}" />
                                         </Track.IncreaseRepeatButton>
                                         <Track.DecreaseRepeatButton>
-                                            <RepeatButton Style="{StaticResource AlignmentBarFill}">
-                                                <RepeatButton.Background>
-                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                        <GradientStop Color="#79231A" Offset="0" />
-                                                        <GradientStop Color="#FF6246" Offset="0.48" />
-                                                        <GradientStop Color="#992C20" Offset="1" />
-                                                    </LinearGradientBrush>
-                                                </RepeatButton.Background>
-                                            </RepeatButton>
+                                            <RepeatButton Style="{StaticResource AlignmentBarFill}" Background="{DynamicResource RenegadeRail}" />
                                         </Track.DecreaseRepeatButton>
                                         <Track.Thumb>
-                                            <Thumb Height="10" Focusable="False" Cursor="SizeNS">
+                                            <Thumb x:Name="AlignmentHandle" Height="10" Focusable="False" Cursor="SizeNS">
                                                 <Thumb.Template>
                                                     <ControlTemplate TargetType="Thumb">
                                                         <Grid Background="Transparent">
@@ -183,7 +195,7 @@
                                                         </Grid>
                                                         <ControlTemplate.Triggers>
                                                             <Trigger Property="IsDragging" Value="True">
-                                                                <Setter TargetName="Handle" Property="Background" Value="{DynamicResource Accent}" />
+                                                                <Setter TargetName="Handle" Property="Background" Value="{DynamicResource Highlight}" />
                                                             </Trigger>
                                                         </ControlTemplate.Triggers>
                                                     </ControlTemplate>
@@ -201,13 +213,17 @@
                             <Trigger Property="IsKeyboardFocusWithin" Value="True">
                                 <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Accent}" />
                             </Trigger>
+                            <!-- The Paragon and Renegade fills identify the two sides of this slider. -->
+                            <Trigger SourceName="AlignmentHandle" Property="IsDragging" Value="True">
+                                <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Highlight}" />
+                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
         <Style x:Key="PaneSplitterStyle" TargetType="{x:Type Thumb}">
-            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Background" Value="{DynamicResource PanelBackground}" />
             <Setter Property="Cursor" Value="SizeWE" />
             <Setter Property="Focusable" Value="True" />
             <Setter Property="Template">
@@ -215,7 +231,7 @@
                     <ControlTemplate TargetType="{x:Type Thumb}">
                         <Grid Background="{TemplateBinding Background}">
                             <Border x:Name="Grip" Width="1" HorizontalAlignment="Center"
-                                    Background="{DynamicResource BorderBrush}" />
+                                    Background="Transparent" />
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -235,17 +251,17 @@
         <DataTemplate x:Key="MorphFeatureEditorTemplate">
             <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="3,8" ToolTip="{Binding Description}">
                 <StackPanel>
-                    <TextBlock Text="{Binding Label}" Foreground="{DynamicResource PrimaryText}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Label}" FontFamily="{DynamicResource ControlFont}" Foreground="{DynamicResource PrimaryText}" FontSize="12" TextTrimming="CharacterEllipsis" />
                     <Grid Margin="0,5,0,0" IsEnabled="{Binding IsEditable}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="72" />
                         </Grid.ColumnDefinitions>
-                        <Slider Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" TickFrequency="{Binding Step}"
+                        <Slider Style="{StaticResource EditorSlider}" Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" TickFrequency="{Binding Step}"
                                 Value="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                 PreviewMouseLeftButtonDown="OnEditorSliderStarted"
                                 PreviewMouseLeftButtonUp="OnEditorSliderCompleted" />
-                        <TextBox Grid.Column="1" Margin="7,0,0,0" Padding="5,3"
+                        <TextBox Grid.Column="1" Margin="7,0,0,0" Padding="2,3"
                                  Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus, StringFormat={}{0:G6}}"
                                  PreviewKeyDown="OnNumericValueKeyDown"
                                  GotKeyboardFocus="OnNumericValueGotFocus"
@@ -264,7 +280,7 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding Label}" Foreground="{DynamicResource PrimaryText}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Label}" FontFamily="{DynamicResource ControlFont}" Foreground="{DynamicResource PrimaryText}" FontSize="12" TextTrimming="CharacterEllipsis" />
                         <Border Grid.Column="1" Background="{DynamicResource BadgeBackground}" BorderBrush="{DynamicResource BadgeBorder}" BorderThickness="1" CornerRadius="2" Padding="5,1" Margin="8,0,0,0">
                             <TextBlock Text="{DynamicResource loc_View_MainWindow_MATERIAL}" Foreground="{DynamicResource Accent}" FontSize="8" FontWeight="SemiBold" />
                         </Border>
@@ -274,11 +290,11 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="72" />
                         </Grid.ColumnDefinitions>
-                        <Slider Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" TickFrequency="{Binding Step}"
+                        <Slider Style="{StaticResource EditorSlider}" Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" TickFrequency="{Binding Step}"
                                 Value="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                 PreviewMouseLeftButtonDown="OnEditorSliderStarted"
                                 PreviewMouseLeftButtonUp="OnEditorSliderCompleted" />
-                        <TextBox Grid.Column="1" Margin="7,0,0,0" Padding="5,3"
+                        <TextBox Grid.Column="1" Margin="7,0,0,0" Padding="2,3"
                                  Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus, StringFormat={}{0:G6}}"
                                  PreviewKeyDown="OnNumericValueKeyDown"
                                  GotKeyboardFocus="OnNumericValueGotFocus"
@@ -299,10 +315,11 @@
                     </Grid.ColumnDefinitions>
                     <Border Width="26" Height="26" Background="{Binding PreviewBrush}" BorderBrush="{DynamicResource SwatchBorder}" BorderThickness="1" CornerRadius="3" />
                     <StackPanel Grid.Column="1" Margin="7,0">
-                        <TextBlock Text="{Binding Label}" Foreground="{DynamicResource PrimaryText}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Label}" FontFamily="{DynamicResource ControlFont}" Foreground="{DynamicResource PrimaryText}" FontSize="12" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding ValueSummary}" Foreground="{DynamicResource MutedText}" FontSize="9" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
-                    <Button Grid.Column="2" Content="{DynamicResource loc_View_MainWindow_Edit}" Command="{Binding EditCommand}" MinWidth="54" />
+                    <controls:DialogButton Grid.Column="2" Style="{StaticResource NavigationButton}"
+                                           Content="{DynamicResource loc_View_MainWindow_Edit}" Command="{Binding EditCommand}" MinWidth="54" />
                 </Grid>
             </Border>
         </DataTemplate>
@@ -319,22 +336,18 @@
                                 MouseEnter="OnCommittedTextureMouseEnter">
                             <Image Source="{Binding PreviewThumbnail}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
                             <Border.ToolTip>
-                                <Border Background="{DynamicResource PanelBackground}"
-                                        BorderBrush="{DynamicResource BorderBrush}"
-                                        BorderThickness="1" Padding="8">
-                                    <StackPanel>
-                                        <Image Source="{Binding PreviewThumbnail}" Width="192" Height="192"
-                                               Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
-                                        <TextBlock Text="{Binding SourceName}" Foreground="{DynamicResource SecondaryText}"
-                                                   FontSize="10" Margin="0,6,0,0" MaxWidth="260" TextWrapping="Wrap" />
-                                        <TextBlock Text="{Binding Details}" Foreground="{DynamicResource MutedText}"
-                                                   FontSize="10" Margin="0,3,0,0" MaxWidth="260" TextWrapping="Wrap" />
-                                    </StackPanel>
-                                </Border>
+                                <StackPanel>
+                                    <Image Source="{Binding PreviewThumbnail}" Width="192" Height="192"
+                                           Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                    <TextBlock Text="{Binding SourceName}" Foreground="{DynamicResource SecondaryText}"
+                                               FontSize="10" Margin="0,6,0,0" MaxWidth="260" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Details}" Foreground="{DynamicResource MutedText}"
+                                               FontSize="10" Margin="0,3,0,0" MaxWidth="260" TextWrapping="Wrap" />
+                                </StackPanel>
                             </Border.ToolTip>
                         </Border>
                         <StackPanel Grid.Column="1" Margin="7,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Label}" Foreground="{DynamicResource PrimaryText}" FontSize="12" />
+                            <TextBlock Text="{Binding Label}" FontFamily="{DynamicResource ControlFont}" Foreground="{DynamicResource PrimaryText}" FontSize="12" />
                             <TextBlock Text="{Binding SourceName}" Foreground="{DynamicResource SecondaryText}" FontSize="9" TextTrimming="CharacterEllipsis" />
                             <TextBlock Text="{Binding Details}" Foreground="{DynamicResource Accent}" FontSize="9" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
@@ -357,14 +370,16 @@
             </Border>
         </DataTemplate>
     </Window.Resources>
-    <Grid>
+    <Grid x:Name="WorkspaceRoot">
         <Grid.RowDefinitions>
+            <RowDefinition Height="32" />
             <RowDefinition Height="54" />
             <RowDefinition Height="*" />
             <RowDefinition Height="30" />
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Background="{DynamicResource PanelBackground}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+        <controls:WorkspaceCaption Background="{DynamicResource NavyCaption}" />
+        <Border Grid.Row="1" Background="{DynamicResource NavigationBackground}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
             <Grid Margin="16,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -412,7 +427,7 @@
                             <MenuItem Header="{DynamicResource loc_View_MainWindow_Exit}" Command="{Binding ExitCommand}" />
                         </MenuItem>
                     </Menu>
-                    <Button Content="{DynamicResource loc_View_MainWindow_MeshTextureDatabases}" Command="{Binding TextureRegistrySettingsCommand}"
+                    <controls:DialogButton Style="{StaticResource NavigationButton}" Content="{DynamicResource loc_View_MainWindow_MeshTextureDatabases}" Command="{Binding TextureRegistrySettingsCommand}"
                             Height="30" Padding="10,3" Margin="7,0,0,0"
                             ToolTip="{DynamicResource loc_View_MainWindow_ManageTheGameWideTexture2DRegistries}" />
                     <Border Width="38" Height="38" Margin="14,0,0,0" Padding="2" CornerRadius="5"
@@ -421,12 +436,10 @@
                         <Image Source="{Binding WorkspaceGameIcon}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
                     </Border>
                 </StackPanel>
-                <StackPanel Grid.Column="1" Margin="16,0" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding PackageDisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{DynamicResource loc_View_MainWindow_BioMorphFaceGeometryAndMaterialEditor}" Foreground="{DynamicResource MutedText}" FontSize="11" />
-                </StackPanel>
+                <TextBlock Grid.Column="1" Margin="16,0" VerticalAlignment="Center" Text="{Binding PackageDisplayName}"
+                           FontFamily="{DynamicResource ControlFont}" FontSize="14" ToolTip="{Binding PackageDisplayName}" TextTrimming="CharacterEllipsis" />
                 <StackPanel x:Name="PreviewToolbar" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="{DynamicResource loc_View_MainWindow_Material}" Foreground="{DynamicResource SecondaryText}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                    <TextBlock FontFamily="{DynamicResource ControlFont}" Text="{DynamicResource loc_View_MainWindow_Material}" Foreground="{DynamicResource SecondaryText}" VerticalAlignment="Center" Margin="0,0,7,0" />
                     <ComboBox Width="108" ItemsSource="{Binding RenderModes}" SelectedItem="{Binding RenderMode}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate>
@@ -434,7 +447,7 @@
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
-                    <TextBlock Text="{DynamicResource loc_View_MainWindow_LOD}" Foreground="{DynamicResource SecondaryText}" VerticalAlignment="Center" Margin="14,0,7,0" />
+                    <TextBlock FontFamily="{DynamicResource ControlFont}" Text="{DynamicResource loc_View_MainWindow_LOD}" Foreground="{DynamicResource SecondaryText}" VerticalAlignment="Center" Margin="14,0,7,0" />
                     <ComboBox Width="74"
                               ItemsSource="{Binding PreviewLods}"
                               DisplayMemberPath="Name"
@@ -450,7 +463,7 @@
             </Grid>
         </Border>
 
-        <controls:PaneLayoutGrid x:Name="WorkspaceLayout" Grid.Row="1">
+        <controls:PaneLayoutGrid x:Name="WorkspaceLayout" Grid.Row="2">
             <controls:PaneLayoutGrid.ColumnDefinitions>
                 <ColumnDefinition x:Name="FaceBrowserColumn" Width="270" MinWidth="180" />
                 <ColumnDefinition Width="6" />
@@ -469,14 +482,14 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <TextBlock Text="{DynamicResource loc_View_MainWindow_BIOMORPHFACEEXPORTS}" Foreground="{DynamicResource MutedText}" FontSize="11" FontWeight="SemiBold" Margin="2,0,0,9" />
+                    <TextBlock Text="{DynamicResource loc_View_MainWindow_BIOMORPHFACEEXPORTS}" Style="{StaticResource PaneHeading}" Margin="2,0,0,9" />
                     <TextBox Grid.Row="1"
                              Text="{Binding FaceSearchText, UpdateSourceTrigger=PropertyChanged}"
                              Padding="7,5"
                              Margin="0,0,0,9"
                              ToolTip="{DynamicResource loc_View_MainWindow_SearchByExportNameOrFullInstancedPath}"
                              AutomationProperties.Name="{DynamicResource loc_View_MainWindow_SearchBioMorphFaceExports}" />
-                    <ListBox x:Name="FaceList" Grid.Row="2"
+                    <ListBox x:Name="FaceList" Grid.Row="2" ItemContainerStyle="{StaticResource BrowserRow}" Background="Transparent"
                              ItemsSource="{Binding FilteredFaces}"
                              SelectedItem="{Binding SelectedFace}"
                              MouseDoubleClick="OnFaceListDoubleClick"
@@ -533,13 +546,12 @@
                                             Padding="5,2"
                                             Margin="0,0,7,0"
                                             VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding ProfileTag}"
+                                        <controls:SmallCaption Text="{Binding ProfileTag}"
                                                    Foreground="{DynamicResource OnColourText}"
-                                                   FontSize="9"
-                                                   FontWeight="Bold" />
+                                                   FontSize="9.5" />
                                     </Border>
                                     <TextBlock Grid.Column="1"
-                                               Text="{Binding DisplayName}"
+                                               Text="{Binding DisplayName}" ToolTip="{Binding InstancedPath}" FontFamily="{DynamicResource ControlFont}" FontSize="11.5"
                                                VerticalAlignment="Center"
                                                TextTrimming="CharacterEllipsis" />
                                 </Grid>
@@ -551,8 +563,10 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <Button Content="{DynamicResource loc_View_MainWindow_LoadSelectedFace}" Command="{Binding LoadSelectedFaceCommand}" />
-                        <Button x:Name="CommitFaceButton" Grid.Column="1" Content="{DynamicResource loc_UnsavedChangesWindow_Commit}" Command="{Binding CommitCommand}" Margin="7,0,0,0"
+                        <Button Background="{DynamicResource ActiveTab}" BorderBrush="{DynamicResource Accent}" Padding="5,7" Command="{Binding LoadSelectedFaceCommand}">
+                            <TextBlock Text="{DynamicResource loc_View_MainWindow_LoadSelectedFace}" TextAlignment="Center" TextWrapping="Wrap" />
+                        </Button>
+                        <Button x:Name="CommitFaceButton" Grid.Column="1" Content="{DynamicResource loc_UnsavedChangesWindow_Commit}" Command="{Binding CommitCommand}" Margin="7,0,0,0" Padding="7,7"
                                 Visibility="{Binding CanCommitFace, Converter={StaticResource BooleanToVisibilityConverter}}"
                                 ToolTip="{DynamicResource loc_View_MainWindow_CommitTheLoadedFaceToTheTemporaryPackageWorkspaceWithou}" />
                     </Grid>
@@ -584,7 +598,16 @@
                         <ScaleTransform ScaleX="-1" />
                     </Image.RenderTransform>
                 </Image>
-                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="78,0" MaxWidth="300">
+                    <StackPanel.Resources>
+                        <Style x:Key="NoWorkspace" TargetType="FrameworkElement">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasWorkspace}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Resources>
                     <StackPanel.Style>
                         <Style TargetType="StackPanel">
                             <Setter Property="Visibility" Value="Collapsed" />
@@ -595,8 +618,14 @@
                             </Style.Triggers>
                         </Style>
                     </StackPanel.Style>
-                    <TextBlock Text="{DynamicResource loc_View_MainWindow_HEADPREVIEW}" Foreground="{DynamicResource PlaceholderText}" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                    <TextBlock Foreground="{DynamicResource MutedText}" Margin="0,8,0,0">
+                    <Border Style="{StaticResource NoWorkspace}" Background="{DynamicResource LogoBacking}"
+                            Width="84" Height="84" CornerRadius="12" Margin="0,0,0,20">
+                        <Image Source="ico_256.png" RenderOptions.BitmapScalingMode="HighQuality" />
+                    </Border>
+                    <TextBlock Text="{DynamicResource loc_View_MainWindow_HEADPREVIEW}" Foreground="{DynamicResource Accent}"
+                               FontFamily="{DynamicResource HeadingFont}" FontSize="16" TextAlignment="Center" TextWrapping="Wrap" />
+                    <TextBlock FontFamily="{DynamicResource ControlFont}" FontSize="13" Foreground="{DynamicResource SecondaryText}"
+                               Margin="0,8,0,0" TextAlignment="Center" TextWrapping="Wrap">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Text" Value="{DynamicResource loc_View_MainWindow_OpenAPackageContainingBioMorphFaceExports}" />
@@ -608,6 +637,20 @@
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
+                    <StackPanel x:Name="PreviewStartActions" Style="{StaticResource NoWorkspace}" Margin="0,18,0,0" MinWidth="180">
+                        <StackPanel.Resources>
+                            <Style TargetType="controls:DialogButton" BasedOn="{StaticResource {x:Type controls:DialogButton}}">
+                                <Setter Property="Background" Value="{DynamicResource ActiveTab}" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+                            </Style>
+                        </StackPanel.Resources>
+                        <controls:DialogButton Content="{DynamicResource loc_View_MainWindow_OpenPackage}" Command="{Binding OpenPackageCommand}"
+                                ToolTip="{DynamicResource loc_Shortcut_Open}" />
+                        <controls:DialogButton Content="{DynamicResource loc_View_MainWindow_NewPlayerMorph}" Command="{Binding NewPlayerMorphCommand}"
+                                Margin="0,6,0,0" ToolTip="{DynamicResource loc_Shortcut_NewPlayer}" />
+                        <controls:DialogButton Content="{DynamicResource loc_View_MainWindow_NewNpcMorph}" Command="{Binding NewNpcMorphCommand}"
+                                Margin="0,6,0,0" ToolTip="{DynamicResource loc_Shortcut_NewNpc}" />
+                    </StackPanel>
                 </StackPanel>
                 <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="14" Background="{DynamicResource PreviewHintBackground}" BorderBrush="{DynamicResource HintBorder}" BorderThickness="1" Padding="10,7" CornerRadius="4">
                     <TextBlock Foreground="{DynamicResource SecondaryText}" FontSize="11" Text="{DynamicResource loc_View_MainWindow_LeftDragOrbitMiddleDragPanRightDragWheelZoom}" />
@@ -617,8 +660,8 @@
                     <Button Content="{DynamicResource loc_View_MainWindow_View}" Click="OnThreeQuarterClick" Margin="0,0,6,0" />
                     <Button Content="{DynamicResource loc_View_MainWindow_Side}" Click="OnSideClick" />
                 </StackPanel>
-                <Button x:Name="PreviewBackgroundButton" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="14"
-                        Command="{Binding EditBackgroundColorCommand}"
+                <controls:DialogButton x:Name="PreviewBackgroundButton" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="14"
+                        Style="{StaticResource NavigationButton}" Command="{Binding EditBackgroundColorCommand}"
                         ToolTip="{DynamicResource loc_View_MainWindow_ChangeThePreviewBackgroundColour}">
                     <StackPanel Orientation="Horizontal">
                         <Border Width="18" Height="18" Margin="0,0,7,0"
@@ -626,7 +669,7 @@
                                 BorderBrush="{DynamicResource SwatchBorder}" BorderThickness="1" CornerRadius="3" />
                         <TextBlock Text="{DynamicResource loc_View_MainWindow_Background}" VerticalAlignment="Center" />
                     </StackPanel>
-                </Button>
+                </controls:DialogButton>
 
                 <Grid VerticalAlignment="Top" Margin="14,62,14,14">
                     <Grid.ColumnDefinitions>
@@ -737,23 +780,17 @@
                 <Grid Margin="12">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <Grid Margin="1,0,1,10">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
+                    <Grid Margin="1,0,1,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock Text="{DynamicResource loc_View_MainWindow_FACEEDITOR}" Foreground="{DynamicResource MutedText}" FontSize="11" FontWeight="SemiBold" />
-                        </StackPanel>
-                        <StackPanel x:Name="EditorActions" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="{DynamicResource loc_View_MainWindow_FACEEDITOR}" Style="{StaticResource PaneHeading}"
+                                   VerticalAlignment="Center" />
+                        <StackPanel x:Name="EditorActions" IsEnabled="{Binding HasPreview}" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Content="{DynamicResource loc_View_MainWindow_Undo}" Command="{Binding Editor.UndoCommand}" MinWidth="66" Padding="9,5" Margin="0,0,6,0" />
                             <Button Content="{DynamicResource loc_View_MainWindow_Redo}" Command="{Binding Editor.RedoCommand}" MinWidth="66" Padding="9,5" Margin="0,0,6,0" />
                             <Button x:Name="SetToDefaultsButton" Content="{DynamicResource loc_View_MainWindow_SetToDefaults}"
@@ -763,209 +800,261 @@
                                     Command="{Binding Editor.RandomiseCommand}"
                                     MinWidth="78" Padding="9,5" />
                         </StackPanel>
-                        <Grid x:Name="RandomisationControls" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,8,0,0">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="42" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock x:Name="MorphRandomisationStrengthLabel" Text="{DynamicResource loc_View_MainWindow_MorphRandomisationStrength}"
-                                       Style="{StaticResource FieldLabel}"
-                                       HorizontalAlignment="Left" VerticalAlignment="Center"
-                                       Margin="0,0,12,0"
-                                       Visibility="{Binding Editor.HasMorphControls, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                            <Slider x:Name="MorphRandomisationStrengthSlider" Grid.Column="1"
-                                    Minimum="0" Maximum="100" TickFrequency="1" SmallChange="10" LargeChange="10"
-                                    Value="{Binding MorphRandomisationStrength, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                    IsEnabled="{Binding Editor.RandomiseMorphs}"
-                                    Visibility="{Binding Editor.HasMorphControls, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                    VerticalAlignment="Center" />
-                            <TextBlock x:Name="MorphRandomisationStrengthValue" Grid.Column="2"
-                                       Style="{StaticResource FieldLabel}"
-                                       Foreground="{DynamicResource SecondaryText}"
-                                       Text="{Binding MorphRandomisationStrength, StringFormat={}{0}%}"
-                                       Visibility="{Binding Editor.HasMorphControls, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                       HorizontalAlignment="Right" VerticalAlignment="Center" />
-                            <CheckBox x:Name="RandomiseMorphsCheckBox" Grid.Column="3" Content="{DynamicResource loc_View_MainWindow_RandomiseMorphs}"
-                                      IsChecked="{Binding RandomiseMorphs, Mode=TwoWay}"
-                                      IsEnabled="{Binding Editor.AllowsMorphRandomisation}"
-                                      Visibility="{Binding Editor.HasMorphControls, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                      Margin="14,0,0,0" VerticalAlignment="Center" />
-
-                            <TextBlock x:Name="MaterialRandomisationStrengthLabel" Grid.Row="1"
-                                       Text="{DynamicResource loc_View_MainWindow_MaterialRandomisationStrength}" Style="{StaticResource FieldLabel}"
-                                       HorizontalAlignment="Left" VerticalAlignment="Center"
-                                       Margin="0,3,12,0" />
-                            <Slider x:Name="MaterialRandomisationStrengthSlider" Grid.Row="1" Grid.Column="1"
-                                    Minimum="0" Maximum="100" TickFrequency="1" SmallChange="10" LargeChange="10"
-                                    Value="{Binding MaterialRandomisationStrength, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                    IsEnabled="{Binding Editor.RandomiseMaterials}"
-                                    Margin="0,3,0,0" VerticalAlignment="Center" />
-                            <TextBlock x:Name="MaterialRandomisationStrengthValue" Grid.Row="1" Grid.Column="2"
-                                       Style="{StaticResource FieldLabel}"
-                                       Foreground="{DynamicResource SecondaryText}"
-                                       Text="{Binding MaterialRandomisationStrength, StringFormat={}{0}%}"
-                                       HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,3,0,0" />
-                            <CheckBox x:Name="RandomiseMaterialsCheckBox" Grid.Row="1" Grid.Column="3" Content="{DynamicResource loc_View_MainWindow_RandomiseMaterials}"
-                                      IsChecked="{Binding RandomiseMaterials, Mode=TwoWay}"
-                                      IsEnabled="{Binding Editor.AllowsMaterialRandomisation}"
-                                      Margin="14,3,0,0" VerticalAlignment="Center" />
-
-                            <CheckBox x:Name="CursedModeCheckBox" Grid.Row="2" Grid.Column="3" Content="{DynamicResource loc_View_MainWindow_CursedMode}"
-                                      IsChecked="{Binding CursedMode, Mode=TwoWay}"
-                                      IsEnabled="{Binding Editor.AllowsCursedRandomisation}"
-                                      Margin="14,3,0,0" VerticalAlignment="Center"
-                                      ToolTip="{DynamicResource loc_View_MainWindow_EnableThisOnlyIfYouAreMentallyDisturbedAndOrAreMgamerz}" />
-                        </Grid>
                     </Grid>
 
-                    <StackPanel x:Name="AttachmentMeshPanel" Grid.Row="1" Margin="0,0,0,10"
-                                IsEnabled="{Binding Editor.CanEditAttachments}">
-                        <TextBlock x:Name="HairAccessoryMeshesLabel"
-      		    	             Text="{Binding Editor.AttachmentMeshesHeading}"
-           		                 Style="{StaticResource FieldLabel}"
-           		                 Margin="0,0,0,6" />
-                        <TextBlock x:Name="AttachmentRegistryNotice" Text="{Binding Editor.AttachmentRegistryNotice}"
-                                   Foreground="{DynamicResource StatusPending}" FontSize="11" FontWeight="SemiBold"
-                                   TextWrapping="Wrap" Margin="0,0,0,6"
-                                   Visibility="{Binding Editor.IsMeshDatabaseUnavailable, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                        <ItemsControl ItemsSource="{Binding Editor.AttachmentMeshes}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid Margin="0,0,0,6">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Label}" ToolTip="{Binding HoverText}"
-                                                   Foreground="{DynamicResource SecondaryText}"
-                                                   FontSize="10" VerticalAlignment="Center"
-                                                   Margin="0,0,12,0" />
-                                        <controls:SearchableMeshPicker Grid.Column="1" />
-                                        <Button Grid.Column="2" Content="{DynamicResource loc_View_MainWindow_Randomise}" Command="{Binding RandomiseCommand}"
-                                                Visibility="{Binding HasRandomiseCommand, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                                Margin="5,0,0,0" Padding="8,2" VerticalAlignment="Center"
-                                                ToolTip="{DynamicResource loc_View_MainWindow_RandomiseTheHairMeshAndItsEligibleScalpPairing}"
-                                                AutomationProperties.Name="{DynamicResource loc_View_MainWindow_RandomiseHairMesh}" />
-                                        <CheckBox Grid.Column="3" Style="{StaticResource RandomisationPadlock}"
-                                                  IsChecked="{Binding IsRandomisationLocked, Mode=TwoWay}"
-                                                  Margin="5,0,0,0"
-                                                  ToolTip="{DynamicResource loc_View_MainWindow_ToggleThisAttachmentSRandomisationLockWhenLockedThisCat}"
-                                                  AutomationProperties.Name="{DynamicResource loc_View_MainWindow_ToggleAttachmentRandomisationLockWhenLockedThisCategory}" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-
-                    <TabControl Grid.Row="2" SelectedIndex="0">
-                        <TabItem Header="{DynamicResource loc_View_MainWindow_Features}">
-                            <Grid>
+                    <TabControl x:Name="EditorTabs" Grid.Row="1" SelectedIndex="0">
+                        <TabControl.Template>
+                            <ControlTemplate TargetType="TabControl">
+                                <Grid KeyboardNavigation.TabNavigation="Local">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+                                    <UniformGrid IsItemsHost="True" Rows="1" Columns="2" Margin="0,0,0,8"
+                                                 KeyboardNavigation.TabIndex="1" KeyboardNavigation.TabNavigation="Once"
+                                                 KeyboardNavigation.DirectionalNavigation="Cycle" />
+                                    <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Row="1"
+                                                      ContentSource="SelectedContent" KeyboardNavigation.TabIndex="2" />
+                                </Grid>
+                            </ControlTemplate>
+                        </TabControl.Template>
+                        <TabItem x:Name="FeaturesTab" Style="{StaticResource WorkspaceTab}" Margin="0,0,2,0"
+                                 Header="{DynamicResource loc_View_MainWindow_Features}" IsEnabled="{Binding HasPreview}">
+                            <Grid x:Name="FeaturePanel">
+                                <Grid.Style>
+                                    <Style TargetType="Grid">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Editor}" Value="{x:Null}">
+                                                <Setter Property="IsEnabled" Value="False" />
+                                                <Setter Property="Opacity" Value="0.72" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Grid.Style>
                                 <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
                                 </Grid.RowDefinitions>
-                                <Border Background="{DynamicResource SectionBackground}" BorderBrush="{DynamicResource BorderBrush}"
-                                        BorderThickness="0,0,0,1" Padding="10,8"
-                                        Visibility="{Binding Editor.HasCustomMaterialSlots, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                    <StackPanel>
-                                        <TextBlock Text="{DynamicResource loc_View_MainWindow_CUSTOMMESHMATERIALASSIGNMENTS}" Style="{StaticResource FieldLabel}"
-                                                   Margin="2,0,0,7" />
-                                        <ItemsControl ItemsSource="{Binding Editor.CustomMaterialSlots}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <Grid Margin="0,0,0,6">
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="170" />
-                                                            <ColumnDefinition Width="*" />
-                                                        </Grid.ColumnDefinitions>
-                                                        <StackPanel VerticalAlignment="Center">
-                                                            <TextBlock Text="{Binding Label}" Foreground="{DynamicResource SecondaryText}" FontSize="10" />
-                                                            <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource LocalDetailText}" FontSize="9" />
-                                                        </StackPanel>
-                                                        <ComboBox Grid.Column="1" ItemsSource="{Binding Options}"
-                                                                  SelectedItem="{Binding Selected, Mode=TwoWay}"
-                                                                  DisplayMemberPath="DisplayName"
-                                                                  ToolTip="{DynamicResource loc_View_MainWindow_AssignOneEvidenceBackedMaterialFamilyToThisUsedMeshSlot}" />
-                                                    </Grid>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </StackPanel>
-                                </Border>
-                            <TabControl Grid.Row="1" ItemsSource="{Binding Editor.Categories}"
-                                        SelectedItem="{Binding Editor.SelectedCategory, Mode=TwoWay}"
-                                        Background="{DynamicResource InputBackground}">
-                                <TabControl.ItemContainerStyle>
-                                    <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
-                                        <Setter Property="Padding" Value="8,6" />
-                                        <Setter Property="FontSize" Value="11" />
-                                    </Style>
-                                </TabControl.ItemContainerStyle>
-                                <TabControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding Label}" />
-                                    </DataTemplate>
-                                </TabControl.ItemTemplate>
-                                <TabControl.ContentTemplate>
-                                    <DataTemplate>
-                                        <Grid Background="{DynamicResource InputBackground}">
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="Auto" />
-                                                <RowDefinition Height="*" />
-                                            </Grid.RowDefinitions>
-                                            <Border Background="{DynamicResource SectionBackground}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,8">
-                                                <Grid>
+                                <Grid x:Name="RandomisationControls" Margin="1,4,1,8">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="42" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <controls:SmallCaption x:Name="MorphRandomisationStrengthLabel" Text="{DynamicResource loc_View_MainWindow_MorphRandomisationStrength}"
+                                               FontSize="11" Foreground="{DynamicResource SecondaryText}"
+                                               HorizontalAlignment="Left" VerticalAlignment="Center"
+                                               Margin="0,0,12,0"
+                                               Visibility="{Binding Editor.HasMorphControls, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                    <Slider x:Name="MorphRandomisationStrengthSlider" Style="{StaticResource EditorSlider}" Grid.Column="1"
+                                            Minimum="0" Maximum="100" TickFrequency="1" SmallChange="10" LargeChange="10"
+                                            Value="{Binding MorphRandomisationStrength, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                            IsEnabled="{Binding Editor.RandomiseMorphs}"
+                                            Visibility="{Binding Editor.HasMorphControls, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                            VerticalAlignment="Center" />
+                                    <TextBlock x:Name="MorphRandomisationStrengthValue" Grid.Column="2"
+                                               FontSize="10" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource SecondaryText}"
+                                               Text="{Binding MorphRandomisationStrength, StringFormat={}{0}%}"
+                                               Visibility="{Binding Editor.HasMorphControls, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    <CheckBox x:Name="RandomiseMorphsCheckBox" FontSize="11" Grid.Column="3" Content="{DynamicResource loc_View_MainWindow_RandomiseMorphs}"
+                                              IsChecked="{Binding RandomiseMorphs, Mode=TwoWay}"
+                                              IsEnabled="{Binding Editor.AllowsMorphRandomisation}"
+                                              Visibility="{Binding Editor.HasMorphControls, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                              Margin="14,0,0,0" VerticalAlignment="Center" />
+
+                                    <controls:SmallCaption x:Name="MaterialRandomisationStrengthLabel" Grid.Row="1"
+                                               Text="{DynamicResource loc_View_MainWindow_MaterialRandomisationStrength}" FontSize="11" Foreground="{DynamicResource SecondaryText}"
+                                               HorizontalAlignment="Left" VerticalAlignment="Center"
+                                               Margin="0,3,12,0" />
+                                    <Slider x:Name="MaterialRandomisationStrengthSlider" Style="{StaticResource EditorSlider}" Grid.Row="1" Grid.Column="1"
+                                            Minimum="0" Maximum="100" TickFrequency="1" SmallChange="10" LargeChange="10"
+                                            Value="{Binding MaterialRandomisationStrength, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                            IsEnabled="{Binding Editor.RandomiseMaterials}"
+                                            Margin="0,3,0,0" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="MaterialRandomisationStrengthValue" Grid.Row="1" Grid.Column="2"
+                                               FontSize="10" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource SecondaryText}"
+                                               Text="{Binding MaterialRandomisationStrength, StringFormat={}{0}%}"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,3,0,0" />
+                                    <CheckBox x:Name="RandomiseMaterialsCheckBox" FontSize="11" Grid.Row="1" Grid.Column="3" Content="{DynamicResource loc_View_MainWindow_RandomiseMaterials}"
+                                              IsChecked="{Binding RandomiseMaterials, Mode=TwoWay}"
+                                              IsEnabled="{Binding Editor.AllowsMaterialRandomisation}"
+                                              Margin="14,3,0,0" VerticalAlignment="Center" />
+
+                                    <CheckBox x:Name="CursedModeCheckBox" FontSize="11" Grid.Row="2" Grid.Column="3" Content="{DynamicResource loc_View_MainWindow_CursedMode}"
+                                              IsChecked="{Binding CursedMode, Mode=TwoWay}"
+                                              IsEnabled="{Binding Editor.AllowsCursedRandomisation}"
+                                              Margin="14,3,0,0" VerticalAlignment="Center"
+                                              ToolTip="{DynamicResource loc_View_MainWindow_EnableThisOnlyIfYouAreMentallyDisturbedAndOrAreMgamerz}" />
+                                </Grid>
+
+                                <StackPanel x:Name="AttachmentMeshPanel" Grid.Row="1" Margin="0,0,0,2"
+                                            DataContext="{Binding Editor, TargetNullValue={StaticResource EmptyFeatures}}"
+                                            IsEnabled="{Binding CanEditAttachments}">
+                                    <TextBlock x:Name="HairAccessoryMeshesLabel"
+                                               Text="{Binding AttachmentMeshesHeading}" Style="{StaticResource GroupHeading}"
+                                               Margin="0,0,0,6" />
+                                    <TextBlock x:Name="AttachmentRegistryNotice" Text="{Binding AttachmentRegistryNotice}"
+                                               Foreground="{DynamicResource StatusPending}" FontSize="11" FontWeight="SemiBold"
+                                               TextWrapping="Wrap" Margin="0,0,0,6"
+                                               Visibility="{Binding IsMeshDatabaseUnavailable, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                    <ItemsControl ItemsSource="{Binding AttachmentMeshes}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,0,0,6">
                                                     <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
                                                         <ColumnDefinition Width="*" />
                                                         <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
-                                                    <TextBlock Text="{Binding Description}" Foreground="{DynamicResource SecondaryText}" FontSize="10" TextWrapping="Wrap" />
-                                                    <TextBlock Grid.Column="1" Text="{Binding CountLabel}" Foreground="{DynamicResource Accent}" FontSize="10" Margin="10,0,0,0" VerticalAlignment="Top" />
+                                                    <controls:SmallCaption Text="{Binding Label}" ToolTip="{Binding HoverText}"
+                                                               Foreground="{DynamicResource SecondaryText}"
+                                                               FontSize="10" VerticalAlignment="Center"
+                                                               Margin="0,0,12,0" />
+                                                    <controls:SearchableMeshPicker Grid.Column="1" />
+                                                    <Button Grid.Column="2" Content="{DynamicResource loc_View_MainWindow_Randomise}" Command="{Binding RandomiseCommand}"
+                                                            Visibility="{Binding HasRandomiseCommand, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                            Margin="5,0,0,0" Padding="8,2" VerticalAlignment="Center"
+                                                            ToolTip="{DynamicResource loc_View_MainWindow_RandomiseTheHairMeshAndItsEligibleScalpPairing}"
+                                                            AutomationProperties.Name="{DynamicResource loc_View_MainWindow_RandomiseHairMesh}" />
+                                                    <CheckBox Grid.Column="3" Style="{StaticResource RandomisationPadlock}"
+                                                              IsChecked="{Binding IsRandomisationLocked, Mode=TwoWay}"
+                                                              Margin="5,0,0,0"
+                                                              ToolTip="{DynamicResource loc_View_MainWindow_ToggleThisAttachmentSRandomisationLockWhenLockedThisCat}"
+                                                              AutomationProperties.Name="{DynamicResource loc_View_MainWindow_ToggleAttachmentRandomisationLockWhenLockedThisCategory}" />
                                                 </Grid>
-                                            </Border>
-                                            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                                <StackPanel Margin="8,4,8,10">
-                                                    <ItemsControl ItemsSource="{Binding SliderGroups}"
-                                                                  Visibility="{Binding HasSliders, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <Border x:Name="MaterialAssignments" Grid.Row="2" Background="{DynamicResource SectionBackground}" BorderBrush="{DynamicResource BorderBrush}"
+                                        BorderThickness="0,0,0,1" Padding="10,8"
+                                        Visibility="{Binding Editor.HasCustomMaterialSlots, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Top" Text="{DynamicResource loc_View_MainWindow_CUSTOMMESHMATERIALASSIGNMENTS}" Style="{StaticResource GroupHeading}"
+                                                   Margin="2,0,0,7" />
+                                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                            <ItemsControl ItemsSource="{Binding Editor.CustomMaterialSlots}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid Margin="0,0,0,6">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="170" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Label}" FontFamily="{DynamicResource ControlFont}" Foreground="{DynamicResource SecondaryText}" FontSize="11" />
+                                                                <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource LocalDetailText}" FontSize="9" />
+                                                            </StackPanel>
+                                                            <ComboBox Grid.Column="1" ItemsSource="{Binding Options}"
+                                                                      SelectedItem="{Binding Selected, Mode=TwoWay}"
+                                                                      DisplayMemberPath="DisplayName"
+                                                                      ToolTip="{DynamicResource loc_View_MainWindow_AssignOneEvidenceBackedMaterialFamilyToThisUsedMeshSlot}" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                    </DockPanel>
+                                </Border>
+                                <TabControl x:Name="FeatureCategories" Grid.Row="3" DataContext="{Binding Editor, TargetNullValue={StaticResource EmptyFeatures}}"
+                                            ItemsSource="{Binding Categories}"
+                                            SelectedItem="{Binding SelectedCategory, Mode=TwoWay}"
+                                            ItemContainerStyle="{StaticResource FeatureCategoryTab}"
+                                            Background="{DynamicResource PanelBackground}">
+                                    <TabControl.Template>
+                                        <ControlTemplate TargetType="TabControl">
+                                            <Grid Background="{TemplateBinding Background}" KeyboardNavigation.TabNavigation="Local">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="*" />
+                                                </Grid.RowDefinitions>
+                                                <controls:FeatureCategoryPanel IsItemsHost="True" KeyboardNavigation.TabIndex="1"
+                                                                               Margin="0,0,0,8" SnapsToDevicePixels="True" />
+                                                <Border Grid.Row="1" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+                                                    <ContentPresenter x:Name="PART_SelectedContentHost"
+                                                                      ContentSource="SelectedContent" KeyboardNavigation.TabIndex="2" />
+                                                </Border>
+                                            </Grid>
+                                        </ControlTemplate>
+                                    </TabControl.Template>
+                                    <TabControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Label}" FontFamily="{DynamicResource ControlFont}" />
+                                        </DataTemplate>
+                                    </TabControl.ItemTemplate>
+                                    <TabControl.Resources>
+                                        <DataTemplate DataType="{x:Type services:EditorCategoryDefinition}">
+                                            <DockPanel Background="{DynamicResource InputBackground}">
+                                                <Border DockPanel.Dock="Top" Background="{DynamicResource SectionBackground}"
+                                                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,8">
+                                                    <TextBlock Text="{Binding Description}" Foreground="{DynamicResource SecondaryText}"
+                                                               FontSize="13" TextWrapping="Wrap" />
+                                                </Border>
+                                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                                    <ItemsControl Margin="8,4,8,10" ItemsSource="{Binding Groups, Source={StaticResource EmptyFeatures}}">
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate>
                                                                 <StackPanel>
-                                                                    <Grid Margin="2,13,0,3">
-                                                                        <Grid.ColumnDefinitions>
-                                                                            <ColumnDefinition Width="*" />
-                                                                            <ColumnDefinition Width="Auto" />
-                                                                            <ColumnDefinition Width="Auto" />
-                                                                        </Grid.ColumnDefinitions>
-                                                                        <TextBlock Text="{Binding Label}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" />
-                                                                        <Button Grid.Column="1" Content="{DynamicResource loc_View_MainWindow_Randomise}" Command="{Binding RandomiseCommand}"
-                                                                                Visibility="{Binding HasRandomisableValues, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                                                                Padding="7,2" FontSize="9" MinWidth="58"
-                                                                                ToolTip="{DynamicResource loc_View_MainWindow_RandomiseOnlyTheMorphSlidersInThisSubcategory}" />
-                                                                        <CheckBox Grid.Column="2" Style="{StaticResource RandomisationPadlock}"
-                                                                                  IsChecked="{Binding Inclusion.IsLocked, Mode=TwoWay}"
-                                                                                  Visibility="{Binding HasRandomisableValues, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                                                                  Margin="5,0,0,0"
-                                                                                  ToolTip="{DynamicResource loc_View_MainWindow_ToggleThisSubcategorySRandomisationLockWhenLockedThisCa}"
-                                                                                  AutomationProperties.Name="{DynamicResource loc_View_MainWindow_ToggleSubcategoryRandomisationLock}" />
-                                                                    </Grid>
-                                                                    <ItemsControl ItemsSource="{Binding MorphFeatures}" ItemTemplate="{StaticResource MorphFeatureEditorTemplate}" />
-                                                                    <ItemsControl ItemsSource="{Binding Scalars}" ItemTemplate="{StaticResource MaterialScalarEditorTemplate}" />
+                                                                    <DockPanel Margin="2,13,0,3">
+                                                                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource RandomisationPadlock}" Margin="5,0,0,0" />
+                                                                        <Button DockPanel.Dock="Right" Style="{StaticResource SectionActionButton}" Content="{DynamicResource loc_View_MainWindow_Randomise}" />
+                                                                        <TextBlock Text="{Binding Label}" Style="{StaticResource GroupHeading}" VerticalAlignment="Center" />
+                                                                    </DockPanel>
+                                                                    <ItemsControl ItemsSource="{Binding Labels}">
+                                                                        <ItemsControl.ItemTemplate>
+                                                                            <DataTemplate>
+                                                                                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="3,8">
+                                                                                    <StackPanel>
+                                                                                        <TextBlock Text="{Binding}" FontFamily="{DynamicResource ControlFont}" FontSize="12" Foreground="{DynamicResource SecondaryText}" />
+                                                                                        <DockPanel Margin="0,5,0,0">
+                                                                                            <TextBox DockPanel.Dock="Right" Width="65" Margin="7,0,0,0" Padding="2,3" Text="—" />
+                                                                                            <Slider Style="{StaticResource EditorSlider}" />
+                                                                                        </DockPanel>
+                                                                                    </StackPanel>
+                                                                                </Border>
+                                                                            </DataTemplate>
+                                                                        </ItemsControl.ItemTemplate>
+                                                                    </ItemsControl>
                                                                 </StackPanel>
                                                             </DataTemplate>
                                                         </ItemsControl.ItemTemplate>
                                                     </ItemsControl>
-
-                                                    <StackPanel Visibility="{Binding HasColours, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                                        <ItemsControl ItemsSource="{Binding ColourGroups}">
+                                                </ScrollViewer>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                        <DataTemplate DataType="{x:Type vm:EditorFeatureCategoryViewModel}">
+                                            <Grid Background="{DynamicResource InputBackground}">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="*" />
+                                                </Grid.RowDefinitions>
+                                                <Border Background="{DynamicResource SectionBackground}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,8">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{Binding Description}" Foreground="{DynamicResource SecondaryText}" FontSize="13" TextWrapping="Wrap" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding CountLabel}" Foreground="{DynamicResource Accent}" FontSize="12" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                                    </Grid>
+                                                </Border>
+                                                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                                    <StackPanel Margin="8,4,8,10">
+                                                        <ItemsControl ItemsSource="{Binding SliderGroups}"
+                                                                      Visibility="{Binding HasSliders, Converter={StaticResource BooleanToVisibilityConverter}}">
                                                             <ItemsControl.ItemTemplate>
                                                                 <DataTemplate>
                                                                     <StackPanel>
@@ -975,195 +1064,273 @@
                                                                                 <ColumnDefinition Width="Auto" />
                                                                                 <ColumnDefinition Width="Auto" />
                                                                             </Grid.ColumnDefinitions>
-                                                                            <TextBlock Text="{Binding Label}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" />
+                                                                            <TextBlock Text="{Binding Label}" Style="{StaticResource GroupHeading}" VerticalAlignment="Center" />
                                                                             <Button Grid.Column="1" Content="{DynamicResource loc_View_MainWindow_Randomise}" Command="{Binding RandomiseCommand}"
                                                                                     Visibility="{Binding HasRandomisableValues, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                                                                    Padding="7,2" FontSize="9" MinWidth="58"
-                                                                                    ToolTip="{DynamicResource loc_View_MainWindow_RandomiseOnlyTheseAuditedColoursAndSelectorChannels}" />
+                                                                                    Style="{StaticResource SectionActionButton}"
+                                                                                    ToolTip="{DynamicResource loc_View_MainWindow_RandomiseOnlyTheMorphSlidersInThisSubcategory}" />
                                                                             <CheckBox Grid.Column="2" Style="{StaticResource RandomisationPadlock}"
                                                                                       IsChecked="{Binding Inclusion.IsLocked, Mode=TwoWay}"
                                                                                       Visibility="{Binding HasRandomisableValues, Converter={StaticResource BooleanToVisibilityConverter}}"
                                                                                       Margin="5,0,0,0"
-                                                                                      ToolTip="{DynamicResource loc_View_MainWindow_ToggleTheseColoursRandomisationLockWhenLockedThisCatego}"
-                                                                                      AutomationProperties.Name="{DynamicResource loc_View_MainWindow_ToggleColourRandomisationLock}" />
+                                                                                      ToolTip="{DynamicResource loc_View_MainWindow_ToggleThisSubcategorySRandomisationLockWhenLockedThisCa}"
+                                                                                      AutomationProperties.Name="{DynamicResource loc_View_MainWindow_ToggleSubcategoryRandomisationLock}" />
                                                                         </Grid>
-                                                                        <ItemsControl ItemsSource="{Binding Values}" ItemTemplate="{StaticResource MaterialColourEditorTemplate}" />
+                                                                        <ItemsControl ItemsSource="{Binding MorphFeatures}" ItemTemplate="{StaticResource MorphFeatureEditorTemplate}" />
+                                                                        <ItemsControl ItemsSource="{Binding Scalars}" ItemTemplate="{StaticResource MaterialScalarEditorTemplate}" />
                                                                     </StackPanel>
                                                                 </DataTemplate>
                                                             </ItemsControl.ItemTemplate>
                                                         </ItemsControl>
-                                                    </StackPanel>
 
-                                                    <StackPanel Visibility="{Binding HasTextures, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                                        <Grid Margin="2,13,0,3">
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="*" />
-                                                                <ColumnDefinition Width="Auto" />
-                                                                <ColumnDefinition Width="Auto" />
-                                                            </Grid.ColumnDefinitions>
-                                                            <TextBlock Text="{DynamicResource loc_View_MainWindow_TEXTURES}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" />
-                                                            <Button Grid.Column="1" Content="{DynamicResource loc_View_MainWindow_Randomise}" Command="{Binding TextureRandomiseCommand}"
-                                                                    Visibility="{Binding CanRandomiseTextures, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                                                    Padding="7,2" FontSize="9" MinWidth="58"
-                                                                    ToolTip="{DynamicResource loc_View_MainWindow_RandomiseOnlyEligiblePairedTextureFamiliesInThisCategor}" />
-                                                            <CheckBox Grid.Column="2" Style="{StaticResource RandomisationPadlock}"
-                                                                      IsChecked="{Binding TextureInclusion.IsLocked, Mode=TwoWay}"
-                                                                      Visibility="{Binding CanRandomiseTextures, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                                                      Margin="5,0,0,0"
-                                                                      ToolTip="{DynamicResource loc_View_MainWindow_ToggleTheseTexturesRandomisationLockWhenLockedThisCateg}"
-                                                                      AutomationProperties.Name="{DynamicResource loc_View_MainWindow_ToggleTextureRandomisationLock}" />
-                                                        </Grid>
-                                                        <ItemsControl ItemsSource="{Binding Textures}" ItemTemplate="{StaticResource MaterialTextureEditorTemplate}" />
+                                                        <StackPanel Visibility="{Binding HasColours, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                            <ItemsControl ItemsSource="{Binding ColourGroups}">
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate>
+                                                                        <StackPanel>
+                                                                            <Grid Margin="2,13,0,3">
+                                                                                <Grid.ColumnDefinitions>
+                                                                                    <ColumnDefinition Width="*" />
+                                                                                    <ColumnDefinition Width="Auto" />
+                                                                                    <ColumnDefinition Width="Auto" />
+                                                                                </Grid.ColumnDefinitions>
+                                                                                <TextBlock Text="{Binding Label}" Style="{StaticResource GroupHeading}" VerticalAlignment="Center" />
+                                                                                <Button Grid.Column="1" Content="{DynamicResource loc_View_MainWindow_Randomise}" Command="{Binding RandomiseCommand}"
+                                                                                        Visibility="{Binding HasRandomisableValues, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                                                        Style="{StaticResource SectionActionButton}"
+                                                                                        ToolTip="{DynamicResource loc_View_MainWindow_RandomiseOnlyTheseAuditedColoursAndSelectorChannels}" />
+                                                                                <CheckBox Grid.Column="2" Style="{StaticResource RandomisationPadlock}"
+                                                                                          IsChecked="{Binding Inclusion.IsLocked, Mode=TwoWay}"
+                                                                                          Visibility="{Binding HasRandomisableValues, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                                                          Margin="5,0,0,0"
+                                                                                          ToolTip="{DynamicResource loc_View_MainWindow_ToggleTheseColoursRandomisationLockWhenLockedThisCatego}"
+                                                                                          AutomationProperties.Name="{DynamicResource loc_View_MainWindow_ToggleColourRandomisationLock}" />
+                                                                            </Grid>
+                                                                            <ItemsControl ItemsSource="{Binding Values}" ItemTemplate="{StaticResource MaterialColourEditorTemplate}" />
+                                                                        </StackPanel>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                        </StackPanel>
+
+                                                        <StackPanel Visibility="{Binding HasTextures, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                            <Grid Margin="2,13,0,3">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock Text="{DynamicResource loc_View_MainWindow_TEXTURES}" Style="{StaticResource GroupHeading}" VerticalAlignment="Center" />
+                                                                <Button Grid.Column="1" Content="{DynamicResource loc_View_MainWindow_Randomise}" Command="{Binding TextureRandomiseCommand}"
+                                                                        Visibility="{Binding CanRandomiseTextures, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                                        Style="{StaticResource SectionActionButton}"
+                                                                        ToolTip="{DynamicResource loc_View_MainWindow_RandomiseOnlyEligiblePairedTextureFamiliesInThisCategor}" />
+                                                                <CheckBox Grid.Column="2" Style="{StaticResource RandomisationPadlock}"
+                                                                          IsChecked="{Binding TextureInclusion.IsLocked, Mode=TwoWay}"
+                                                                          Visibility="{Binding CanRandomiseTextures, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                                          Margin="5,0,0,0"
+                                                                          ToolTip="{DynamicResource loc_View_MainWindow_ToggleTheseTexturesRandomisationLockWhenLockedThisCateg}"
+                                                                          AutomationProperties.Name="{DynamicResource loc_View_MainWindow_ToggleTextureRandomisationLock}" />
+                                                            </Grid>
+                                                            <ItemsControl ItemsSource="{Binding Textures}" ItemTemplate="{StaticResource MaterialTextureEditorTemplate}" />
+                                                        </StackPanel>
                                                     </StackPanel>
-                                                </StackPanel>
-                                            </ScrollViewer>
-                                        </Grid>
-                                    </DataTemplate>
-                                </TabControl.ContentTemplate>
-                            </TabControl>
+                                                </ScrollViewer>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </TabControl.Resources>
+                                </TabControl>
                             </Grid>
                         </TabItem>
 
-                        <TabItem Header="{DynamicResource loc_View_MainWindow_Bones}" IsEnabled="{Binding Editor.CanEditBones}">
-                            <Grid Background="{DynamicResource InputBackground}">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="*" />
-                                </Grid.RowDefinitions>
-                                <Border Background="{DynamicResource SectionBackground}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,8">
-                                    <TextBlock Text="{DynamicResource loc_View_MainWindow_RawFinalSkeletonTranslationEditingFeatureControlsAreUsu}" Foreground="{DynamicResource SecondaryText}" FontSize="10" TextWrapping="Wrap" />
-                                </Border>
-                                <ListBox x:Name="BoneList" Grid.Row="1" ItemsSource="{Binding Editor.BoneTransforms}"
-                                         SelectedItem="{Binding Editor.SelectedBoneTransform, Mode=TwoWay}"
-                                         BorderThickness="0" Background="{DynamicResource InputBackground}" Foreground="{DynamicResource PrimaryText}"
-                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                                    <!-- The default disabled ListBox template paints white; keep the themed background while busy. -->
-                                    <ListBox.Template>
-                                        <ControlTemplate TargetType="ListBox">
-                                            <Border Padding="1" BorderThickness="{TemplateBinding BorderThickness}"
-                                                    BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}"
-                                                    SnapsToDevicePixels="True">
-                                                <ScrollViewer Padding="{TemplateBinding Padding}" Focusable="False">
-                                                    <ItemsPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
-                                                </ScrollViewer>
-                                            </Border>
-                                            <ControlTemplate.Triggers>
-                                                <MultiTrigger>
-                                                    <MultiTrigger.Conditions>
-                                                        <Condition Property="IsGrouping" Value="True" />
-                                                        <Condition Property="VirtualizingPanel.IsVirtualizingWhenGrouping" Value="False" />
-                                                    </MultiTrigger.Conditions>
-                                                    <Setter Property="ScrollViewer.CanContentScroll" Value="False" />
-                                                </MultiTrigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </ListBox.Template>
-                                    <ListBox.ItemContainerStyle>
-                                        <Style TargetType="ListBoxItem">
-                                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                            <Setter Property="Background" Value="Transparent" />
-                                            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
-                                            <Setter Property="Padding" Value="0" />
-                                            <Style.Triggers>
-                                                <Trigger Property="IsSelected" Value="True">
-                                                    <Setter Property="Background" Value="Transparent" />
-                                                </Trigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </ListBox.ItemContainerStyle>
-                                    <ListBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
-                                                    Visibility="{Binding IsAvailable, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                                <StackPanel>
-                                                    <Border Padding="9,8" Cursor="Hand" PreviewMouseLeftButtonDown="OnBoneHeaderMouseLeftButtonDown">
-                                                        <Border.Style>
-                                                            <Style TargetType="Border">
-                                                                <Setter Property="Background" Value="Transparent" />
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                                                                        <Setter Property="Background" Value="{DynamicResource HoverBackground}" />
-                                                                    </DataTrigger>
-                                                                    <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                                                                        <Setter Property="Background" Value="{DynamicResource BoneSelectionBackground}" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </Border.Style>
-                                                        <Grid>
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="*" />
-                                                                <ColumnDefinition Width="Auto" />
-                                                                <ColumnDefinition Width="18" />
-                                                            </Grid.ColumnDefinitions>
-                                                            <TextBlock Text="{Binding BoneName}" Foreground="{DynamicResource PrimaryText}" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                            <Button Content="{DynamicResource loc_View_MainWindow_Reset}" Command="{Binding ResetCommand}"
-                                                                    Grid.Column="1" Margin="5,0,5,0"
-                                                                    HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                                    Visibility="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                                                    Padding="7,2" FontSize="9" ToolTip="{DynamicResource loc_View_MainWindow_RestoreThisBoneToItsLoadedTranslation}" />
-                                                            <Path Data="M 0 0 L 4 4 L 8 0" Stroke="{DynamicResource SecondaryText}" StrokeThickness="1.2"
-                                                                  Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                                <Path.Style>
-                                                                    <Style TargetType="Path">
-                                                                        <Style.Triggers>
-                                                                            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                                                                                <Setter Property="RenderTransform"><Setter.Value><RotateTransform Angle="180" CenterX="4" CenterY="2" /></Setter.Value></Setter>
-                                                                            </DataTrigger>
-                                                                        </Style.Triggers>
-                                                                    </Style>
-                                                                </Path.Style>
-                                                            </Path>
-                                                        </Grid>
-                                                    </Border>
-
-                                                    <StackPanel Margin="9,0,9,10"
-                                                                Visibility="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                                        <controls:BoneTransformControl HorizontalAlignment="Stretch" />
-                                                        <Grid Margin="0,8,0,0" HorizontalAlignment="Stretch">
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="*" />
-                                                                <ColumnDefinition Width="5" />
-                                                                <ColumnDefinition Width="*" />
-                                                                <ColumnDefinition Width="5" />
-                                                                <ColumnDefinition Width="*" />
-                                                            </Grid.ColumnDefinitions>
+                        <TabItem x:Name="BonesTab" Style="{StaticResource WorkspaceTab}" Margin="2,0,0,0"
+                                 Header="{DynamicResource loc_View_MainWindow_Bones}"
+                                 IsEnabled="{Binding Editor.CanEditBones, FallbackValue=False, NotifyOnTargetUpdated=True}"
+                                 TargetUpdated="OnBoneAvailabilityUpdated">
+                            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                                <Grid Background="{DynamicResource InputBackground}">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+                                    <Border Background="{DynamicResource SectionBackground}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,8">
+                                        <TextBlock Text="{DynamicResource loc_View_MainWindow_RawFinalSkeletonTranslationEditingFeatureControlsAreUsu}" Foreground="{DynamicResource SecondaryText}" FontSize="14" TextWrapping="Wrap" />
+                                    </Border>
+                                    <ListBox x:Name="BoneList" Grid.Row="1" ItemsSource="{Binding Editor.BoneTransforms}"
+                                             SelectedItem="{Binding Editor.SelectedBoneTransform, Mode=TwoWay}"
+                                             SelectionChanged="OnBoneSelectionChanged"
+                                             BorderThickness="0" Background="{DynamicResource InputBackground}" Foreground="{DynamicResource PrimaryText}"
+                                             ScrollViewer.CanContentScroll="True" VirtualizingPanel.ScrollUnit="Pixel"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                        <!-- The default disabled ListBox template paints white; keep the themed background while busy. -->
+                                        <ListBox.Template>
+                                            <ControlTemplate TargetType="ListBox">
+                                                <Border Padding="1" BorderThickness="{TemplateBinding BorderThickness}"
+                                                        BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}"
+                                                        SnapsToDevicePixels="True">
+                                                    <ScrollViewer Padding="{TemplateBinding Padding}" Focusable="False"
+                                                                  CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}"
+                                                                  HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}">
+                                                        <ItemsPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                                                    </ScrollViewer>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <MultiTrigger>
+                                                        <MultiTrigger.Conditions>
+                                                            <Condition Property="IsGrouping" Value="True" />
+                                                            <Condition Property="VirtualizingPanel.IsVirtualizingWhenGrouping" Value="False" />
+                                                        </MultiTrigger.Conditions>
+                                                        <Setter Property="ScrollViewer.CanContentScroll" Value="False" />
+                                                    </MultiTrigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </ListBox.Template>
+                                        <ListBox.ItemContainerStyle>
+                                            <Style TargetType="ListBoxItem">
+                                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                                <Setter Property="Background" Value="Transparent" />
+                                                <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
+                                                <Setter Property="Padding" Value="0" />
+                                                <Setter Property="BorderBrush" Value="Transparent" />
+                                                <Setter Property="Template">
+                                                    <Setter.Value>
+                                                        <ControlTemplate TargetType="ListBoxItem">
+                                                            <Border BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                                                                    Background="{TemplateBinding Background}">
+                                                                <ContentPresenter />
+                                                            </Border>
+                                                        </ControlTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                                <Style.Triggers>
+                                                    <Trigger Property="IsSelected" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource PanelBackground}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+                                                        <!-- The square gets the space left after the header, depth and numeric controls. -->
+                                                        <Setter Property="MaxHeight" Value="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=ScrollContentPresenter}}" />
+                                                    </Trigger>
+                                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ListBox.ItemContainerStyle>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
+                                                        Visibility="{Binding IsAvailable, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                    <Grid>
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="Auto" />
+                                                            <RowDefinition Height="*" />
+                                                        </Grid.RowDefinitions>
+                                                        <Border Padding="9,8" Cursor="Hand" PreviewMouseLeftButtonDown="OnBoneHeaderMouseLeftButtonDown">
+                                                            <Border.Style>
+                                                                <Style TargetType="Border">
+                                                                    <Setter Property="Background" Value="Transparent" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                                            <Setter Property="Background" Value="{DynamicResource HoverBackground}" />
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                                            <Setter Property="Background" Value="{DynamicResource BoneSelectionBackground}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Border.Style>
                                                             <Grid>
-                                                                <TextBox DataContext="{Binding X}" Padding="18,3,4,3" FontSize="10"
-                                                                         Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus, StringFormat={}{0:G6}}"
-                                                                         PreviewKeyDown="OnNumericValueKeyDown" GotKeyboardFocus="OnNumericValueGotFocus"
-                                                                         PreviewMouseWheel="OnNumericValueMouseWheel" />
-                                                                <TextBlock Text="{DynamicResource loc_View_MainWindow_X}" Foreground="{DynamicResource Accent}" FontSize="10" Margin="5,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" />
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                    <ColumnDefinition Width="18" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock Text="{Binding BoneName}" FontFamily="{DynamicResource ControlFont}" Foreground="{DynamicResource PrimaryText}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                                <Button Content="{DynamicResource loc_View_MainWindow_Reset}" Command="{Binding ResetCommand}"
+                                                                        Grid.Column="1" Margin="5,0,5,0"
+                                                                        HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                                        Visibility="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                                        Style="{StaticResource SectionActionButton}" ToolTip="{DynamicResource loc_View_MainWindow_RestoreThisBoneToItsLoadedTranslation}" />
+                                                                <Path Data="M 0 0 L 4 4 L 8 0" Stroke="{DynamicResource SecondaryText}" StrokeThickness="1.2"
+                                                                      Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                                    <Path.Style>
+                                                                        <Style TargetType="Path">
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                                                    <Setter Property="RenderTransform"><Setter.Value><RotateTransform Angle="180" CenterX="4" CenterY="2" /></Setter.Value></Setter>
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </Path.Style>
+                                                                </Path>
                                                             </Grid>
-                                                            <Grid Grid.Column="2">
-                                                                <TextBox DataContext="{Binding Y}" Padding="18,3,4,3" FontSize="10"
-                                                                         Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus, StringFormat={}{0:G6}}"
-                                                                         PreviewKeyDown="OnNumericValueKeyDown" GotKeyboardFocus="OnNumericValueGotFocus"
-                                                                         PreviewMouseWheel="OnNumericValueMouseWheel" />
-                                                                <TextBlock Text="{DynamicResource loc_View_MainWindow_Y}" Foreground="{DynamicResource Accent}" FontSize="10" Margin="5,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" />
-                                                            </Grid>
-                                                            <Grid Grid.Column="4">
-                                                                <TextBox DataContext="{Binding Z}" Padding="18,3,4,3" FontSize="10"
-                                                                         Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus, StringFormat={}{0:G6}}"
-                                                                         PreviewKeyDown="OnNumericValueKeyDown" GotKeyboardFocus="OnNumericValueGotFocus"
-                                                                         PreviewMouseWheel="OnNumericValueMouseWheel" />
-                                                                <TextBlock Text="{DynamicResource loc_View_MainWindow_Z}" Foreground="{DynamicResource Accent}" FontSize="10" Margin="5,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" />
+                                                        </Border>
+
+                                                        <Grid Grid.Row="1" Margin="9,8,9,10"
+                                                              Visibility="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                            <Grid.RowDefinitions>
+                                                                <RowDefinition Height="*" />
+                                                                <RowDefinition Height="Auto" />
+                                                            </Grid.RowDefinitions>
+                                                            <controls:BoneTransformControl HorizontalAlignment="Stretch" />
+                                                            <Grid Grid.Row="1" Margin="0,8,0,0" HorizontalAlignment="Stretch">
+                                                                <Grid.Resources>
+                                                                    <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                                                                        <Setter Property="FontSize" Value="13" />
+                                                                        <Setter Property="Padding" Value="23,4,5,4" />
+                                                                    </Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="FontFamily" Value="{DynamicResource ControlFont}" />
+                                                                        <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+                                                                        <Setter Property="FontSize" Value="13" />
+                                                                        <Setter Property="Margin" Value="7,0,0,0" />
+                                                                        <Setter Property="VerticalAlignment" Value="Center" />
+                                                                        <Setter Property="IsHitTestVisible" Value="False" />
+                                                                    </Style>
+                                                                </Grid.Resources>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="5" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="5" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <Grid>
+                                                                    <TextBox DataContext="{Binding X}"
+                                                                             Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus, StringFormat={}{0:G6}}"
+                                                                             PreviewKeyDown="OnNumericValueKeyDown" GotKeyboardFocus="OnNumericValueGotFocus"
+                                                                             PreviewMouseWheel="OnNumericValueMouseWheel" />
+                                                                    <TextBlock Text="{DynamicResource loc_View_MainWindow_X}" />
+                                                                </Grid>
+                                                                <Grid Grid.Column="2">
+                                                                    <TextBox DataContext="{Binding Y}"
+                                                                             Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus, StringFormat={}{0:G6}}"
+                                                                             PreviewKeyDown="OnNumericValueKeyDown" GotKeyboardFocus="OnNumericValueGotFocus"
+                                                                             PreviewMouseWheel="OnNumericValueMouseWheel" />
+                                                                    <TextBlock Text="{DynamicResource loc_View_MainWindow_Y}" />
+                                                                </Grid>
+                                                                <Grid Grid.Column="4">
+                                                                    <TextBox DataContext="{Binding Z}"
+                                                                             Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus, StringFormat={}{0:G6}}"
+                                                                             PreviewKeyDown="OnNumericValueKeyDown" GotKeyboardFocus="OnNumericValueGotFocus"
+                                                                             PreviewMouseWheel="OnNumericValueMouseWheel" />
+                                                                    <TextBlock Text="{DynamicResource loc_View_MainWindow_Z}" />
+                                                                </Grid>
                                                             </Grid>
                                                         </Grid>
-                                                    </StackPanel>
-                                                </StackPanel>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ListBox.ItemTemplate>
-                                </ListBox>
-                            </Grid>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Grid>
+                            </Border>
                         </TabItem>
                     </TabControl>
                 </Grid>
             </Border>
         </controls:PaneLayoutGrid>
 
-        <Border Grid.Row="2" Background="{DynamicResource InputBackground}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+        <Border Grid.Row="3" Background="{DynamicResource InputBackground}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
             <Grid Margin="12,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -1171,20 +1338,27 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="{Binding Status}" Foreground="{DynamicResource SecondaryText}" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 <Button x:Name="UpdateAvailableBadge" Grid.Column="1" Visibility="Collapsed" Margin="12,3,0,3"
-                        Content="{DynamicResource loc_Updates_UpdateAvailable}" FontSize="11" FontWeight="SemiBold"
-                        Background="#F4A340" Foreground="#211407" BorderBrush="#F4A340" Padding="9,2"
+                        Content="{DynamicResource loc_Updates_UpdateAvailable}" FontSize="10.5"
+                        Background="{DynamicResource UpdateBackground}" Foreground="{DynamicResource PrimaryText}"
+                        BorderBrush="{DynamicResource UpdateOutline}" Padding="12,2"
                         Click="OnUpdateAvailableClick">
+                    <Button.ContentTemplate>
+                        <DataTemplate>
+                            <controls:SmallCaption Text="{Binding}" FontFamily="{DynamicResource HeadingFont}" Tracking=".09" />
+                        </DataTemplate>
+                    </Button.ContentTemplate>
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
-                            <Border x:Name="Badge" Background="{TemplateBinding Background}"
-                                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="3"
+                            <controls:ChamferedBorder x:Name="Badge" Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Chamfer="6"
                                     Padding="{TemplateBinding Padding}">
                                 <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
-                            </Border>
+                            </controls:ChamferedBorder>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Badge" Property="Opacity" Value="0.85" />
+                                    <Setter TargetName="Badge" Property="BorderBrush" Value="{DynamicResource PrimaryText}" />
                                 </Trigger>
+                                <Trigger Property="IsPressed" Value="True"><Setter TargetName="Badge" Property="Opacity" Value=".75" /></Trigger>
                                 <Trigger Property="IsKeyboardFocused" Value="True">
                                     <Setter TargetName="Badge" Property="BorderBrush" Value="{DynamicResource PrimaryText}" />
                                 </Trigger>

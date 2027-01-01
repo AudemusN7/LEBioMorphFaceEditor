@@ -1,3 +1,4 @@
+using MorphFaceEditor.Controls;
 using MorphFaceEditor.Core.Domain;
 using System.IO;
 using System.Windows;
@@ -55,7 +56,7 @@ public partial class TextureRegistrySettingsWindow : Window
                 settings.CancelBuild();
                 return;
             }
-            var keep = AskWhetherToKeepManualAssets(settings, [row.Game]);
+            var keep = AskWhetherToKeepManualAssets(sender, settings, [row.Game]);
             if (keep is not null)
                 await settings.RebuildAsync(row.Game, keepManualAssets: keep.Value);
         }
@@ -79,14 +80,14 @@ public partial class TextureRegistrySettingsWindow : Window
                 settings.CancelBuild();
                 return;
             }
-            var keep = AskWhetherToKeepManualAssets(settings,
+            var keep = AskWhetherToKeepManualAssets(sender, settings,
                 [MorphFaceGame.LE1, MorphFaceGame.LE2, MorphFaceGame.LE3]);
             if (keep is not null)
                 await settings.RebuildAllAsync(keepManualAssets: keep.Value);
         }
     }
 
-    private bool? AskWhetherToKeepManualAssets(TextureRegistrySettingsViewModel settings,
+    private bool? AskWhetherToKeepManualAssets(object sender, TextureRegistrySettingsViewModel settings,
         IReadOnlyList<MorphFaceGame> games)
     {
         var affected = games.Where(settings.HasManualAssets).ToArray();
@@ -101,7 +102,7 @@ public partial class TextureRegistrySettingsWindow : Window
         {
             Owner = this
         };
-        var answer = dialog.ShowDialog();
+        var answer = dialog.ShowFromButton(sender);
         return dialog.WasCancelled ? null : answer;
     }
 
@@ -117,7 +118,7 @@ public partial class TextureRegistrySettingsWindow : Window
             CheckFileExists = true,
             Multiselect = false
         };
-        if (fileDialog.ShowDialog(this) != true) return;
+        if (fileDialog.ShowFromButton(this, sender) != true) return;
         _addingAssets = true;
         var clickedButton = sender as FrameworkElement;
         if (clickedButton is not null) clickedButton.IsEnabled = false;
@@ -130,13 +131,13 @@ public partial class TextureRegistrySettingsWindow : Window
                     "loc_TextureRegistrySettingsWindow_PccBelongsToDifferentGame", inventory.Game, row.Game)));
             var selection = new ManualAssetSelectionWindow(row.Game, inventory,
                 settings.GetManualAssets(row.Game)) { Owner = this };
-            if (selection.ShowDialog() != true) return;
+            if (selection.ShowFromButton(sender) != true) return;
             await settings.AppendManualAsync(row.Game, selection.SelectedAssets);
             _ = new EditorMessageWindow(Loc.Text("loc_TextureRegistrySettingsWindow_CustomAssetsAddedTitle"),
                 Loc.Format("loc_TextureRegistrySettingsWindow_CustomAssetsAddedMessage", selection.SelectedAssets.Count, row.Game))
             {
                 Owner = this
-            }.ShowDialog();
+            }.ShowFromButton(sender);
         }
         catch (Exception exception)
         {
@@ -144,7 +145,7 @@ public partial class TextureRegistrySettingsWindow : Window
             _ = new EditorMessageWindow(Loc.Text("loc_TextureRegistrySettingsWindow_CustomAssetImportFailedTitle"), UserFacingMessageFormatter.Format(exception))
             {
                 Owner = this
-            }.ShowDialog();
+            }.ShowFromButton(sender);
         }
         finally
         {

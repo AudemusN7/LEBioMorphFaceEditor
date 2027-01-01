@@ -6,7 +6,18 @@
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource WindowBackground}"
         Foreground="{DynamicResource PrimaryText}">
-    <Grid Margin="20">
+    <Grid>
+        <Grid.Style>
+            <Style TargetType="Grid">
+                <!-- Reserve space for a translated two-line error inside the fixed-height window. -->
+                <Setter Property="Margin" Value="20,9" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Text, ElementName=ValidationText}" Value="">
+                        <Setter Property="Margin" Value="20,18" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Grid.Style>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -15,12 +26,12 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <TextBlock x:Name="IntroText" Text="{DynamicResource loc_View_CloneMorphWindow_CreateAnIndependentFaceAndMaterialOverrideChildBesideTh}"
-                   TextWrapping="Wrap" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,14" />
-        <TextBlock Grid.Row="1" Text="{DynamicResource loc_View_CloneMorphWindow_NEWBIOMORPHFACENAME}" Style="{StaticResource FieldLabel}" />
-        <TextBox x:Name="ObjectNameBox" Grid.Row="2" Margin="0,5,0,0" />
+                   TextWrapping="Wrap" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,16" />
+        <TextBlock Grid.Row="1" Text="{DynamicResource loc_View_CloneMorphWindow_NEWBIOMORPHFACENAME}" Style="{StaticResource FileFieldHeading}" />
+        <TextBox x:Name="ObjectNameBox" Grid.Row="2" Margin="0,8,0,0" />
         <TextBlock x:Name="ValidationText" Grid.Row="3" Foreground="{DynamicResource ValidationForeground}" FontSize="11"
-                   Margin="0,6,0,0" TextWrapping="Wrap" />
-        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                   VerticalAlignment="Center" TextWrapping="Wrap" />
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Content="{DynamicResource loc_Common_Cancel}" IsCancel="True" MinWidth="84" Margin="0,0,8,0" />
             <Button x:Name="PrimaryButton" Content="{DynamicResource loc_View_MainWindow_CloneMorph}" IsDefault="True" MinWidth="112" Click="OnClone" />
         </StackPanel>
